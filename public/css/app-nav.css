@@ -1,0 +1,26 @@
+/* ==========================================================================
+   SMEB - app-nav.css
+   What is specific to the signed-in application shell.
+
+   The header pieces themselves - .main-nav, .main-nav-link, .user-box,
+   .user-name, .btn-small - now live in header.css, because the homepage
+   header uses exactly the same three part layout once you are signed in and
+   only header.css is loaded by both layouts.
+   ========================================================================== */
+
+/* --- THE LEFT HAND GROUP --- */
+/* Wraps the logo so it stays one flex child of .site-header .wrapper. The gap
+   applies if anything is ever placed beside the logo. */
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    min-width: 0;
+}
+
+/* --- FLASH MESSAGE --- */
+/* Sits above the page content rather than inside a form. */
+.flash-message {
+    margin-top: 24px;
+    margin-bottom: 0;
+}

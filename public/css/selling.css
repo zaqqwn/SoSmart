@@ -1,0 +1,163 @@
+/* ==========================================================================
+   SMEB - selling.css
+   UC11 Manage Listing — the seller's own listings.
+   ========================================================================== */
+
+/* --- HEADING WITH AN ACTION BESIDE IT --- */
+.selling-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 36px 0 22px;
+}
+
+/* --- LISTING STATE --- */
+/* The .status-badge shape comes from components.css. */
+.status-live {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: #fff;
+}
+
+.status-paused {
+    background: var(--cream-dark);
+    border-color: var(--border);
+    color: var(--ink-soft);
+}
+
+/* --- THE LIST --- */
+.selling-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 44px;
+}
+
+.selling-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+}
+
+.selling-row:hover {
+    border-color: var(--forest-border);
+}
+
+/* A paused listing is dimmed, so a glance down the list shows what is live. */
+.selling-row.is-paused .selling-thumb,
+.selling-row.is-paused .selling-main {
+    opacity: 0.55;
+}
+
+/* --- THUMBNAIL --- */
+.selling-thumb {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-sm);
+    background: var(--forest-light);
+    color: var(--forest);
+    overflow: hidden;
+}
+
+.selling-thumb svg {
+    width: 24px;
+    height: 24px;
+    opacity: 0.75;
+}
+
+.selling-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* --- WHAT IT IS --- */
+.selling-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.selling-title {
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.selling-title a {
+    color: inherit;
+}
+
+.selling-title a:hover {
+    color: var(--forest);
+    text-decoration: none;
+}
+
+.selling-meta {
+    margin-top: 2px;
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+
+.selling-state {
+    flex-shrink: 0;
+}
+
+/* --- EDIT, PAUSE, DELETE --- */
+.selling-actions {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.selling-actions form {
+    display: inline;
+}
+
+.selling-actions .field-hint {
+    margin: 0;
+    padding: 0 6px;
+}
+
+/* Stack the row on a narrow screen rather than squeezing the buttons. */
+@media (max-width: 640px) {
+    .selling-row {
+        flex-wrap: wrap;
+    }
+
+    .selling-main {
+        flex-basis: calc(100% - 68px);
+    }
+
+    .selling-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}
+
+/* --- THE PHOTO ALREADY ON A LISTING --- */
+.current-image {
+    margin-bottom: 10px;
+}
+
+.current-image img {
+    width: 140px;
+    height: 100px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+/* --- SELECT BOX --- */
+/* The browser draws its own arrow; only the box is ours. */
+select.input-field {
+    cursor: pointer;
+}

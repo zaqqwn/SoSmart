@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UiTM Servis — Web Prototype (Turs FYP)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   DESIGN TOKENS — lifted from the Stitch "Campus Bloom" theme
+   ===================================================================== */
+:root{
+  --primary:#0d631b;            --on-primary:#ffffff;
+  --primary-container:#2e7d32;  --on-primary-container:#cbffc2;
+  --primary-fixed:#a3f69c;      --on-primary-fixed:#002204;
+  --secondary:#835400;          --on-secondary:#ffffff;
+  --secondary-container:#fcab28;--on-secondary-container:#694300;
+  --secondary-fixed:#ffddb5;
+  --tertiary:#1d622b;
+  --error:#ba1a1a;              --on-error:#ffffff;
+  --error-container:#ffdad6;    --on-error-container:#93000a;
+  --surface:#fcf9f2;            --on-surface:#1c1c18;
+  --surface-low:#f6f3ec;        --surface-c:#f0eee7;
+  --surface-high:#ebe8e1;       --surface-highest:#e5e2db;
+  --surface-lowest:#ffffff;
+  --on-surface-variant:#40493d;
+  --outline:#707a6c;            --outline-variant:#bfcaba;
+  --r-sm:.5rem; --r:1rem; --r-md:1.5rem; --r-lg:2rem; --r-full:9999px;
+
+  /* tool chrome (not part of the product design) */
+  --chrome:#14161d; --chrome-2:#1c1f28; --chrome-line:#2b2f3a;
+  --chrome-ink:#e8e9ee; --chrome-sub:#8b90a0; --pick:#6366f1; --pick-soft:#eef2ff;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:#eceef1;
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  color:var(--on-surface);-webkit-font-smoothing:antialiased;}
+
+/* =====================================================================
+   TOOL CHROME
+   ===================================================================== */
+#app{display:grid;grid-template-columns:264px 1fr;height:100vh;}
+#nav{background:var(--chrome);color:var(--chrome-ink);display:flex;flex-direction:column;overflow:hidden;}
+.brandbox{padding:18px 16px 14px;border-bottom:1px solid var(--chrome-line);}
+.brandbox .kicker{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--chrome-sub);margin-bottom:5px;}
+.brandbox h1{margin:0;font-size:14.5px;font-weight:700;line-height:1.35;}
+.brandbox .meta{font-size:10.5px;color:var(--chrome-sub);margin-top:6px;line-height:1.55;}
+.filters{display:flex;flex-wrap:wrap;gap:5px;padding:11px 14px;border-bottom:1px solid var(--chrome-line);}
+.fbtn{font-size:10.5px;padding:4px 9px;border-radius:var(--r-full);border:1px solid var(--chrome-line);
+  color:var(--chrome-sub);background:transparent;cursor:pointer;font-family:inherit;}
+.fbtn.on{background:var(--pick);border-color:var(--pick);color:#fff;}
+.navlist{flex:1;overflow-y:auto;padding:6px 0 24px;}
+.navlist::-webkit-scrollbar{width:8px;} .navlist::-webkit-scrollbar-thumb{background:#333846;border-radius:4px;}
+.ngrp{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--chrome-sub);padding:12px 16px 5px;}
+.nitem{display:flex;align-items:center;gap:9px;padding:7px 16px;font-size:12px;cursor:pointer;
+  border-left:2px solid transparent;color:#c9cbd4;}
+.nitem:hover{background:var(--chrome-2);color:#fff;}
+.nitem.on{background:var(--pick-soft);color:#3730a3;border-left-color:var(--pick);font-weight:600;}
+.nitem .num{width:17px;height:17px;border-radius:4px;background:var(--chrome-line);color:var(--chrome-sub);
+  font-size:8.5px;display:flex;align-items:center;justify-content:center;flex:none;font-weight:600;}
+.nitem.on .num{background:var(--pick);color:#fff;}
+
+#stage{overflow-y:auto;padding:18px 24px 48px;}
+.stagebar{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.crumb{font-size:11px;color:#6b7280;letter-spacing:.05em;text-transform:uppercase;}
+.crumb b{color:#111827;}
+.count{margin-left:auto;font-size:11px;color:#6b7280;}
+.navbtn{width:26px;height:26px;border-radius:6px;border:1px solid #d3d6dc;background:#fff;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;color:#4b5563;}
+.navbtn:hover{background:#f3f4f6;}
+
+/* browser frame */
+.browser{background:#fff;border:1px solid #d3d6dc;border-radius:10px;overflow:hidden;
+  box-shadow:0 14px 40px rgba(20,22,29,.13);}
+.bbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f3f4f6;border-bottom:1px solid #e2e4e9;}
+.bdot{width:9px;height:9px;border-radius:50%;background:#d5d8de;}
+.burl{flex:1;background:#fff;border:1px solid #e2e4e9;border-radius:var(--r-full);padding:4px 12px;
+  font-size:10.5px;color:#8b8f99;margin-left:6px;}
+.viewport{overflow:hidden;}
+.scaler{transform-origin:top left;}
+.screen{width:1280px;background:var(--surface);color:var(--on-surface);}
+
+/* annotation */
+.annot{margin-top:16px;background:#fff;border:1px solid #e2e4e9;border-radius:10px;padding:16px 18px;
+  display:grid;grid-template-columns:1.35fr 1fr .9fr;gap:22px;}
+.annot h4{margin:0 0 7px;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:#9aa0ab;font-weight:700;}
+.annot p{margin:0;font-size:12.5px;line-height:1.6;color:#3f444e;}
+.fieldlist{display:flex;flex-wrap:wrap;gap:5px;}
+.fchip{font-family:ui-monospace,'SF Mono',Consolas,monospace;font-size:10.5px;background:#f4f5f7;
+  border:1px solid #e4e6ea;color:#414651;padding:2px 7px;border-radius:5px;}
+.fchip.k{background:#eef7ee;border-color:#cfe6d0;color:#1d5d28;}
+.hint{font-size:11.5px;line-height:1.6;color:#5c6270;}
+.hint b{color:#2c313a;}
+
+/* =====================================================================
+   PRODUCT UI COMPONENTS  (inside .screen)
+   ===================================================================== */
+.screen a{text-decoration:none;color:inherit;}
+.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;}
+.ic.s{width:16px;height:16px;} .ic.l{width:26px;height:26px;}
+
+/* top app bar */
+.appbar{height:68px;display:flex;align-items:center;gap:18px;padding:0 32px;background:rgba(252,249,242,.92);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--outline-variant);position:sticky;top:0;z-index:20;}
+.logo{display:flex;align-items:center;gap:9px;}
+.logo .mk{width:34px;height:34px;border-radius:10px;background:var(--primary);color:#fff;
+  display:flex;align-items:center;justify-content:center;}
+.logo b{font-size:19px;font-weight:800;color:var(--primary);letter-spacing:-.02em;}
+.srch{flex:1;max-width:460px;display:flex;align-items:center;gap:9px;background:var(--surface-low);
+  border:1px solid var(--outline-variant);border-radius:var(--r-full);padding:9px 16px;color:var(--outline);}
+.srch span{font-size:13.5px;}
+.topnav{display:flex;align-items:center;gap:4px;margin-left:auto;}
+.tnav{display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:var(--r-full);font-size:13px;
+  font-weight:500;color:var(--on-surface-variant);}
+.tnav.on{background:var(--primary-container);color:#fff;font-weight:600;}
+.bell{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:var(--on-surface-variant);position:relative;}
+.bell i{position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--error);
+  border:2px solid var(--surface);}
+.me{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#a3f69c,#2e7d32);
+  border:2px solid var(--primary-container);display:flex;align-items:center;justify-content:center;
+  color:#0b3d12;font-weight:700;font-size:13px;}
+
+/* page shell */
+.shell{max-width:1200px;margin:0 auto;padding:26px 32px 56px;display:flex;gap:28px;}
+.rail{width:236px;flex:none;}
+.rail h3{font-size:15px;font-weight:700;margin:0 0 12px;}
+.railitem{display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:var(--r);font-size:13.5px;
+  color:var(--on-surface-variant);font-weight:500;margin-bottom:2px;}
+.railitem.on{background:var(--primary-container);color:#fff;font-weight:600;}
+.col{flex:1;min-width:0;}
+
+h2.ph{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0 0 4px;}
+p.psub{font-size:13.5px;color:var(--on-surface-variant);margin:0 0 22px;}
+h3.sec{font-size:17px;font-weight:700;margin:26px 0 13px;}
+
+/* card + listing grid */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.lcard{background:var(--surface-lowest);border:1px solid var(--outline-variant);border-radius:var(--r-md);
+  overflow:hidden;box-shadow:0 2px 10px rgba(46,125,50,.05);}
+.thumb{height:132px;position:relative;display:flex;align-items:center;justify-content:center;color:#fff;}
+.thumb.food{background:linear-gradient(135deg,#2e7d32,#88d982);}
+.thumb.print{background:linear-gradient(135deg,#835400,#fcab28);}
+.thumb.trans{background:linear-gradient(135deg,#1d622b,#90d792);}
+.thumb.goods{background:linear-gradient(135deg,#3f5d47,#bfcaba);}
+.thumb .tag{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.94);color:var(--on-surface);
+  font-size:10px;font-weight:700;padding:4px 9px;border-radius:var(--r-full);letter-spacing:.03em;}
+.thumb .soldout{position:absolute;inset:0;background:rgba(28,28,24,.55);display:flex;align-items:center;
+  justify-content:center;font-size:12px;font-weight:700;letter-spacing:.06em;}
+.lcard .body{padding:14px 15px 15px;}
+.lcard h4{margin:0 0 5px;font-size:14.5px;font-weight:700;line-height:1.35;}
+.lcard .desc{font-size:12px;color:var(--on-surface-variant);line-height:1.5;margin:0 0 11px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.lcard .foot{display:flex;align-items:center;justify-content:space-between;}
+.price{font-size:16px;font-weight:800;color:var(--primary);}
+.price small{font-size:11px;font-weight:600;color:var(--on-surface-variant);}
+.seller{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--on-surface-variant);}
+
+.av{border-radius:50%;background:linear-gradient(135deg,#a3f69c,#2e7d32);color:#0b3d12;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex:none;}
+.av.s{width:26px;height:26px;font-size:10.5px;}
+.av.m{width:40px;height:40px;font-size:14px;}
+.av.l{width:66px;height:66px;font-size:22px;}
+.av.amber{background:linear-gradient(135deg,#ffddb5,#fcab28);color:#5a3a00;}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--r-full);
+  font-size:13.5px;font-weight:600;padding:11px 22px;border:1px solid transparent;font-family:inherit;
+  white-space:nowrap;}
+.btn.fill{background:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(13,99,27,.22);}
+.btn.tonal{background:var(--primary-fixed);color:var(--on-primary-fixed);}
+.btn.amber{background:var(--secondary-container);color:var(--on-secondary-container);
+  box-shadow:0 2px 8px rgba(252,171,40,.3);}
+.btn.out{background:transparent;color:var(--primary);border-color:var(--outline);}
+.btn.danger{background:var(--error-container);color:var(--on-error-container);}
+.btn.ghost{background:transparent;color:var(--on-surface-variant);}
+.btn.blk{width:100%;}
+.btn.sm{padding:8px 15px;font-size:12.5px;}
+
+/* chips + badges */
+.chip{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:var(--r-full);
+  font-size:12.5px;font-weight:600;border:1px solid var(--outline-variant);color:var(--on-surface-variant);
+  background:var(--surface-lowest);}
+.chip.on{background:var(--primary-container);color:#fff;border-color:var(--primary-container);}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;padding:4px 10px;
+  border-radius:var(--r-full);letter-spacing:.03em;}
+.pill.gray{background:var(--surface-high);color:var(--on-surface-variant);}
+.pill.green{background:#cbffc2;color:#00420c;}
+.pill.amber{background:var(--secondary-fixed);color:var(--on-secondary-container);}
+.pill.red{background:var(--error-container);color:var(--on-error-container);}
+.pill.blue{background:#dbe8ff;color:#123a72;}
+.pill.dot::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+/* inputs */
+.inp{background:var(--surface-lowest);border:1px solid var(--outline-variant);border-radius:var(--r-sm);
+  padding:11px 14px;font-size:13.5px;margin-bottom:14px;}
+.inp .lab{font-size:11px;font-weight:600;color:var(--on-surface-variant);margin-bottom:4px;}
+.inp .val{color:var(--on-surface);font-weight:500;}
+.inp .val.ph{color:#a6aba3;font-weight:400;}
+.inp.focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(13,99,27,.1);}
+
+/* panel */
+.panel{background:var(--surface-lowest);border:1px solid var(--outline-variant);border-radius:var(--r-md);
+  padding:20px 22px;}
+.panel.flat{background:var(--surface-low);}
+.panel h4{margin:0 0 14px;font-size:15px;font-weight:700;}
+
+/* table */
+table.t{width:100%;border-collapse:collapse;background:var(--surface-lowest);border-radius:var(--r);
+  overflow:hidden;}
+table.t th{text-align:left;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--on-surface-variant);font-weight:700;padding:12px 14px;background:var(--surface-c);
+  border-bottom:1px solid var(--outline-variant);}
+table.t td{padding:13px 14px;font-size:13px;border-bottom:1px solid var(--surface-high);}
+table.t tr:last-child td{border-bottom:none;}
+.mono{font-family:ui-monospace,'SF Mono',Consolas,monospace;font-size:12px;color:var(--on-surface-variant);}
+
+/* tabs */
+.tabs{display:flex;gap:26px;border-bottom:1px solid var(--outline-variant);margin-bottom:22px;}
+.tab{padding:0 0 12px;font-size:13.5px;font-weight:600;color:var(--on-surface-variant);
+  border-bottom:2.5px solid transparent;margin-bottom:-1px;}
+.tab.on{color:var(--primary);border-color:var(--primary);}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.stat{background:var(--surface-lowest);border:1px solid var(--outline-variant);border-radius:var(--r-md);padding:18px 20px;}
+.stat .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:var(--on-surface-variant);}
+.stat .top span{font-size:11.5px;font-weight:600;}
+.stat .n{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1;}
+.stat .d{font-size:11px;color:var(--on-surface-variant);margin-top:6px;}
+.stat .d.up{color:var(--primary);font-weight:600;}
+
+/* timeline */
+.tl{position:relative;padding-left:28px;}
+.tl .st{position:relative;padding-bottom:22px;}
+.tl .st:last-child{padding-bottom:0;}
+.tl .st::before{content:"";position:absolute;left:-28px;top:1px;width:16px;height:16px;border-radius:50%;
+  border:2.5px solid var(--outline-variant);background:var(--surface-lowest);}
+.tl .st::after{content:"";position:absolute;left:-21px;top:19px;bottom:-2px;width:2px;background:var(--outline-variant);}
+.tl .st:last-child::after{display:none;}
+.tl .st.done::before{background:var(--primary);border-color:var(--primary);}
+.tl .st.done::after{background:var(--primary);}
+.tl .st.now::before{background:var(--secondary-container);border-color:var(--secondary);
+  box-shadow:0 0 0 4px rgba(252,171,40,.25);}
+.tl .st .t{font-size:13.5px;font-weight:700;}
+.tl .st .s{font-size:11.5px;color:var(--on-surface-variant);margin-top:2px;}
+
+/* emergency accents */
+.ebanner{background:linear-gradient(100deg,#fff3dd,#ffe6b8);border:1px solid var(--secondary-container);
+  border-radius:var(--r-md);padding:18px 22px;display:flex;align-items:center;gap:16px;margin-bottom:22px;}
+.ebanner .ei{width:44px;height:44px;border-radius:12px;background:var(--secondary-container);
+  color:var(--on-secondary-container);display:flex;align-items:center;justify-content:center;flex:none;}
+.ebanner h4{margin:0 0 3px;font-size:15px;font-weight:800;color:var(--on-secondary-container);}
+.ebanner p{margin:0;font-size:12.5px;color:#7a5200;}
+.ecard{background:var(--surface-lowest);border:1px solid var(--secondary-container);border-radius:var(--r-md);
+  padding:18px 20px;margin-bottom:14px;border-left:4px solid var(--secondary-container);}
+.ecard.closed{border-left-color:var(--outline-variant);border-color:var(--outline-variant);opacity:.72;}
+
+/* upload zone */
+.drop{border:2px dashed var(--outline-variant);border-radius:var(--r-md);padding:34px;text-align:center;
+  background:var(--surface-low);color:var(--on-surface-variant);}
+.drop .di{width:48px;height:48px;border-radius:14px;background:var(--primary-fixed);color:var(--on-primary-fixed);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 12px;}
+.qr{width:172px;height:172px;margin:0 auto;border-radius:var(--r);padding:12px;background:#fff;
+  border:1px solid var(--outline-variant);}
+.qr .m{width:100%;height:100%;background-image:
+  linear-gradient(90deg,#1c1c18 25%,transparent 25%,transparent 50%,#1c1c18 50%,#1c1c18 75%,transparent 75%),
+  linear-gradient(0deg,#1c1c18 25%,transparent 25%,transparent 50%,#1c1c18 50%,#1c1c18 75%,transparent 75%);
+  background-size:14px 14px;opacity:.87;}
+
+/* stars */
+.stars{display:inline-flex;gap:2px;color:var(--secondary-container);}
+.stars .off{color:var(--outline-variant);}
+
+/* auth */
+.authwrap{min-height:820px;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(1100px 520px at 50% -10%,#e7f5e4 0%,var(--surface) 62%);padding:56px 20px;}
+.authcard{width:452px;background:var(--surface-lowest);border:1px solid var(--outline-variant);
+  border-radius:var(--r-lg);padding:38px 40px 34px;box-shadow:0 18px 50px rgba(13,99,27,.1);}
+.authcard .mk{width:52px;height:52px;border-radius:16px;background:var(--primary);color:#fff;
+  display:flex;align-items:center;justify-content:center;margin:0 auto 16px;}
+.authcard h2{text-align:center;font-size:24px;font-weight:800;margin:0 0 6px;letter-spacing:-.02em;}
+.authcard .sub{text-align:center;font-size:13px;color:var(--on-surface-variant);margin:0 0 26px;line-height:1.55;}
+.otpbox{display:flex;gap:9px;justify-content:center;margin:6px 0 22px;}
+.otpbox .d{width:50px;height:58px;border:1.5px solid var(--outline-variant);border-radius:var(--r-sm);
+  display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;background:var(--surface-lowest);}
+.otpbox .d.f{border-color:var(--primary);background:#f2fbf1;}
+.otpbox .d.c{border-color:var(--primary);box-shadow:0 0 0 3px rgba(13,99,27,.12);}
+.legal{font-size:11.5px;color:var(--on-surface-variant);text-align:center;margin-top:18px;line-height:1.6;}
+.legal b{color:var(--primary);font-weight:600;}
+
+/* admin shell */
+.adm{display:flex;min-height:820px;}
+.admside{width:236px;flex:none;background:var(--surface-lowest);border-right:1px solid var(--outline-variant);
+  padding:20px 14px;}
+.admside .brand{display:flex;align-items:center;gap:9px;padding:0 8px 18px;margin-bottom:8px;
+  border-bottom:1px solid var(--surface-high);}
+.admside .brand .mk{width:30px;height:30px;border-radius:9px;background:var(--primary);color:#fff;
+  display:flex;align-items:center;justify-content:center;}
+.admside .brand b{font-size:14.5px;font-weight:800;color:var(--primary);}
+.admside .g{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--outline);
+  padding:16px 10px 6px;font-weight:700;}
+.admside .it{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:var(--r-sm);
+  font-size:13px;color:var(--on-surface-variant);font-weight:500;margin-bottom:1px;}
+.admside .it.on{background:var(--primary-container);color:#fff;font-weight:600;}
+.admside .it .cnt{margin-left:auto;font-size:10px;font-weight:700;background:var(--error);color:#fff;
+  padding:1px 7px;border-radius:var(--r-full);}
+.admmain{flex:1;min-width:0;background:var(--surface);}
+.admtop{height:62px;display:flex;align-items:center;gap:14px;padding:0 26px;background:var(--surface-lowest);
+  border-bottom:1px solid var(--outline-variant);}
+.admtop h3{margin:0;font-size:16px;font-weight:700;}
+.admbody{padding:24px 26px 44px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="nav">
+    <div class="brandbox">
+      <div class="kicker">Web Prototype · Mid-Fidelity</div>
+      <h1>UiTM Servis — Student Marketplace with Emergency Broadcast</h1>
+      <div class="meta">Turs FYP · CSP650 · Desktop web for all roles. Palette &amp; type from the Stitch “Campus Bloom” theme; content uses real seed data from your database.</div>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div class="navlist" id="navlist"></div>
+  </aside>
+
+  <main id="stage">
+    <div class="stagebar">
+      <button class="navbtn" id="prev" title="Previous">
+        <svg class="ic s" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button class="navbtn" id="next" title="Next">
+        <svg class="ic s" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <div class="crumb" id="crumb"></div>
+      <div class="count" id="count"></div>
+    </div>
+
+    <div class="browser">
+      <div class="bbar">
+        <span class="bdot"></span><span class="bdot"></span><span class="bdot"></span>
+        <div class="burl" id="url">student-marketplace.test/</div>
+      </div>
+      <div class="viewport" id="viewport">
+        <div class="scaler" id="scaler">
+          <div class="screen" id="screen"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="annot">
+      <div><h4>What this screen does</h4><p id="a-purpose"></p></div>
+      <div><h4>Data this screen needs</h4><div class="fieldlist" id="a-fields"></div></div>
+      <div><h4>ERD note</h4><div class="hint" id="a-hint"></div></div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* =====================================================================
+   ICONS (inline SVG — no external icon font dependency)
+   ===================================================================== */
+const P = {
+  home:'M3 10.5L12 3l9 7.5M5 9.5V21h14V9.5',
+  megaphone:'M3 11v3a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1zM16 8a5 5 0 010 8',
+  receipt:'M6 2v20l3-2 3 2 3-2 3 2V2l-3 2-3-2-3 2-3-2zM9 8h6M9 12h6',
+  user:'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8',
+  search:'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.35-4.35',
+  bell:'M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0',
+  grid:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+  food:'M4 3v8a3 3 0 003 3v7M7 3v6M18 3c-1.5 2-2 4-2 7v4h3v7',
+  print:'M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z',
+  car:'M5 17h14M6 17l-1.5-5 1.8-4.5A2 2 0 018.2 6h7.6a2 2 0 011.9 1.5L19.5 12 18 17M7 20h2M15 20h2',
+  box:'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8',
+  star:'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2',
+  check:'M20 6L9 17l-5-5',
+  x:'M18 6L6 18M6 6l12 12',
+  plus:'M12 5v14M5 12h14',
+  upload:'M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12',
+  edit:'M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z',
+  trash:'M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6',
+  chart:'M3 3v18h18M7 15l4-4 3 3 5-6',
+  users:'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M23 21v-2a4 4 0 00-3-3.87M16 3.13A4 4 0 0119 7',
+  shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+  card:'M2 7h20v12H2zM2 11h20',
+  clock:'M12 22a10 10 0 100-20 10 10 0 000 20zM12 6v6l4 2',
+  bolt:'M13 2L4 14h7l-1 8 9-12h-7l1-8z',
+  chev:'M9 18l6-6-6-6',
+  chevd:'M6 9l6 6 6-6',
+  logout:'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9',
+  filter:'M22 3H2l8 9.46V19l4 2v-8.54L22 3z',
+  eye:'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 100-6 3 3 0 000 6',
+  qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14h1M14 20h3M20 17v4',
+  pin:'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1118 0zM12 12a2.5 2.5 0 100-5 2.5 2.5 0 000 5',
+  send:'M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z',
+};
+const ico = (n, cls='ic') => `<svg class="${cls}" viewBox="0 0 24 24">${P[n].split('M').filter(Boolean).map(d=>`<path d="M${d}"/>`).join('')}</svg>`;
+
+/* =====================================================================
+   SHARED CHROME
+   ===================================================================== */
+function appbar(active, {who='TR'}={}){
+  const items=[['home','Home'],['megaphone','Broadcast'],['receipt','Orders'],['user','Profile']];
+  return `<div class="appbar">
+    <div class="logo"><div class="mk">${ico('box')}</div><b>UiTM Servis</b></div>
+    <div class="srch">${ico('search','ic s')}<span>Search food runner, printing, transport…</span></div>
+    <div class="topnav">
+      ${items.map(([i,l])=>`<div class="tnav ${l===active?'on':''}">${ico(i,'ic s')}${l}</div>`).join('')}
+      <div class="bell">${ico('bell','ic s')}<i></i></div>
+      <div class="me">${who}</div>
+    </div>
+  </div>`;
+}
+function catRail(active){
+  const cats=[['grid','All listings'],['food','Food Runner'],['print','Printing'],['car','Transport'],['box','Goods']];
+  return `<aside class="rail"><h3>Categories</h3>
+    ${cats.map(([i,l])=>`<div class="railitem ${l===active?'on':''}">${ico(i,'ic s')}${l}</div>`).join('')}
+    <div class="panel flat" style="margin-top:22px;padding:16px">
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px">Need it urgently?</div>
+      <div style="font-size:11.5px;color:var(--on-surface-variant);line-height:1.55;margin-bottom:12px">
+        Post an emergency request and every available seller is alerted at once.</div>
+      <div class="btn amber sm blk">${ico('bolt','ic s')}Broadcast</div>
+    </div></aside>`;
+}
+
+/* listing card */
+function lcard(o){
+  return `<div class="lcard">
+    <div class="thumb ${o.k}">${ico(o.i,'ic l')}<div class="tag">${o.cat}</div>
+      ${o.out?'<div class="soldout">UNAVAILABLE</div>':''}</div>
+    <div class="body">
+      <h4>${o.t}</h4><p class="desc">${o.d}</p>
+      <div class="foot">
+        <div class="price">RM${o.p}${o.per?`<small> / ${o.per}</small>`:''}</div>
+        <div class="seller"><div class="av s">${o.ini}</div>${o.s}</div>
+      </div>
+    </div></div>`;
+}
+const L = {
+  nasi:{k:'food',i:'food',cat:'Food Runner',t:'Nasi Lemak Run — Seksyen 7',
+    d:'I go to the Seksyen 7 nasi lemak stall every morning around 7.30am. Order by 7am and I’ll drop it at your college lobby.',p:'3.50',ini:'AS',s:'Aina Sofea'},
+  print:{k:'print',i:'print',cat:'Printing',t:'Cheap Printing &amp; Binding',
+    d:'Black &amp; white RM0.10/page, colour RM0.50/page. Comb binding available. Collect at Kolej Mawar lobby after 5pm.',p:'0.10',per:'page',ini:'AS',s:'Aina Sofea'},
+  klia:{k:'trans',i:'car',cat:'Transport',t:'Transport to KLIA / KLIA2',
+    d:'Comfortable sedan, max 3 pax with luggage. Book at least a day early. Price is per car, not per person.',p:'65.00',ini:'DH',s:'Danish Haikal'},
+  ride:{k:'trans',i:'car',cat:'Transport',t:'Campus Ride — Anywhere in UiTM',
+    d:'Quick motorbike ride around campus. Helmet provided.',p:'3.00',ini:'DH',s:'Danish Haikal'},
+  cover:{k:'goods',i:'edit',cat:'Goods',t:'Assignment Cover Page Design',
+    d:'Simple and clean cover page design for your assignment or thesis. 1-day turnaround.',p:'5.00',ini:'DH',s:'Danish Haikal'},
+  mcd:{k:'food',i:'food',cat:'Food Runner',t:'McD Breakfast Run (weekends)',
+    d:'Weekend McDonald breakfast runs, order before 9am. RM4 per delivery regardless of order size.',p:'4.00',ini:'AS',s:'Aina Sofea',out:true},
+};
+const stars = n => `<span class="stars">${[1,2,3,4,5].map(i=>`<svg class="ic s ${i>n?'off':''}" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="${P.star}"/></svg>`).join('')}</span>`;
+
+/* admin shell */
+function admShell(active, title, body, badge){
+  const groups=[
+    ['Overview',[['chart','Dashboard']]],
+    ['Marketplace',[['users','Users'],['box','Listings'],['card','Orders & Payments']]],
+    ['Emergency',[['bolt','Broadcasts']]],
+    ['Trust & Safety',[['star','Reviews']]],
+  ];
+  return `<div class="adm">
+    <div class="admside">
+      <div class="brand"><div class="mk">${ico('shield','ic s')}</div><b>Admin Panel</b></div>
+      ${groups.map(([g,items])=>`<div class="g">${g}</div>${items.map(([i,l])=>
+        `<div class="it ${l===active?'on':''}">${ico(i,'ic s')}${l}${l==='Users'&&badge?`<span class="cnt">${badge}</span>`:''}</div>`).join('')}`).join('')}
+      <div class="it" style="margin-top:26px">${ico('logout','ic s')}Log out</div>
+    </div>
+    <div class="admmain">
+      <div class="admtop"><h3>${title}</h3>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:12px">
+          <div class="srch" style="width:250px;padding:7px 14px">${ico('search','ic s')}<span style="font-size:12.5px">Search…</span></div>
+          <div class="av s" style="background:linear-gradient(135deg,#bfcaba,#707a6c);color:#fff">AD</div>
+        </div>
+      </div>
+      <div class="admbody">${body}</div>
+    </div></div>`;
+}
+
+/* =====================================================================
+   SCREENS
+   ===================================================================== */
+const S=[];
+const add=o=>S.push(o);
+
+/* ---------- AUTH ---------- */
+add({g:'Auth',r:'auth',t:'Login',url:'/login',
+  why:'Single entry point for every role. One users table with a role column decides where you land after login — student marketplace or admin panel — so there is no separate admin login screen to build or secure.',
+  f:['email','password','role','account_status'],
+  hint:'Because <b>role</b> lives on the same row as credentials, you do not need separate Buyer/Seller tables. A student is both — they sell and buy from one account.',
+  b:`<div class="authwrap"><div class="authcard">
+    <div class="mk">${ico('box')}</div>
+    <h2>Welcome back</h2>
+    <p class="sub">Sign in with your UiTM student email to continue.</p>
+    <div class="inp focus"><div class="lab">Student email</div><div class="val">2025140555@student.uitm.edu.my</div></div>
+    <div class="inp"><div class="lab">Password</div><div class="val">••••••••••</div></div>
+    <div style="display:flex;justify-content:flex-end;margin:-4px 0 20px">
+      <span style="font-size:12.5px;color:var(--primary);font-weight:600">Forgot password?</span></div>
+    <div class="btn fill blk">Log in</div>
+    <div class="legal">New here? <b>Create a student account</b></div>
+  </div></div>`});
+
+add({g:'Auth',r:'auth',t:'Register',url:'/register',
+  why:'Sign-up is gated to @student.uitm.edu.my addresses. This single rule is what makes the marketplace student-only — the trust guarantee the whole system rests on.',
+  f:['name','email','password','role','account_status'],
+  hint:'Domain validation happens before the row is written, so <b>account_status</b> starts at <code>unverified</code> and only OTP flips it to <code>verified</code>.',
+  b:`<div class="authwrap"><div class="authcard">
+    <div class="mk">${ico('user')}</div>
+    <h2>Create your account</h2>
+    <p class="sub">Only verified UiTM students can buy and sell here.</p>
+    <div class="inp"><div class="lab">Full name</div><div class="val">Muhammad Zaqwan Bin Mohamad Hussen</div></div>
+    <div class="inp focus"><div class="lab">Student email</div><div class="val">2025140555@student.uitm.edu.my</div></div>
+    <div style="display:flex;gap:6px;align-items:center;margin:-6px 0 14px;font-size:11.5px;color:var(--primary);font-weight:600">
+      ${ico('check','ic s')} Valid UiTM student domain</div>
+    <div class="inp"><div class="lab">Password</div><div class="val">••••••••••</div></div>
+    <div class="inp"><div class="lab">Confirm password</div><div class="val">••••••••••</div></div>
+    <div class="btn fill blk">Create account</div>
+    <div class="legal">Already registered? <b>Log in instead</b></div>
+  </div></div>`});
+
+add({g:'Auth',r:'auth',t:'OTP Verification',url:'/verify-otp',
+  why:'A 6-digit code emailed to the student address proves the account belongs to a real enrolled student. Until it is entered, the account cannot browse, order, or sell.',
+  f:['email','otp_code','otp_expires_at','account_status','email_verified_at'],
+  hint:'You currently hold OTP state in Laravel’s <b>cache</b> rather than a table. That is defensible — codes are short-lived and disposable — but say so explicitly at viva, because an examiner will look for an OTP entity in the ERD and not find one.',
+  b:`<div class="authwrap"><div class="authcard">
+    <div class="mk">${ico('shield')}</div>
+    <h2>Check your email</h2>
+    <p class="sub">We sent a 6-digit code to<br><b style="color:var(--on-surface)">2025140555@student.uitm.edu.my</b></p>
+    <div class="otpbox">
+      <div class="d f">4</div><div class="d f">9</div><div class="d f">2</div>
+      <div class="d f">7</div><div class="d c"></div><div class="d"></div>
+    </div>
+    <div style="text-align:center;font-size:12px;color:var(--on-surface-variant);margin-bottom:20px;
+      display:flex;align-items:center;justify-content:center;gap:6px">
+      ${ico('clock','ic s')} Code expires in 4:32</div>
+    <div class="btn fill blk">Verify &amp; continue</div>
+    <div class="legal">Didn’t get it? <b>Resend code</b></div>
+  </div></div>`});
+
+/* ---------- BUYER ---------- */
+add({g:'Buyer',r:'buyer',t:'Home — Service Feed',url:'/',
+  why:'The busiest screen in the system. Students browse everything on offer, filter by category, and search. On desktop the category filter becomes a persistent left rail instead of a horizontal chip strip.',
+  f:['listing.title','listing.description','listing.price','listing.category','listing.image_path','listing.availability_status','seller.name'],
+  hint:'Note the <b>Goods</b> category sitting beside the three services. Products and services share one listings table — they differ only in what the seller does at handover, never in how the record is stored or ordered.',
+  b:`${appbar('Home')}<div class="shell">${catRail('All listings')}<div class="col">
+    <h2 class="ph">Available now</h2>
+    <p class="psub">42 active listings from verified UiTM students</p>
+    <div style="display:flex;gap:9px;margin-bottom:22px">
+      <div class="chip on">${ico('grid','ic s')}All</div>
+      <div class="chip">Lowest price</div><div class="chip">Highest rated</div>
+      <div class="chip" style="margin-left:auto">${ico('filter','ic s')}Filter</div>
+    </div>
+    <div class="grid">${[L.nasi,L.print,L.klia,L.ride,L.cover,L.mcd].map(lcard).join('')}</div>
+  </div></div>`});
+
+add({g:'Buyer',r:'buyer',t:'Listing Detail',url:'/listings/1',
+  why:'Everything a buyer weighs before committing: what the service is, what it costs, who is behind it, and what previous buyers said. In peer-to-peer trade the seller’s reputation is the product.',
+  f:['listing.*','seller.name','seller.rating','review.rating','review.review_text','review.review_date'],
+  hint:'The rating shown here is <b>derived</b>, not stored — average of reviews where reviewee is this seller. Do not add a rating column to users; it will drift out of sync.',
+  b:`${appbar('Home')}<div class="shell"><div class="col">
+    <div style="font-size:12px;color:var(--on-surface-variant);margin-bottom:16px;display:flex;gap:7px;align-items:center">
+      Home ${ico('chev','ic s')} Food Runner ${ico('chev','ic s')} <b style="color:var(--on-surface)">Nasi Lemak Run</b></div>
+    <div style="display:flex;gap:28px">
+      <div style="flex:1;min-width:0">
+        <div class="thumb food" style="height:290px;border-radius:var(--r-md)">${ico('food','ic l')}
+          <div class="tag">Food Runner</div></div>
+        <h2 class="ph" style="margin-top:22px">Nasi Lemak Run — Seksyen 7</h2>
+        <div style="display:flex;gap:9px;margin:10px 0 22px">
+          <span class="pill green dot">Available</span>
+          <span class="pill gray">${'⭐'} 4.9 · 23 orders</span>
+        </div>
+        <h3 class="sec" style="margin-top:0">Description</h3>
+        <p style="font-size:14px;line-height:1.7;color:var(--on-surface-variant);margin:0">
+          I go to the Seksyen 7 nasi lemak stall every morning around 7.30am.<br>
+          Order by 7am and I’ll drop it at your college lobby.</p>
+        <h3 class="sec">Reviews (2)</h3>
+        <div class="panel" style="margin-bottom:12px">
+          <div style="display:flex;gap:12px">
+            <div class="av m">AI</div>
+            <div style="flex:1">
+              <div style="display:flex;align-items:center;gap:10px">
+                <b style="font-size:13.5px">Arif Iskandar</b>${stars(5)}
+                <span style="margin-left:auto;font-size:11.5px;color:var(--on-surface-variant)">20 Jun 2026</span></div>
+              <p style="margin:7px 0 0;font-size:13px;color:var(--on-surface-variant);line-height:1.6">
+                Super fast, food still warm. Highly recommended!</p>
+            </div></div></div>
+        <div class="panel">
+          <div style="display:flex;gap:12px">
+            <div class="av m amber">ML</div>
+            <div style="flex:1">
+              <div style="display:flex;align-items:center;gap:10px">
+                <b style="font-size:13.5px">Mei Ling</b>${stars(4)}
+                <span style="margin-left:auto;font-size:11.5px;color:var(--on-surface-variant)">13 Jun 2026</span></div>
+              <p style="margin:7px 0 0;font-size:13px;color:var(--on-surface-variant);line-height:1.6">
+                Sedap, but sambal was a bit less than usual. Still worth it for the price.</p>
+            </div></div></div>
+      </div>
+      <div style="width:330px;flex:none">
+        <div class="panel" style="position:sticky;top:90px">
+          <div style="font-size:32px;font-weight:800;color:var(--primary);letter-spacing:-.02em">RM3.50</div>
+          <div style="font-size:12px;color:var(--on-surface-variant);margin:4px 0 20px">per order · pay on confirmation</div>
+          <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--surface-high);
+            border-bottom:1px solid var(--surface-high);margin-bottom:18px">
+            <div class="av m">AS</div>
+            <div style="flex:1"><b style="font-size:13.5px">Aina Sofea</b>
+              <div style="font-size:11.5px;color:var(--on-surface-variant);display:flex;align-items:center;gap:5px;margin-top:2px">
+                ${ico('check','ic s')} Verified student · ⭐ 4.9</div></div>
+            ${ico('chev','ic s')}
+          </div>
+          <div class="inp"><div class="lab">Quantity</div><div class="val">2</div></div>
+          <div class="inp"><div class="lab">Notes for seller (optional)</div>
+            <div class="val ph">e.g. no sambal, extra egg…</div></div>
+          <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin:18px 0">
+            <span>Total</span><span style="color:var(--primary)">RM7.00</span></div>
+          <div class="btn fill blk">Place order</div>
+          <div style="text-align:center;font-size:11px;color:var(--on-surface-variant);margin-top:12px;line-height:1.5">
+            Seller confirms before you pay.</div>
+        </div>
+      </div>
+    </div></div></div>`});
+
+add({g:'Buyer',r:'buyer',t:'Confirm Order',url:'/orders/create',
+  why:'A deliberate confirmation step between browsing and paying. It locks in quantity and the agreed price, then writes one orders row at status pending — the seller has not yet agreed to anything.',
+  f:['order.listing_id','order.buyer_id','order.quantity','order.agreed_price','order.status','order.order_date'],
+  hint:'<b>agreed_price</b> is copied onto the order, not read from the listing later. If the seller edits the listing price tomorrow, this order must still show what was agreed today.',
+  b:`${appbar('Orders')}<div class="shell"><div class="col" style="max-width:820px;margin:0 auto">
+    <h2 class="ph">Confirm your order</h2>
+    <p class="psub">Step 1 of 3 — review before sending to the seller</p>
+    <div class="panel" style="margin-bottom:18px">
+      <div style="display:flex;gap:16px;align-items:center">
+        <div class="thumb food" style="width:96px;height:96px;border-radius:var(--r);flex:none">${ico('food','ic s')}</div>
+        <div style="flex:1">
+          <h4 style="margin:0 0 5px;font-size:16px;font-weight:700">Nasi Lemak Run — Seksyen 7</h4>
+          <div style="font-size:12.5px;color:var(--on-surface-variant);display:flex;align-items:center;gap:7px">
+            <div class="av s">AS</div>Aina Sofea · Food Runner</div>
+        </div>
+        <div style="text-align:right"><div class="price" style="font-size:20px">RM3.50</div>
+          <div style="font-size:11.5px;color:var(--on-surface-variant)">× 2</div></div>
+      </div>
+    </div>
+    <div class="grid2" style="margin-bottom:18px">
+      <div class="inp" style="margin:0"><div class="lab">Quantity</div><div class="val">2</div></div>
+      <div class="inp" style="margin:0"><div class="lab">Preferred handover time</div><div class="val">7:30 AM, tomorrow</div></div>
+    </div>
+    <div class="inp"><div class="lab">Notes for seller</div><div class="val">Kolej Mawar lobby, no sambal please</div></div>
+    <div class="panel flat">
+      <div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:9px">
+        <span style="color:var(--on-surface-variant)">Subtotal (2 × RM3.50)</span><span style="font-weight:600">RM7.00</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:14px">
+        <span style="color:var(--on-surface-variant)">Platform fee</span><span style="font-weight:600">RM0.00</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:800;
+        padding-top:14px;border-top:1px solid var(--outline-variant)">
+        <span>Total to pay</span><span style="color:var(--primary)">RM7.00</span></div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:22px">
+      <div class="btn out">Back</div><div class="btn fill" style="flex:1">Send order to seller</div></div>
+  </div></div>`});
+
+add({g:'Buyer',r:'buyer',t:'Payment — QR &amp; Proof Upload',url:'/orders/1042/pay',
+  why:'The seller’s own DuitNow QR is displayed; the buyer pays inside their banking app and uploads the receipt. The platform never touches the money — which is exactly why no cart or escrow is needed.',
+  f:['seller.qr_code_path','order.agreed_price','payment.receipt_path','payment.status','payment.order_id'],
+  hint:'This screen is the single strongest argument against a cart. Payment is <b>per seller</b>, so a multi-seller basket would need one QR and one proof per seller anyway.',
+  b:`${appbar('Orders')}<div class="shell"><div class="col" style="max-width:880px;margin:0 auto">
+    <h2 class="ph">Pay Aina Sofea</h2>
+    <p class="psub">Step 2 of 3 — order #1042 · seller confirmed your order</p>
+    <div style="display:flex;gap:22px">
+      <div class="panel" style="width:340px;flex:none;text-align:center">
+        <h4 style="text-align:left">Scan to pay</h4>
+        <div class="qr"><div class="m"></div></div>
+        <div style="font-size:13px;font-weight:700;margin-top:16px">Aina Sofea</div>
+        <div style="font-size:11.5px;color:var(--on-surface-variant);margin-top:2px">DuitNow QR</div>
+        <div style="font-size:26px;font-weight:800;color:var(--primary);margin-top:14px;letter-spacing:-.02em">RM7.00</div>
+        <div class="panel flat" style="margin-top:16px;padding:12px;text-align:left;font-size:11.5px;
+          color:var(--on-surface-variant);line-height:1.6">
+          Open your banking app, scan this code, and transfer the exact amount.</div>
+      </div>
+      <div style="flex:1">
+        <div class="panel" style="margin-bottom:16px">
+          <h4>Upload payment proof</h4>
+          <div class="drop">
+            <div class="di">${ico('upload')}</div>
+            <div style="font-size:13.5px;font-weight:600;color:var(--on-surface);margin-bottom:4px">
+              Drop your receipt here</div>
+            <div style="font-size:12px">PNG or JPG screenshot from your banking app · max 4&nbsp;MB</div>
+            <div class="btn out sm" style="margin-top:16px">Choose file</div>
+          </div>
+        </div>
+        <div class="panel flat" style="display:flex;gap:12px;align-items:flex-start">
+          ${ico('clock','ic s')}
+          <div style="font-size:12px;line-height:1.6;color:var(--on-surface-variant)">
+            <b style="color:var(--on-surface)">What happens next:</b> Aina reviews your receipt and confirms it.
+            You’ll get a notification the moment she does — the order then moves to <i>In progress</i>.</div>
+        </div>
+        <div class="btn fill blk" style="margin-top:18px">Submit payment proof</div>
+      </div>
+    </div>
+  </div></div>`});
+
+add({g:'Buyer',r:'buyer',t:'My Orders',url:'/orders',
+  why:'The buyer’s record of every transaction and where each one stands. On desktop this becomes a scannable table rather than stacked cards, so a semester of orders stays readable.',
+  f:['order.id','order.status','order.agreed_price','order.order_date','listing.title','seller.name','payment.status'],
+  hint:'Five statuses drive this whole screen: <code>pending → accepted → in_progress → completed</code>, plus <code>cancelled</code>. Fix that enum now — every other screen reads from it.',
+  b:`${appbar('Orders')}<div class="shell"><div class="col">
+    <h2 class="ph">My orders</h2><p class="psub">9 orders · 4 completed</p>
+    <div class="tabs"><div class="tab on">All</div><div class="tab">Pending</div>
+      <div class="tab">In progress</div><div class="tab">Completed</div><div class="tab">Cancelled</div></div>
+    <table class="t">
+      <thead><tr><th>Order</th><th>Service</th><th>Seller</th><th>Qty</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        <tr><td class="mono">#1042</td><td><b>Nasi Lemak Run</b></td><td>Aina Sofea</td><td>2</td>
+          <td><b>RM7.00</b></td><td><span class="pill gray">Awaiting</span></td>
+          <td><span class="pill amber dot">Pending</span></td><td>${ico('chev','ic s')}</td></tr>
+        <tr><td class="mono">#1039</td><td><b>Cheap Printing &amp; Binding</b></td><td>Aina Sofea</td><td>50</td>
+          <td><b>RM5.00</b></td><td><span class="pill green">Verified</span></td>
+          <td><span class="pill blue dot">Accepted</span></td><td>${ico('chev','ic s')}</td></tr>
+        <tr><td class="mono">#1036</td><td><b>Transport to KLIA</b></td><td>Danish Haikal</td><td>1</td>
+          <td><b>RM65.00</b></td><td><span class="pill green">Verified</span></td>
+          <td><span class="pill blue dot">In progress</span></td><td>${ico('chev','ic s')}</td></tr>
+        <tr><td class="mono">#1028</td><td><b>Campus Ride</b></td><td>Danish Haikal</td><td>1</td>
+          <td><b>RM3.00</b></td><td><span class="pill green">Verified</span></td>
+          <td><span class="pill green dot">Completed</span></td><td>${ico('chev','ic s')}</td></tr>
+        <tr><td class="mono">#1019</td><td><b>Nasi Lemak Run</b></td><td>Aina Sofea</td><td>3</td>
+          <td><b>RM10.50</b></td><td><span class="pill green">Verified</span></td>
+          <td><span class="pill green dot">Completed</span></td><td>${ico('chev','ic s')}</td></tr>
+        <tr><td class="mono">#1012</td><td><b>Campus Ride</b></td><td>Danish Haikal</td><td>1</td>
+          <td><b>RM3.00</b></td><td><span class="pill red">Rejected</span></td>
+          <td><span class="pill red dot">Cancelled</span></td><td>${ico('chev','ic s')}</td></tr>
+      </tbody></table>
+  </div></div>`});
+
+add({g:'Buyer',r:'buyer',t:'Order Detail',url:'/orders/1036',
+  why:'One order, fully traced. The timeline answers the complaint that started this project — on Telegram, buyers never know what stage their order is at.',
+  f:['order.*','payment.status','payment.verified_at','listing.title','seller.name'],
+  hint:'If you want each timeline row to carry a real timestamp, you need a <b>status history</b> table. If a single updated_at is enough, you do not. Decide before you draw the final ERD — this screen is the reason the question exists.',
+  b:`${appbar('Orders')}<div class="shell"><div class="col" style="max-width:900px;margin:0 auto">
+    <div style="display:flex;align-items:flex-start;gap:16px;margin-bottom:24px">
+      <div><h2 class="ph">Order #1036</h2>
+        <p class="psub" style="margin:0">Placed 2 July 2026, 7:12 PM</p></div>
+      <span class="pill blue dot" style="margin-left:auto;margin-top:8px">In progress</span>
+    </div>
+    <div style="display:flex;gap:22px">
+      <div style="flex:1">
+        <div class="panel" style="margin-bottom:18px">
+          <div style="display:flex;gap:14px;align-items:center">
+            <div class="thumb trans" style="width:76px;height:76px;border-radius:var(--r);flex:none">${ico('car','ic s')}</div>
+            <div style="flex:1"><h4 style="margin:0 0 4px;font-size:15px">Transport to KLIA / KLIA2</h4>
+              <div style="font-size:12px;color:var(--on-surface-variant)">Qty 1 · Danish Haikal</div></div>
+            <div class="price">RM65.00</div>
+          </div>
+        </div>
+        <div class="panel"><h4>Progress</h4>
+          <div class="tl">
+            <div class="st done"><div class="t">Order placed</div><div class="s">2 Jul 2026, 7:12 PM</div></div>
+            <div class="st done"><div class="t">Seller accepted</div><div class="s">2 Jul 2026, 7:31 PM · Danish Haikal</div></div>
+            <div class="st done"><div class="t">Payment proof uploaded</div><div class="s">2 Jul 2026, 8:04 PM</div></div>
+            <div class="st done"><div class="t">Payment verified</div><div class="s">2 Jul 2026, 9:12 PM</div></div>
+            <div class="st now"><div class="t">In progress</div><div class="s">Seller is fulfilling your order</div></div>
+            <div class="st"><div class="t">Completed</div><div class="s">Awaiting handover confirmation</div></div>
+          </div></div>
+      </div>
+      <div style="width:290px;flex:none">
+        <div class="panel" style="margin-bottom:16px"><h4>Seller</h4>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+            <div class="av m">DH</div><div><b style="font-size:13.5px">Danish Haikal</b>
+              <div style="font-size:11.5px;color:var(--on-surface-variant)">⭐ 4.0 · 12 orders</div></div></div>
+          <div class="btn out sm blk">${ico('user','ic s')}View profile</div></div>
+        <div class="panel"><h4>Payment</h4>
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:8px">
+            <span style="color:var(--on-surface-variant)">Amount</span><b>RM65.00</b></div>
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:14px">
+            <span style="color:var(--on-surface-variant)">Status</span><span class="pill green">Verified</span></div>
+          <div class="btn ghost sm blk" style="border:1px solid var(--outline-variant)">${ico('eye','ic s')}View receipt</div></div>
+        <div class="btn danger blk" style="margin-top:16px">Cancel order</div>
+      </div>
+    </div></div></div>`});
+
+add({g:'Buyer',r:'buyer',t:'Leave a Review',url:'/orders/1028/review',
+  why:'Closes the trust loop. A review can only be written against a completed order, which is what stops fake ratings — you cannot review someone you never transacted with.',
+  f:['review.order_id','review.buyer_id','review.seller_id','review.rating','review.review_text','review.review_date'],
+  hint:'Put a <b>unique constraint on order_id</b> so one order yields exactly one review. This single rule is what makes your ratings trustworthy, and it is a strong point to raise unprompted at viva.',
+  b:`${appbar('Orders')}<div class="shell"><div class="col" style="max-width:660px;margin:0 auto">
+    <h2 class="ph">Rate your order</h2>
+    <p class="psub">Order #1028 · Campus Ride — Anywhere in UiTM</p>
+    <div class="panel">
+      <div style="display:flex;align-items:center;gap:14px;padding-bottom:20px;border-bottom:1px solid var(--surface-high);margin-bottom:22px">
+        <div class="av l">DH</div>
+        <div><b style="font-size:16px">Danish Haikal</b>
+          <div style="font-size:12.5px;color:var(--on-surface-variant);margin-top:3px">Campus Ride · completed 12 Jun 2026</div></div>
+      </div>
+      <div style="text-align:center;margin-bottom:24px">
+        <div style="font-size:13.5px;font-weight:600;margin-bottom:12px">How was it?</div>
+        <div style="display:inline-flex;gap:8px">
+          ${[1,2,3,4,5].map(i=>`<svg class="ic" style="width:38px;height:38px;fill:${i<=4?'var(--secondary-container)':'var(--outline-variant)'};stroke:none"
+            viewBox="0 0 24 24"><path d="${P.star}"/></svg>`).join('')}
+        </div>
+        <div style="font-size:12.5px;color:var(--on-surface-variant);margin-top:10px">4 out of 5 — Good</div>
+      </div>
+      <div class="inp" style="min-height:110px"><div class="lab">Your review</div>
+        <div class="val" style="line-height:1.6">Arrived a bit late but the ride was smooth.</div></div>
+      <div style="display:flex;gap:12px;margin-top:8px">
+        <div class="btn out">Skip</div><div class="btn fill" style="flex:1">Submit review</div></div>
+    </div></div></div>`});
+
+/* ---------- EMERGENCY BROADCAST ---------- */
+add({g:'Emergency Broadcast',r:'buyer',t:'Live Network Feed',url:'/broadcasts',
+  why:'The flagship feature, and the reason this project is not just another marketplace clone. Urgent requests that no existing listing covers, pushed to every available seller at once. Amber styling separates it from the calm green marketplace at a glance.',
+  f:['broadcast.request_type','broadcast.description','broadcast.compensation','broadcast.status','broadcast.created_at','buyer.name'],
+  hint:'A broadcast is a request <b>without</b> a listing — buyer-initiated, category-targeted. That is why it cannot reuse the listings table and needs its own entity.',
+  b:`${appbar('Broadcast')}<div class="shell">${catRail('')}<div class="col">
+    <div class="ebanner">
+      <div class="ei">${ico('bolt')}</div>
+      <div style="flex:1"><h4>Live Network</h4>
+        <p>Urgent requests from students right now. Respond fast — first accepted response gets the job.</p></div>
+      <div class="btn amber">${ico('plus','ic s')}New request</div>
+    </div>
+    <div style="display:flex;gap:9px;margin-bottom:20px">
+      <div class="chip on">Active (3)</div><div class="chip">My requests</div><div class="chip">Closed</div></div>
+
+    <div class="ecard">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span class="pill amber dot">LIVE</span><span class="pill gray">${ico('food','ic s')}Food Runner</span>
+        <span style="margin-left:auto;font-size:11.5px;color:var(--on-surface-variant);display:flex;align-items:center;gap:5px">
+          ${ico('clock','ic s')}12 min ago</span></div>
+      <p style="margin:0 0 14px;font-size:14.5px;line-height:1.6;font-weight:500">
+        URGENT: stuck in the library finishing my FYP, need dinner from any mahallah cafe before 9pm!</p>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="av s amber">ML</div>
+        <span style="font-size:12.5px;color:var(--on-surface-variant)">Mei Ling</span>
+        <span style="font-size:12.5px;color:var(--on-surface-variant)">· 2 responses</span>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:14px">
+          <div><span style="font-size:11px;color:var(--on-surface-variant)">Offering </span>
+            <b style="font-size:17px;color:var(--secondary)">RM8.00</b></div>
+          <div class="btn amber sm">Respond</div></div>
+      </div></div>
+
+    <div class="ecard">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span class="pill amber dot">LIVE</span><span class="pill gray">${ico('car','ic s')}Transport</span>
+        <span style="margin-left:auto;font-size:11.5px;color:var(--on-surface-variant);display:flex;align-items:center;gap:5px">
+          ${ico('clock','ic s')}38 min ago</span></div>
+      <p style="margin:0 0 14px;font-size:14.5px;line-height:1.6;font-weight:500">
+        Need a ride to the LRT station in the next hour, will pay extra for speed.</p>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="av s amber">AI</div>
+        <span style="font-size:12.5px;color:var(--on-surface-variant)">Arif Iskandar</span>
+        <span style="font-size:12.5px;color:var(--on-surface-variant)">· 1 response</span>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:14px">
+          <div><span style="font-size:11px;color:var(--on-surface-variant)">Offering </span>
+            <b style="font-size:17px;color:var(--secondary)">RM12.00</b></div>
+          <div class="btn amber sm">Respond</div></div>
+      </div></div>
+
+    <div class="ecard closed">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span class="pill gray dot">CLOSED</span><span class="pill gray">${ico('print','ic s')}Printing</span>
+        <span style="margin-left:auto;font-size:11.5px;color:var(--on-surface-variant)">1 Jul 2026</span></div>
+      <p style="margin:0 0 14px;font-size:14.5px;line-height:1.6;font-weight:500">
+        Needed 30 pages printed and bound before my 2pm presentation.</p>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="av s">ML</div><span style="font-size:12.5px;color:var(--on-surface-variant)">Mei Ling</span>
+        <div style="margin-left:auto;font-size:12.5px;color:var(--on-surface-variant)">
+          Accepted by <b style="color:var(--on-surface)">Aina Sofea</b> · became order #1031</div></div></div>
+  </div></div>`});
+
+add({g:'Emergency Broadcast',r:'buyer',t:'Create Emergency Request',url:'/broadcasts/create',
+  why:'Used when nothing on the marketplace fits and it is needed now. The buyer names the category, describes the need, and sets what they will pay — then every available seller in that category is notified.',
+  f:['broadcast.buyer_id','broadcast.request_type','broadcast.description','broadcast.compensation','broadcast.status','broadcast.expires_at?'],
+  hint:'<b>request_type</b> here must use the same category vocabulary as listings. If they drift apart, targeting silently breaks — a shared categories table would enforce this, a duplicated enum will not.',
+  b:`${appbar('Broadcast')}<div class="shell"><div class="col" style="max-width:760px;margin:0 auto">
+    <div class="ebanner">
+      <div class="ei">${ico('bolt')}</div>
+      <div><h4>New emergency request</h4>
+        <p>Every available seller in your chosen category is alerted immediately.</p></div></div>
+    <div class="panel">
+      <div style="font-size:12px;font-weight:700;color:var(--on-surface-variant);margin-bottom:10px">
+        WHAT DO YOU NEED?</div>
+      <div style="display:flex;gap:10px;margin-bottom:22px">
+        <div class="chip on">${ico('food','ic s')}Food Runner</div>
+        <div class="chip">${ico('print','ic s')}Printing</div>
+        <div class="chip">${ico('car','ic s')}Transport</div>
+        <div class="chip">${ico('box','ic s')}Goods</div></div>
+      <div class="inp" style="min-height:120px"><div class="lab">Describe your request</div>
+        <div class="val" style="line-height:1.6">URGENT: stuck in the library finishing my FYP, need dinner from any mahallah cafe before 9pm!</div></div>
+      <div class="grid2">
+        <div class="inp" style="margin:0"><div class="lab">Compensation (RM)</div><div class="val">8.00</div></div>
+        <div class="inp" style="margin:0"><div class="lab">Expires in</div><div class="val">2 hours</div></div></div>
+      <div class="panel flat" style="margin:20px 0;display:flex;gap:12px;align-items:flex-start">
+        ${ico('bell','ic s')}
+        <div style="font-size:12px;line-height:1.6;color:var(--on-surface-variant)">
+          <b style="color:var(--on-surface)">14 sellers</b> in Food Runner are currently available and will be
+          notified in-app and by push notification.</div></div>
+      <div style="display:flex;gap:12px">
+        <div class="btn out">Cancel</div>
+        <div class="btn amber" style="flex:1">${ico('send','ic s')}Broadcast now</div></div>
+    </div></div></div>`});
+
+add({g:'Emergency Broadcast',r:'buyer',t:'Request &amp; Responses',url:'/broadcasts/1',
+  why:'The buyer compares who offered to help and picks one. Accepting a response is the moment a broadcast becomes a real transaction — it converts into an ordinary order and follows the normal payment flow from there.',
+  f:['broadcast.*','response.seller_id','response.message','response.proposed_price','response.status','order.id'],
+  hint:'This is the one-to-many that justifies a separate <b>responses</b> entity: one request, many replies, exactly one accepted. Accepting should write an order and close the broadcast in the same transaction.',
+  b:`${appbar('Broadcast')}<div class="shell"><div class="col" style="max-width:860px;margin:0 auto">
+    <div class="ecard" style="margin-bottom:24px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span class="pill amber dot">LIVE</span><span class="pill gray">${ico('food','ic s')}Food Runner</span>
+        <span style="margin-left:auto;font-size:11.5px;color:var(--on-surface-variant)">Expires in 1h 22m</span></div>
+      <p style="margin:0 0 12px;font-size:15px;line-height:1.6;font-weight:500">
+        URGENT: stuck in the library finishing my FYP, need dinner from any mahallah cafe before 9pm!</p>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:12.5px;color:var(--on-surface-variant)">You’re offering</span>
+        <b style="font-size:19px;color:var(--secondary)">RM8.00</b>
+        <div class="btn ghost sm" style="margin-left:auto;border:1px solid var(--outline-variant)">Close request</div></div>
+    </div>
+    <h3 class="sec" style="margin-top:0">2 sellers responded</h3>
+    <div class="panel" style="margin-bottom:14px;border-color:var(--secondary-container)">
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div class="av m">AS</div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <b style="font-size:14px">Aina Sofea</b>
+            <span class="pill green">⭐ 4.9 · 23 orders</span>
+            <span style="margin-left:auto;font-size:11.5px;color:var(--on-surface-variant)">3 min ago</span></div>
+          <p style="margin:0 0 12px;font-size:13.5px;line-height:1.6;color:var(--on-surface-variant)">
+            I’m at the mahallah cafe now, can grab it and send to the library in 15 mins.</p>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="font-size:12px;color:var(--on-surface-variant)">Proposed</span>
+            <b style="font-size:16px;color:var(--primary)">RM8.00</b>
+            <div style="margin-left:auto;display:flex;gap:8px">
+              <div class="btn ghost sm" style="border:1px solid var(--outline-variant)">Decline</div>
+              <div class="btn fill sm">${ico('check','ic s')}Accept &amp; create order</div></div></div>
+        </div></div></div>
+    <div class="panel">
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div class="av m amber">DH</div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <b style="font-size:14px">Danish Haikal</b>
+            <span class="pill gray">⭐ 4.0 · 12 orders</span>
+            <span style="margin-left:auto;font-size:11.5px;color:var(--on-surface-variant)">8 min ago</span></div>
+          <p style="margin:0 0 12px;font-size:13.5px;line-height:1.6;color:var(--on-surface-variant)">
+            Can do but I’m at Seksyen 2, will take ~30 mins. Need a bit extra for petrol.</p>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="font-size:12px;color:var(--on-surface-variant)">Proposed</span>
+            <b style="font-size:16px;color:var(--primary)">RM11.00</b>
+            <div style="margin-left:auto;display:flex;gap:8px">
+              <div class="btn ghost sm" style="border:1px solid var(--outline-variant)">Decline</div>
+              <div class="btn out sm">Accept &amp; create order</div></div></div>
+        </div></div></div>
+  </div></div>`});
+
+add({g:'Emergency Broadcast',r:'seller',t:'Respond to Request (Seller)',url:'/broadcasts/1/respond',
+  why:'The seller side of the flagship flow. A push and in-app notification brings them here; they offer to help and can counter the price. Speed is the whole point — the interface is deliberately short.',
+  f:['response.broadcast_id','response.seller_id','response.message','response.proposed_price','response.status'],
+  hint:'Sellers only see requests matching a category they sell in. That filter is why <b>request_type</b> must be a controlled value, not free text.',
+  b:`${appbar('Broadcast',{who:'AS'})}<div class="shell"><div class="col" style="max-width:700px;margin:0 auto">
+    <div class="ebanner">
+      <div class="ei">${ico('bolt')}</div>
+      <div><h4>Emergency request matches your category</h4>
+        <p>Food Runner · posted 12 minutes ago · 2 sellers have already responded</p></div></div>
+    <div class="panel" style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+        <div class="av m amber">ML</div>
+        <div><b style="font-size:14px">Mei Ling</b>
+          <div style="font-size:11.5px;color:var(--on-surface-variant)">Verified student · 6 orders</div></div>
+        <div style="margin-left:auto;text-align:right">
+          <div style="font-size:11px;color:var(--on-surface-variant)">Offering</div>
+          <b style="font-size:20px;color:var(--secondary)">RM8.00</b></div>
+      </div>
+      <p style="margin:0;font-size:14.5px;line-height:1.6;font-weight:500;padding:14px;
+        background:var(--surface-low);border-radius:var(--r-sm)">
+        URGENT: stuck in the library finishing my FYP, need dinner from any mahallah cafe before 9pm!</p>
+    </div>
+    <div class="panel">
+      <h4>Your response</h4>
+      <div class="inp" style="min-height:92px"><div class="lab">Message to buyer</div>
+        <div class="val" style="line-height:1.6">I’m at the mahallah cafe now, can grab it and send to the library in 15 mins.</div></div>
+      <div class="inp"><div class="lab">Your price (leave as offered, or counter)</div><div class="val">8.00</div></div>
+      <div style="display:flex;gap:12px;margin-top:6px">
+        <div class="btn ghost" style="border:1px solid var(--outline-variant)">Not available</div>
+        <div class="btn amber" style="flex:1">${ico('send','ic s')}Send response</div></div>
+    </div></div></div>`});
+
+/* ---------- SELLER ---------- */
+add({g:'Seller',r:'seller',t:'My Listings',url:'/seller/listings',
+  why:'A student’s own storefront. The availability toggle is the important control here — it is how a seller marks a product sold out or a service paused, without deleting anything.',
+  f:['listing.title','listing.price','listing.category','listing.availability_status','listing.created_at','order counts'],
+  hint:'This toggle is why <b>you do not need a stock column</b>. Manual availability covers both a one-off item and a repeatable service. Say this at viva if asked why products have no inventory tracking.',
+  b:`${appbar('Home',{who:'AS'})}<div class="shell"><div class="col">
+    <div style="display:flex;align-items:flex-start;margin-bottom:22px">
+      <div><h2 class="ph">My listings</h2><p class="psub" style="margin:0">3 listings · 2 available</p></div>
+      <div class="btn fill" style="margin-left:auto">${ico('plus','ic s')}New listing</div></div>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:28px">
+      <div class="stat"><div class="top"><span>Total earnings</span>${ico('chart','ic s')}</div>
+        <div class="n">RM248</div><div class="d up">+RM32 this week</div></div>
+      <div class="stat"><div class="top"><span>Orders received</span>${ico('receipt','ic s')}</div>
+        <div class="n">23</div><div class="d">4 awaiting your action</div></div>
+      <div class="stat"><div class="top"><span>Average rating</span>${ico('star','ic s')}</div>
+        <div class="n">4.9</div><div class="d">from 18 reviews</div></div></div>
+    <table class="t">
+      <thead><tr><th>Listing</th><th>Category</th><th>Price</th><th>Orders</th><th>Availability</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><b>Nasi Lemak Run — Seksyen 7</b></td><td><span class="pill gray">Food Runner</span></td>
+          <td><b>RM3.50</b></td><td>14</td><td><span class="pill green dot">Available</span></td>
+          <td style="display:flex;gap:8px">${ico('edit','ic s')}${ico('trash','ic s')}</td></tr>
+        <tr><td><b>Cheap Printing &amp; Binding</b></td><td><span class="pill gray">Printing</span></td>
+          <td><b>RM0.10</b> <span style="color:var(--on-surface-variant);font-size:11px">/page</span></td><td>7</td>
+          <td><span class="pill green dot">Available</span></td>
+          <td style="display:flex;gap:8px">${ico('edit','ic s')}${ico('trash','ic s')}</td></tr>
+        <tr><td><b>McD Breakfast Run (weekends)</b></td><td><span class="pill gray">Food Runner</span></td>
+          <td><b>RM4.00</b></td><td>2</td><td><span class="pill red dot">Unavailable</span></td>
+          <td style="display:flex;gap:8px">${ico('edit','ic s')}${ico('trash','ic s')}</td></tr>
+      </tbody></table>
+  </div></div>`});
+
+add({g:'Seller',r:'seller',t:'Create Listing',url:'/seller/listings/create',
+  why:'How supply enters the system. One form serves both services and products — the only thing that changes is which category is picked, which is precisely why no separate product flow is needed.',
+  f:['listing.title','listing.category','listing.price','listing.description','listing.image_path','listing.availability_status'],
+  hint:'Consider a nullable <b>price_unit</b> (per page, per trip, per item) — your printing listing is RM0.10/page while transport is RM65/trip, and right now that distinction lives only in the description text.',
+  b:`${appbar('Home',{who:'AS'})}<div class="shell"><div class="col" style="max-width:820px;margin:0 auto">
+    <h2 class="ph">Create a listing</h2>
+    <p class="psub">Offer a service or sell something to other UiTM students</p>
+    <div class="panel">
+      <div style="font-size:12px;font-weight:700;color:var(--on-surface-variant);margin-bottom:10px">CATEGORY</div>
+      <div style="display:flex;gap:10px;margin-bottom:24px">
+        <div class="chip on">${ico('food','ic s')}Food Runner</div>
+        <div class="chip">${ico('print','ic s')}Printing</div>
+        <div class="chip">${ico('car','ic s')}Transport</div>
+        <div class="chip">${ico('box','ic s')}Goods</div></div>
+      <div class="inp"><div class="lab">Listing title</div><div class="val">Nasi Lemak Run — Seksyen 7</div></div>
+      <div class="grid2">
+        <div class="inp"><div class="lab">Price (RM)</div><div class="val">3.50</div></div>
+        <div class="inp"><div class="lab">Price unit</div><div class="val">per order</div></div></div>
+      <div class="inp" style="min-height:110px"><div class="lab">Description</div>
+        <div class="val" style="line-height:1.6">I go to the Seksyen 7 nasi lemak stall every morning around 7.30am.
+        Order by 7am and I’ll drop it at your college lobby.</div></div>
+      <div style="font-size:11px;font-weight:600;color:var(--on-surface-variant);margin-bottom:8px">PHOTO</div>
+      <div class="drop" style="padding:26px">
+        <div class="di">${ico('upload')}</div>
+        <div style="font-size:13px;font-weight:600;color:var(--on-surface)">Add a photo of your service or item</div>
+        <div style="font-size:11.5px;margin-top:3px">Optional but listings with photos get 3× more orders</div></div>
+      <div style="display:flex;align-items:center;gap:12px;margin:22px 0 4px;padding:14px;
+        background:var(--surface-low);border-radius:var(--r-sm)">
+        <div style="width:38px;height:22px;border-radius:var(--r-full);background:var(--primary);position:relative;flex:none">
+          <div style="position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff"></div></div>
+        <div style="font-size:13px;font-weight:600">Available immediately</div></div>
+      <div style="display:flex;gap:12px;margin-top:18px">
+        <div class="btn out">Save as draft</div><div class="btn fill" style="flex:1">Publish listing</div></div>
+    </div></div></div>`});
+
+add({g:'Seller',r:'seller',t:'Incoming Orders',url:'/seller/orders',
+  why:'The seller’s work queue. Accepting or declining is the gate that moves an order from pending into the paid flow — a buyer never pays for something the seller has not agreed to.',
+  f:['order.id','order.status','order.quantity','order.agreed_price','buyer.name','listing.title','payment.status'],
+  hint:'Because both sides act on the same <code>orders</code> row, filter by <b>buyer_id</b> vs the listing’s <b>user_id</b> to split the buyer and seller views. No second table needed.',
+  b:`${appbar('Orders',{who:'AS'})}<div class="shell"><div class="col">
+    <h2 class="ph">Incoming orders</h2><p class="psub">4 need your action</p>
+    <div class="tabs"><div class="tab on">Needs action (4)</div><div class="tab">In progress (2)</div>
+      <div class="tab">Completed</div><div class="tab">Cancelled</div></div>
+    <div class="panel" style="margin-bottom:14px">
+      <div style="display:flex;gap:16px;align-items:center">
+        <div class="av m amber">ML</div>
+        <div style="flex:1"><div style="display:flex;align-items:center;gap:9px;margin-bottom:4px">
+          <b style="font-size:14px">Mei Ling</b><span class="pill amber dot">New order</span>
+          <span class="mono">#1042</span></div>
+          <div style="font-size:12.5px;color:var(--on-surface-variant)">
+            Nasi Lemak Run × 2 · “Kolej Mawar lobby, no sambal please”</div></div>
+        <div style="text-align:right;margin-right:6px"><div class="price">RM7.00</div>
+          <div style="font-size:11px;color:var(--on-surface-variant)">12 min ago</div></div>
+        <div style="display:flex;gap:8px">
+          <div class="btn ghost sm" style="border:1px solid var(--outline-variant)">Decline</div>
+          <div class="btn fill sm">Accept</div></div>
+      </div></div>
+    <div class="panel" style="margin-bottom:14px">
+      <div style="display:flex;gap:16px;align-items:center">
+        <div class="av m">AI</div>
+        <div style="flex:1"><div style="display:flex;align-items:center;gap:9px;margin-bottom:4px">
+          <b style="font-size:14px">Arif Iskandar</b><span class="pill blue dot">Payment uploaded</span>
+          <span class="mono">#1041</span></div>
+          <div style="font-size:12.5px;color:var(--on-surface-variant)">
+            Cheap Printing &amp; Binding × 120 pages</div></div>
+        <div style="text-align:right;margin-right:6px"><div class="price">RM12.00</div>
+          <div style="font-size:11px;color:var(--on-surface-variant)">1 hour ago</div></div>
+        <div class="btn fill sm">${ico('eye','ic s')}Verify payment</div>
+      </div></div>
+    <div class="panel">
+      <div style="display:flex;gap:16px;align-items:center">
+        <div class="av m amber">ML</div>
+        <div style="flex:1"><div style="display:flex;align-items:center;gap:9px;margin-bottom:4px">
+          <b style="font-size:14px">Mei Ling</b><span class="pill green dot">Ready to complete</span>
+          <span class="mono">#1039</span></div>
+          <div style="font-size:12.5px;color:var(--on-surface-variant)">
+            Cheap Printing &amp; Binding × 50 pages · payment verified</div></div>
+        <div style="text-align:right;margin-right:6px"><div class="price">RM5.00</div>
+          <div style="font-size:11px;color:var(--on-surface-variant)">Yesterday</div></div>
+        <div class="btn fill sm">${ico('check','ic s')}Mark completed</div>
+      </div></div>
+  </div></div>`});
+
+add({g:'Seller',r:'seller',t:'Verify Payment Proof',url:'/seller/orders/1041/payment',
+  why:'The manual verification step that replaces a payment gateway. The seller compares the uploaded receipt against the amount owed and approves or rejects — this is your entire payment security model, and you should be ready to defend it.',
+  f:['payment.receipt_path','payment.status','payment.verified_at','order.agreed_price','buyer.name'],
+  hint:'Rejecting should not delete the payment row — set status to <code>rejected</code> and keep the record. An examiner may ask how disputes are evidenced; an audit trail is the answer.',
+  b:`${appbar('Orders',{who:'AS'})}<div class="shell"><div class="col" style="max-width:900px;margin:0 auto">
+    <h2 class="ph">Verify payment</h2>
+    <p class="psub">Order #1041 · Arif Iskandar · Cheap Printing &amp; Binding</p>
+    <div style="display:flex;gap:22px">
+      <div class="panel" style="flex:1">
+        <h4>Uploaded receipt</h4>
+        <div style="background:var(--surface-low);border:1px solid var(--outline-variant);border-radius:var(--r-sm);
+          padding:22px;text-align:center">
+          <div style="background:#fff;border-radius:var(--r-sm);padding:24px 20px;max-width:280px;margin:0 auto;
+            box-shadow:0 2px 12px rgba(0,0,0,.06);text-align:left">
+            <div style="font-size:11px;color:var(--outline);letter-spacing:.1em;margin-bottom:14px">DUITNOW TRANSFER</div>
+            <div style="font-size:26px;font-weight:800;color:var(--primary);margin-bottom:4px">RM12.00</div>
+            <div style="font-size:11.5px;color:var(--on-surface-variant);margin-bottom:18px">Transfer successful</div>
+            <div style="border-top:1px solid var(--surface-high);padding-top:14px;font-size:11.5px;line-height:1.9;
+              color:var(--on-surface-variant)">
+              <div style="display:flex;justify-content:space-between"><span>To</span><b style="color:var(--on-surface)">AINA SOFEA</b></div>
+              <div style="display:flex;justify-content:space-between"><span>Ref</span><span class="mono">TXN8830192</span></div>
+              <div style="display:flex;justify-content:space-between"><span>Date</span><span>4 Jul 2026, 8:04 PM</span></div>
+            </div></div>
+          <div style="font-size:11.5px;color:var(--on-surface-variant);margin-top:14px">
+            payment-receipt-86fff8.png · uploaded 1 hour ago</div>
+        </div>
+      </div>
+      <div style="width:300px;flex:none">
+        <div class="panel" style="margin-bottom:16px">
+          <h4>Check against</h4>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:10px">
+            <span style="color:var(--on-surface-variant)">Amount owed</span><b style="font-size:16px">RM12.00</b></div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:10px">
+            <span style="color:var(--on-surface-variant)">Buyer</span><b>Arif Iskandar</b></div>
+          <div style="display:flex;justify-content:space-between;font-size:13px">
+            <span style="color:var(--on-surface-variant)">Your account</span><b>Aina Sofea</b></div>
+          <div class="panel flat" style="margin-top:16px;padding:12px;font-size:11.5px;line-height:1.6;
+            color:var(--on-surface-variant);display:flex;gap:9px">
+            ${ico('check','ic s')}<span>Amount and recipient match this order.</span></div>
+        </div>
+        <div class="btn fill blk" style="margin-bottom:10px">${ico('check','ic s')}Verify &amp; accept</div>
+        <div class="btn danger blk">${ico('x','ic s')}Reject payment</div>
+      </div>
+    </div></div></div>`});
+
+/* ---------- SHARED ---------- */
+add({g:'Shared',r:'shared',t:'Notifications',url:'/notifications',
+  why:'The reliability layer for the whole system. Web push is best-effort — Android battery optimisation can silently drop it — so every alert is also written here, where it cannot be lost.',
+  f:['notification.type','notification.data','notification.read_at','notification.created_at','notifiable_id'],
+  hint:'Laravel’s built-in notifications table stores payload as <b>JSON</b>, so it does not decompose into columns on your ERD. Show it as one entity and explain the JSON payload — examiners often query this.',
+  b:`${appbar('Home')}<div class="shell"><div class="col" style="max-width:820px;margin:0 auto">
+    <div style="display:flex;align-items:flex-start;margin-bottom:22px">
+      <div><h2 class="ph">Notifications</h2><p class="psub" style="margin:0">3 unread</p></div>
+      <div class="btn ghost sm" style="margin-left:auto;border:1px solid var(--outline-variant)">Mark all read</div></div>
+    <div class="panel flat" style="margin-bottom:18px;display:flex;gap:12px;align-items:flex-start;padding:14px 16px">
+      ${ico('shield','ic s')}
+      <div style="font-size:11.5px;line-height:1.6;color:var(--on-surface-variant)">
+        <b style="color:var(--on-surface)">Always delivered here.</b> Push notifications may be blocked by your
+        phone’s battery settings, but every alert is stored in this list.</div></div>
+    <div class="panel" style="padding:0;overflow:hidden">
+      ${[
+        ['bolt','amber','New emergency request — Food Runner','“URGENT: stuck in the library finishing my FYP, need dinner…” · RM8.00','12 min ago',true],
+        ['receipt','green','Payment verified','Aina Sofea confirmed your payment for order #1039','1 hour ago',true],
+        ['bolt','amber','New emergency request — Transport','“Need a ride to the LRT station in the next hour…” · RM12.00','2 hours ago',true],
+        ['check','gray','Order completed','Order #1028 with Danish Haikal was marked completed','Yesterday',false],
+        ['star','gray','New review received','Arif Iskandar left you a 5-star review','2 days ago',false],
+      ].map(([i,c,t,s,ti,un])=>`
+      <div style="display:flex;gap:14px;padding:16px 18px;border-bottom:1px solid var(--surface-high);
+        ${un?'background:#fcfdfb':''}">
+        <div style="width:38px;height:38px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;
+          background:${c==='amber'?'var(--secondary-fixed)':c==='green'?'#cbffc2':'var(--surface-high)'};
+          color:${c==='amber'?'var(--on-secondary-container)':c==='green'?'#00420c':'var(--on-surface-variant)'}">
+          ${ico(i,'ic s')}</div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:9px">
+            <b style="font-size:13.5px">${t}</b>${un?'<span style="width:7px;height:7px;border-radius:50%;background:var(--error)"></span>':''}
+            <span style="margin-left:auto;font-size:11px;color:var(--on-surface-variant)">${ti}</span></div>
+          <div style="font-size:12.5px;color:var(--on-surface-variant);margin-top:3px;line-height:1.5">${s}</div>
+        </div></div>`).join('')}
+    </div></div></div>`});
+
+add({g:'Shared',r:'shared',t:'Profile',url:'/profile',
+  why:'Identity, reputation, and the DuitNow QR that lets a student get paid. One profile serves both roles — the same person buys lunch in the morning and sells a printing service in the afternoon.',
+  f:['user.name','user.email','user.qr_code_path','user.account_status','user.last_active_at','derived rating','order counts'],
+  hint:'Uploading a QR is what turns a buyer into a seller in practice. If you want a hard rule, validate that a listing cannot be published while <b>qr_code_path</b> is null.',
+  b:`${appbar('Profile',{who:'AS'})}<div class="shell"><div class="col" style="max-width:940px;margin:0 auto">
+    <div class="panel" style="margin-bottom:20px">
+      <div style="display:flex;gap:20px;align-items:center">
+        <div class="av l">AS</div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:5px">
+            <h2 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em">Aina Sofea</h2>
+            <span class="pill green dot">Verified student</span></div>
+          <div style="font-size:13px;color:var(--on-surface-variant)">seller.aina@student.uitm.edu.my</div>
+          <div style="font-size:12px;color:var(--on-surface-variant);margin-top:5px">
+            Member since July 2026 · last active 2 hours ago</div>
+        </div>
+        <div class="btn out">${ico('edit','ic s')}Edit profile</div>
+      </div>
+    </div>
+    <div class="stats" style="margin-bottom:20px">
+      <div class="stat"><div class="top"><span>Rating</span>${ico('star','ic s')}</div>
+        <div class="n">4.9</div><div class="d">18 reviews</div></div>
+      <div class="stat"><div class="top"><span>Orders sold</span>${ico('receipt','ic s')}</div>
+        <div class="n">23</div><div class="d">as seller</div></div>
+      <div class="stat"><div class="top"><span>Orders bought</span>${ico('box','ic s')}</div>
+        <div class="n">6</div><div class="d">as buyer</div></div>
+      <div class="stat"><div class="top"><span>Emergency helps</span>${ico('bolt','ic s')}</div>
+        <div class="n">4</div><div class="d up">fastest responder</div></div></div>
+    <div style="display:flex;gap:20px">
+      <div class="panel" style="flex:1">
+        <h4>Payment QR</h4>
+        <div style="display:flex;gap:18px;align-items:center">
+          <div class="qr" style="width:120px;height:120px;margin:0"><div class="m"></div></div>
+          <div style="flex:1">
+            <div style="font-size:12.5px;line-height:1.6;color:var(--on-surface-variant);margin-bottom:14px">
+              Buyers scan this to pay you directly. Required before you can publish a listing.</div>
+            <div class="btn out sm">${ico('upload','ic s')}Replace QR</div></div></div>
+      </div>
+      <div class="panel" style="width:320px;flex:none">
+        <h4>Account</h4>
+        ${[['user','Edit personal details'],['shield','Change password'],['bell','Notification settings'],['logout','Log out']]
+          .map(([i,l])=>`<div style="display:flex;align-items:center;gap:11px;padding:11px 0;font-size:13px;
+            border-bottom:1px solid var(--surface-high)">${ico(i,'ic s')}${l}
+            <span style="margin-left:auto">${ico('chev','ic s')}</span></div>`).join('')}
+      </div>
+    </div></div></div>`});
+
+/* ---------- ADMIN ---------- */
+add({g:'Admin',r:'admin',t:'Admin Dashboard',url:'/admin',
+  why:'Platform health at a glance for whoever runs the marketplace. Built on Filament, so most of this is generated from your models rather than hand-coded.',
+  f:['counts across users/listings/orders/broadcasts','payment.status','order.status','recent activity'],
+  hint:'Everything here is <b>aggregate</b> — no new tables. If a number is slow to compute later, cache it; do not denormalise it into the schema now.',
+  b:admShell('Dashboard','Dashboard',`
+    <div class="stats" style="margin-bottom:20px">
+      <div class="stat"><div class="top"><span>Verified students</span>${ico('users','ic s')}</div>
+        <div class="n">6</div><div class="d up">+2 this week</div></div>
+      <div class="stat"><div class="top"><span>Active listings</span>${ico('box','ic s')}</div>
+        <div class="n">5</div><div class="d">1 unavailable</div></div>
+      <div class="stat"><div class="top"><span>Orders this month</span>${ico('receipt','ic s')}</div>
+        <div class="n">9</div><div class="d">4 completed</div></div>
+      <div class="stat"><div class="top"><span>Live broadcasts</span>${ico('bolt','ic s')}</div>
+        <div class="n">3</div><div class="d up">1 converted to order</div></div></div>
+    <div style="display:flex;gap:18px">
+      <div class="panel" style="flex:1">
+        <h4>Needs attention</h4>
+        ${[['Unverified accounts','1 account awaiting email verification','amber'],
+           ['Pending payment proofs','1 receipt awaiting seller verification','amber'],
+           ['Suspended users','1 account currently suspended','red']]
+          .map(([t,s,c])=>`<div style="display:flex;gap:12px;align-items:center;padding:12px 0;
+            border-bottom:1px solid var(--surface-high)">
+            <span class="pill ${c} dot"></span>
+            <div style="flex:1"><b style="font-size:13px">${t}</b>
+              <div style="font-size:11.5px;color:var(--on-surface-variant);margin-top:2px">${s}</div></div>
+            ${ico('chev','ic s')}</div>`).join('')}
+      </div>
+      <div class="panel" style="width:400px;flex:none">
+        <h4>Recent activity</h4>
+        ${[['Mei Ling','placed order #1042','12 min'],
+           ['Aina Sofea','responded to a broadcast','15 min'],
+           ['Arif Iskandar','uploaded payment proof','1 hr'],
+           ['Danish Haikal','published a new listing','3 hr'],
+           ['Umar Unverified','registered','1 day']]
+          .map(([n,a,t])=>`<div style="display:flex;gap:11px;align-items:center;padding:10px 0;
+            border-bottom:1px solid var(--surface-high)">
+            <div class="av s">${n.split(' ').map(x=>x[0]).join('').slice(0,2)}</div>
+            <div style="flex:1;font-size:12.5px"><b>${n}</b>
+              <span style="color:var(--on-surface-variant)"> ${a}</span></div>
+            <span style="font-size:11px;color:var(--on-surface-variant)">${t}</span></div>`).join('')}
+      </div>
+    </div>`)});
+
+add({g:'Admin',r:'admin',t:'Manage Users',url:'/admin/users',
+  why:'Where the student-only guarantee is enforced. Admin verifies genuine accounts and suspends abusive ones — the two actions that keep a peer-to-peer marketplace safe without a moderation team.',
+  f:['user.name','user.email','user.role','user.account_status','user.suspended_at','user.last_active_at'],
+  hint:'You have both <b>account_status</b> and <b>suspended_at</b>. Decide whether suspension is a status value or a timestamp — holding it in two places is exactly the kind of redundancy an examiner will pick at.',
+  b:admShell('Users','Users',`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
+      <div class="chip on">All (8)</div><div class="chip">Verified (6)</div>
+      <div class="chip">Unverified (1)</div><div class="chip">Suspended (1)</div>
+      <div class="btn fill sm" style="margin-left:auto">${ico('plus','ic s')}Add user</div></div>
+    <table class="t">
+      <thead><tr><th>Student</th><th>Email</th><th>Role</th><th>Status</th><th>Last active</th><th>Actions</th></tr></thead>
+      <tbody>
+      ${[['Turu','2025140555@student.uitm.edu.my','student','verified','2 hours ago'],
+         ['Aina Sofea','seller.aina@student.uitm.edu.my','student','verified','2 hours ago'],
+         ['Danish Haikal','seller.danish@student.uitm.edu.my','student','verified','3 days ago'],
+         ['Mei Ling','buyer.mei@student.uitm.edu.my','student','verified','1 day ago'],
+         ['Arif Iskandar','buyer.arif@student.uitm.edu.my','student','verified','5 hours ago'],
+         ['Sam Suspended','suspended.sam@student.uitm.edu.my','student','suspended','2 days ago'],
+         ['Umar Unverified','unverified.umar@student.uitm.edu.my','student','unverified','—'],
+         ['Admin','admin@student.uitm.edu.my','admin','verified','Just now']]
+        .map(([n,e,r,s,la])=>`<tr>
+          <td><div style="display:flex;align-items:center;gap:9px"><div class="av s">${n.split(' ').map(x=>x[0]).join('').slice(0,2)}</div><b>${n}</b></div></td>
+          <td class="mono" style="font-size:11.5px">${e}</td>
+          <td><span class="pill ${r==='admin'?'blue':'gray'}">${r}</span></td>
+          <td><span class="pill ${s==='verified'?'green':s==='suspended'?'red':'amber'} dot">${s}</span></td>
+          <td style="color:var(--on-surface-variant);font-size:12px">${la}</td>
+          <td><div style="display:flex;gap:9px;color:var(--on-surface-variant)">${ico('eye','ic s')}${ico('edit','ic s')}${ico('shield','ic s')}</div></td>
+        </tr>`).join('')}
+      </tbody></table>`,'1')});
+
+add({g:'Admin',r:'admin',t:'Manage Listings',url:'/admin/listings',
+  why:'Moderation for what students actually see on the home feed. Admin can take down listings that break campus rules without touching the seller’s account.',
+  f:['listing.title','listing.category','listing.price','listing.availability_status','seller.name','order count'],
+  hint:'Category currently lives as a string on each listing. A separate <b>categories</b> table would let admin add one without a migration, and would keep broadcast targeting in sync — worth deciding before you finalise.',
+  b:admShell('Listings','Listings',`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
+      <div class="chip on">All (6)</div><div class="chip">${ico('food','ic s')}Food Runner (2)</div>
+      <div class="chip">${ico('print','ic s')}Printing (1)</div><div class="chip">${ico('car','ic s')}Transport (2)</div>
+      <div class="chip">${ico('box','ic s')}Goods (1)</div></div>
+    <table class="t">
+      <thead><tr><th>Listing</th><th>Seller</th><th>Category</th><th>Price</th><th>Orders</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      ${[['Nasi Lemak Run — Seksyen 7','Aina Sofea','Food Runner','3.50',14,'available'],
+         ['Cheap Printing &amp; Binding','Aina Sofea','Printing','0.10',7,'available'],
+         ['Transport to KLIA / KLIA2','Danish Haikal','Transport','65.00',3,'available'],
+         ['Campus Ride — Anywhere in UiTM','Danish Haikal','Transport','3.00',9,'available'],
+         ['Assignment Cover Page Design','Danish Haikal','Goods','5.00',1,'available'],
+         ['McD Breakfast Run (weekends)','Aina Sofea','Food Runner','4.00',2,'unavailable']]
+        .map(([t,s,c,p,o,st])=>`<tr>
+          <td><b>${t}</b></td>
+          <td><div style="display:flex;align-items:center;gap:8px"><div class="av s">${s.split(' ').map(x=>x[0]).join('')}</div>${s}</div></td>
+          <td><span class="pill gray">${c}</span></td><td><b>RM${p}</b></td><td>${o}</td>
+          <td><span class="pill ${st==='available'?'green':'red'} dot">${st}</span></td>
+          <td><div style="display:flex;gap:9px;color:var(--on-surface-variant)">${ico('eye','ic s')}${ico('trash','ic s')}</div></td>
+        </tr>`).join('')}
+      </tbody></table>`)});
+
+add({g:'Admin',r:'admin',t:'Orders &amp; Payments',url:'/admin/orders',
+  why:'Full transaction oversight in one table. When a buyer says they paid and a seller says they did not, this screen plus the stored receipt is how the dispute gets settled.',
+  f:['order.id','order.status','order.agreed_price','payment.status','payment.receipt_path','payment.verified_at','buyer.name','seller.name'],
+  hint:'Orders and payments are one-to-one here. Keep it that way — it is only multi-seller carts that would force one-to-many, and you have deliberately excluded those.',
+  b:admShell('Orders & Payments','Orders & Payments',`
+    <div class="stats" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+      <div class="stat" style="padding:14px 16px"><div class="top"><span>Total volume</span></div>
+        <div class="n" style="font-size:22px">RM168.50</div></div>
+      <div class="stat" style="padding:14px 16px"><div class="top"><span>Verified payments</span></div>
+        <div class="n" style="font-size:22px">4</div></div>
+      <div class="stat" style="padding:14px 16px"><div class="top"><span>Pending</span></div>
+        <div class="n" style="font-size:22px">1</div></div>
+      <div class="stat" style="padding:14px 16px"><div class="top"><span>Rejected</span></div>
+        <div class="n" style="font-size:22px">1</div></div></div>
+    <table class="t">
+      <thead><tr><th>Order</th><th>Buyer</th><th>Seller</th><th>Listing</th><th>Amount</th><th>Payment</th><th>Order status</th><th></th></tr></thead>
+      <tbody>
+      ${[['#1042','Mei Ling','Aina Sofea','Nasi Lemak Run','7.00','—','pending'],
+         ['#1041','Arif Iskandar','Aina Sofea','Cheap Printing','12.00','pending','in_progress'],
+         ['#1039','Mei Ling','Aina Sofea','Cheap Printing','5.00','verified','accepted'],
+         ['#1036','Arif Iskandar','Danish Haikal','Transport to KLIA','65.00','verified','in_progress'],
+         ['#1028','Mei Ling','Danish Haikal','Campus Ride','3.00','verified','completed'],
+         ['#1019','Arif Iskandar','Aina Sofea','Nasi Lemak Run','10.50','verified','completed'],
+         ['#1012','Arif Iskandar','Danish Haikal','Campus Ride','3.00','rejected','cancelled']]
+        .map(([id,b,s,l,a,p,st])=>`<tr>
+          <td class="mono">${id}</td><td>${b}</td><td>${s}</td>
+          <td style="font-size:12.5px;color:var(--on-surface-variant)">${l}</td><td><b>RM${a}</b></td>
+          <td>${p==='—'?'<span style="color:var(--outline)">—</span>':
+            `<span class="pill ${p==='verified'?'green':p==='rejected'?'red':'amber'}">${p}</span>`}</td>
+          <td><span class="pill ${st==='completed'?'green':st==='cancelled'?'red':st==='pending'?'amber':'blue'} dot">${st}</span></td>
+          <td style="color:var(--on-surface-variant)">${ico('eye','ic s')}</td>
+        </tr>`).join('')}
+      </tbody></table>`)});
+
+add({g:'Admin',r:'admin',t:'Manage Broadcasts',url:'/admin/broadcasts',
+  why:'Oversight of the flagship feature. Because emergency broadcasts alert every available seller at once, they are the most abusable surface in the system — admin needs to see and close them.',
+  f:['broadcast.request_type','broadcast.description','broadcast.compensation','broadcast.status','broadcast.accepted_by','broadcast.accepted_at','response count'],
+  hint:'<b>accepted_by</b> and <b>accepted_at</b> on the broadcast record are what let you prove a request became an order. Keep them even after the order exists — it is your audit trail for the differentiating feature.',
+  b:admShell('Broadcasts','Broadcasts',`
+    <div class="ebanner" style="margin-bottom:20px">
+      <div class="ei">${ico('bolt')}</div>
+      <div><h4>Emergency Broadcast — flagship feature</h4>
+        <p>3 active requests · 4 total responses · 1 converted to a completed order</p></div></div>
+    <div style="display:flex;gap:10px;margin-bottom:18px">
+      <div class="chip on">All (4)</div><div class="chip">Active (3)</div><div class="chip">Closed (1)</div></div>
+    <table class="t">
+      <thead><tr><th>Buyer</th><th>Type</th><th>Request</th><th>Offering</th><th>Responses</th><th>Status</th><th>Accepted by</th><th></th></tr></thead>
+      <tbody>
+      ${[['Mei Ling','Food Runner','URGENT: stuck in the library finishing my FYP, need dinner…','8.00',2,'active','—'],
+         ['Arif Iskandar','Transport','Need a ride to the LRT station in the next hour…','12.00',1,'active','—'],
+         ['Turu','Food Runner','runnnn','100.00',0,'active','—'],
+         ['Mei Ling','Printing','Needed 30 pages printed and bound before my 2pm…','10.00',1,'closed','Aina Sofea']]
+        .map(([b,t,d,c,r,s,ab])=>`<tr>
+          <td><div style="display:flex;align-items:center;gap:8px"><div class="av s amber">${b.split(' ').map(x=>x[0]).join('').slice(0,2)}</div>${b}</div></td>
+          <td><span class="pill gray">${t}</span></td>
+          <td style="font-size:12.5px;color:var(--on-surface-variant);max-width:250px">${d}</td>
+          <td><b style="color:var(--secondary)">RM${c}</b></td><td>${r}</td>
+          <td><span class="pill ${s==='active'?'amber':'gray'} dot">${s}</span></td>
+          <td style="font-size:12.5px">${ab}</td>
+          <td style="color:var(--on-surface-variant)">${ico('eye','ic s')}</td>
+        </tr>`).join('')}
+      </tbody></table>`)});
+
+add({g:'Admin',r:'admin',t:'Manage Reviews',url:'/admin/reviews',
+  why:'Ratings are the only trust signal in a peer-to-peer marketplace, so they are worth protecting. Admin removes abusive or retaliatory reviews — the seller’s reputation recalculates automatically.',
+  f:['review.rating','review.review_text','review.review_date','review.order_id','buyer.name','seller.name'],
+  hint:'Because ratings are computed from this table rather than stored on the user, deleting a review here corrects the seller’s average with no extra work. That is the payoff for not caching a rating column.',
+  b:admShell('Reviews','Reviews',`
+    <div class="stats" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+      <div class="stat" style="padding:14px 16px"><div class="top"><span>Total reviews</span></div>
+        <div class="n" style="font-size:22px">2</div></div>
+      <div class="stat" style="padding:14px 16px"><div class="top"><span>Average rating</span></div>
+        <div class="n" style="font-size:22px">4.5</div></div>
+      <div class="stat" style="padding:14px 16px"><div class="top"><span>Flagged</span></div>
+        <div class="n" style="font-size:22px">0</div></div>
+      <div class="stat" style="padding:14px 16px"><div class="top"><span>Review rate</span></div>
+        <div class="n" style="font-size:22px">50%</div><div class="d">of completed orders</div></div></div>
+    <table class="t">
+      <thead><tr><th>Order</th><th>Reviewer</th><th>Seller</th><th>Rating</th><th>Comment</th><th>Date</th><th></th></tr></thead>
+      <tbody>
+        <tr><td class="mono">#1019</td><td>Arif Iskandar</td><td>Aina Sofea</td><td>${stars(5)}</td>
+          <td style="font-size:12.5px;color:var(--on-surface-variant)">Super fast, food still warm. Highly recommended!</td>
+          <td style="font-size:12px;color:var(--on-surface-variant)">20 Jun 2026</td>
+          <td><div style="display:flex;gap:9px;color:var(--on-surface-variant)">${ico('eye','ic s')}${ico('trash','ic s')}</div></td></tr>
+        <tr><td class="mono">#1028</td><td>Mei Ling</td><td>Danish Haikal</td><td>${stars(4)}</td>
+          <td style="font-size:12.5px;color:var(--on-surface-variant)">Arrived a bit late but the ride was smooth.</td>
+          <td style="font-size:12px;color:var(--on-surface-variant)">13 Jun 2026</td>
+          <td><div style="display:flex;gap:9px;color:var(--on-surface-variant)">${ico('eye','ic s')}${ico('trash','ic s')}</div></td></tr>
+      </tbody></table>`)});
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+const ROLES=[['all','All'],['auth','Auth'],['buyer','Buyer'],['seller','Seller'],['shared','Shared'],['admin','Admin']];
+const ORDER=['Auth','Buyer','Emergency Broadcast','Seller','Shared','Admin'];
+let role='all', idx=0;
+
+function drawFilters(){
+  document.getElementById('filters').innerHTML =
+    ROLES.map(([id,l])=>`<button class="fbtn ${id===role?'on':''}" data-r="${id}">${l}</button>`).join('');
+  document.querySelectorAll('.fbtn').forEach(b=>b.onclick=()=>{
+    role=b.dataset.r;
+    const f=S.findIndex(s=>role==='all'||s.r===role); if(f>=0) idx=f;
+    drawFilters(); drawNav(); drawScreen();
+  });
+}
+function visible(){ return S.map((s,i)=>({...s,i})).filter(s=>role==='all'||s.r===role); }
+function drawNav(){
+  let h='';
+  ORDER.forEach(g=>{
+    const items=visible().filter(s=>s.g===g);
+    if(!items.length) return;
+    h+=`<div class="ngrp">${g}</div>`;
+    items.forEach(s=>h+=`<div class="nitem ${s.i===idx?'on':''}" data-i="${s.i}">
+      <span class="num">${s.i+1}</span>${s.t}</div>`);
+  });
+  document.getElementById('navlist').innerHTML=h;
+  document.querySelectorAll('.nitem').forEach(el=>el.onclick=()=>{
+    idx=+el.dataset.i; drawNav(); drawScreen();
+  });
+}
+function drawScreen(){
+  const s=S[idx];
+  document.getElementById('crumb').innerHTML=`${s.g} &nbsp;·&nbsp; <b>${s.t}</b>`;
+  document.getElementById('count').textContent=`${idx+1} / ${S.length}`;
+  document.getElementById('url').textContent='student-marketplace.test'+s.url;
+  document.getElementById('screen').innerHTML=s.b;
+  document.getElementById('a-purpose').innerHTML=s.why;
+  document.getElementById('a-fields').innerHTML=s.f.map(f=>
+    `<span class="fchip ${f.includes('.')?'':'k'}">${f}</span>`).join('');
+  document.getElementById('a-hint').innerHTML=s.hint;
+  fit();
+}
+function fit(){
+  const vp=document.getElementById('viewport');
+  const sc=document.getElementById('scaler');
+  const sn=document.getElementById('screen');
+  const k=vp.clientWidth/1280;
+  sc.style.transform=`scale(${k})`;
+  vp.style.height=(sn.offsetHeight*k)+'px';
+}
+document.getElementById('prev').onclick=()=>{
+  const v=visible(); const p=v.findIndex(x=>x.i===idx);
+  idx=v[(p-1+v.length)%v.length].i; drawNav(); drawScreen();
+};
+document.getElementById('next').onclick=()=>{
+  const v=visible(); const p=v.findIndex(x=>x.i===idx);
+  idx=v[(p+1)%v.length].i; drawNav(); drawScreen();
+};
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft') document.getElementById('prev').click();
+  if(e.key==='ArrowRight') document.getElementById('next').click();
+});
+window.addEventListener('resize',fit);
+drawFilters(); drawNav(); drawScreen();
+setTimeout(fit,120);
+</script>
+</body>
+</html>

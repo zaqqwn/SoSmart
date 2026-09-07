@@ -1,0 +1,213 @@
+/* ==========================================================================
+   SMEB - components.css
+   Pieces shared by every signed-in screen.
+
+   These started life in listings.css. Once the orders screens needed the same
+   page heading, filter tabs, empty state, two column detail layout and
+   pagination, keeping them in a listings stylesheet would have meant loading
+   listings.css on a page that has nothing to do with listings. They are page
+   furniture, not listing furniture, so they live here and are loaded once by
+   layouts/app.blade.php.
+   ========================================================================== */
+
+/* --- PAGE HEADING --- */
+.browse-header {
+    padding: 36px 0 20px;
+}
+
+/* --- SMALL UPPERCASE LABEL ABOVE A HEADING --- */
+.eyebrow-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+}
+
+/* --- BACK LINK --- */
+.back-link {
+    padding: 28px 0 0;
+    font-size: 0.85rem;
+}
+
+/* --- FILTER TABS --- */
+/* Links, not buttons: every filtered view is its own bookmarkable url. */
+.category-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+}
+
+.category-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.category-tab:hover {
+    border-color: var(--forest-border);
+    color: var(--forest);
+    text-decoration: none;
+}
+
+.category-tab.is-active {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: #fff;
+}
+
+.category-tab .tab-icon svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+}
+
+/* --- NOTHING FOUND --- */
+.empty-state {
+    text-align: center;
+    padding: 56px 24px;
+    margin: 26px 0;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+}
+
+.empty-state p {
+    margin: 8px 0 18px;
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+}
+
+/* --- TWO COLUMN DETAIL LAYOUT --- */
+.detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 24px;
+    align-items: start;
+    padding: 18px 0 44px;
+}
+
+/* One column once there is no room for two. */
+@media (max-width: 760px) {
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.detail-main {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+    overflow: hidden;
+}
+
+.detail-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* --- SIDEBAR PANEL --- */
+.seller-card {
+    padding: 18px 20px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+}
+
+.seller-card h2 {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    margin-bottom: 10px;
+}
+
+.seller-name {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.seller-rating {
+    margin-top: 4px;
+    font-size: 0.82rem;
+    color: var(--gold-dark);
+    font-weight: 600;
+}
+
+.seller-rating .rating-count {
+    color: var(--ink-muted);
+    font-weight: 400;
+}
+
+.seller-rating.rating-none {
+    color: var(--ink-muted);
+    font-weight: 400;
+}
+
+/* --- PAGINATION --- */
+.pagination {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding-bottom: 40px;
+}
+
+.page-link {
+    display: inline-block;
+    min-width: 38px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.page-link:hover {
+    border-color: var(--forest-border);
+    color: var(--forest);
+    text-decoration: none;
+}
+
+.page-link.is-current {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: #fff;
+    font-weight: 600;
+}
+
+.page-link.is-disabled {
+    color: var(--ink-muted);
+    opacity: 0.5;
+}
+
+/* A footnote under a full width button reads better centred under it. */
+.btn-block + .form-footnote {
+    text-align: center;
+}
+
+/* --- STATUS BADGE --- */
+/* The shape only. Colours belong to whatever the status describes: order
+   states in orders.css, listing states in selling.css. */
+.status-badge {
+    display: inline-block;
+    padding: 4px 11px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}

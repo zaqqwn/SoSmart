@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Something a seller offers — a service or a physical item. Both live here
+ * because the ordering flow is identical; categories.type records which is
+ * which.
+ */
+class Listing extends Model
+{
+    public $timestamps = false;
+
+    /**
+     * `seller_id` is absent deliberately. Listings are created through the
+     * owning seller ($seller->listings()->create([...])), so the owner comes
+     * from the authenticated user and can never arrive in a request.
+     *
+     * `category_id` IS fillable — the seller genuinely chooses it, and the
+     * foreign key rejects any value that is not a real category.
+     */
+    protected $fillable = [
+        'category_id',
+        'title',
+        'description',
+        'price',
+        'price_unit',
+        'image_path',
+        'availability_status',
+    ];
+
+    protected function casts(): array
+    {
+        // MySQL hands DECIMAL back as a string to preserve precision. Casting
+        // to float here would reintroduce exactly the rounding error the
+        // DECIMAL column was chosen to avoid, so it stays a fixed-point string.
+        return [
+            'price' => 'decimal:2',
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Seller::class, 'seller_id', 'seller_id');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'category_id', 'id');
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'listing_id', 'id');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scopes — the browse screen (UC06) is built from these
+    |--------------------------------------------------------------------------
+    */
+
+    public function scopeAvailable(Builder $query): Builder
+    {
+        return $query->where('availability_status', 'available');
+    }
+
+    public function scopeInCategory(Builder $query, int $categoryId): Builder
+    {
+        return $query->where('category_id', $categoryId);
+    }
+
+    /**
+     * Keyword search across the listing's own text and the seller's name, so
+     * "Danish" finds everything Danish is offering.
+     *
+     * The outer closure groups the OR conditions. Without it a later
+     * ->where('availability_status', 'available') would bind to the last OR
+     * branch instead of the whole query, and withdrawn listings would leak
+     * into the results.
+     *
+     * The seller's name is not a column on this table - it lives on `users`,
+     * two levels up the hierarchy. orWhereHas compiles to an EXISTS subquery
+     * rather than a join, so a listing is still returned only once however
+     * the match was made.
+     */
+    public function scopeSearch(Builder $query, string $term): Builder
+    {
+        return $query->where(function (Builder $q) use ($term) {
+            $q->where('title', 'like', "%{$term}%")
+              ->orWhere('description', 'like', "%{$term}%")
+              ->orWhereHas('seller.user', function (Builder $user) use ($term) {
+                  $user->where('name', 'like', "%{$term}%");
+              });
+        });
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Behaviour
+    |--------------------------------------------------------------------------
+    */
+
+    public function isAvailable(): bool
+    {
+        return $this->availability_status === 'available';
+    }
+
+    /**
+     * Whether this listing belongs to the given user.
+     *
+     * seller_id, student_id and users.id are the same value at every level of
+     * the hierarchy — a Seller row shares its primary key with the Student and
+     * the User above it — so this needs no join.
+     */
+    public function isOwnedBy(?User $user): bool
+    {
+        return $user !== null && (int) $this->seller_id === (int) $user->id;
+    }
+
+    /**
+     * A seller withdraws a listing by marking it unavailable, never by
+     * deleting it — orders reference listings with RESTRICT, so deleting one
+     * that has sold would be refused anyway.
+     */
+    public function markUnavailable(): void
+    {
+        $this->update(['availability_status' => 'unavailable']);
+    }
+
+    public function markAvailable(): void
+    {
+        $this->update(['availability_status' => 'available']);
+    }
+
+    /**
+     * "RM5.00 per delivery". price_unit is a label, not a number, so it is
+     * only ever concatenated — never used in arithmetic.
+     */
+    public function displayPrice(): string
+    {
+        return 'RM'.$this->price.($this->price_unit ? ' '.$this->price_unit : '');
+    }
+}

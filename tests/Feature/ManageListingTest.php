@@ -1,0 +1,405 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Listing;
+use App\Models\Order;
+use App\Models\Seller;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * UC11 Manage Listing — create, edit, delete, toggle.
+ */
+class ManageListingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Category $printing;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->printing = Category::create([
+            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+        ]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Fixtures
+    |--------------------------------------------------------------------------
+    */
+
+    private function student(string $name, string $email, string $matric): User
+    {
+        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
+        $user->account_status    = 'verified';
+        $user->email_verified_at = now();
+        $user->save();
+
+        $user->student()->create(['matric_no' => $matric])->buyer()->create([]);
+
+        return $user->refresh();
+    }
+
+    /** A seller with a DuitNow QR on file, so they may publish. */
+    private function seller(string $name = 'Danish Haikal', string $email = 'danish@student.uitm.edu.my', string $matric = '2021334455'): User
+    {
+        $user = $this->student($name, $email, $matric);
+        $user->student->seller()->create(['qr_code_path' => 'qr/danish.png']);
+
+        return $user->refresh();
+    }
+
+    private function listing(Seller $seller, string $title = 'Cheap Printing'): Listing
+    {
+        return $seller->listings()->create([
+            'category_id' => $this->printing->id,
+            'title'       => $title,
+            'description' => 'Black and white A4.',
+            'price'       => '0.10',
+            'price_unit'  => 'per page',
+        ]);
+    }
+
+    private function validPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'category_id' => $this->printing->id,
+            'title'       => 'Report Binding',
+            'description' => 'Comb binding with a clear cover.',
+            'price'       => '3.50',
+            'price_unit'  => 'per book',
+        ], $overrides);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | The QR precondition
+    |--------------------------------------------------------------------------
+    */
+
+    /**
+     * A buyer pays by scanning the seller's QR, so a listing published without
+     * one could be ordered and then never paid for.
+     */
+    public function test_a_student_with_no_qr_is_sent_to_their_profile(): void
+    {
+        $user = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
+
+        $this->actingAs($user)
+            ->get('/selling/create')
+            ->assertRedirect('/profile')
+            ->assertSessionHas('problem');
+    }
+
+    public function test_a_student_with_no_qr_cannot_post_a_listing_either(): void
+    {
+        $user = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
+
+        $this->actingAs($user)
+            ->post('/selling', $this->validPayload())
+            ->assertRedirect('/profile');
+
+        $this->assertSame(0, Listing::count());
+    }
+
+    public function test_a_seller_with_a_qr_sees_the_form(): void
+    {
+        $this->actingAs($this->seller())
+            ->get('/selling/create')
+            ->assertOk()
+            ->assertSee('Publish listing')
+            ->assertSee('Printing');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Create
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_a_seller_can_publish_a_listing(): void
+    {
+        $user = $this->seller();
+
+        $this->actingAs($user)
+            ->post('/selling', $this->validPayload())
+            ->assertRedirect('/selling')
+            ->assertSessionHas('status');
+
+        $listing = Listing::firstOrFail();
+
+        $this->assertSame('Report Binding', $listing->title);
+        $this->assertSame('3.50', $listing->price);
+        $this->assertSame($user->id, (int) $listing->seller_id);
+        // The database default: a new listing is live immediately.
+        $this->assertTrue($listing->isAvailable());
+    }
+
+    /**
+     * seller_id is never fillable — listings are created through the seller
+     * relation, so the owner comes from the session, not the request.
+     */
+    public function test_a_seller_id_posted_in_the_request_is_ignored(): void
+    {
+        $danish = $this->seller();
+        $mei    = $this->seller('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
+
+        $this->actingAs($danish)->post('/selling', $this->validPayload([
+            'seller_id'           => $mei->id,
+            'availability_status' => 'unavailable',
+        ]));
+
+        $listing = Listing::firstOrFail();
+
+        $this->assertSame($danish->id, (int) $listing->seller_id);
+        // availability_status is not fillable either, so it kept its default.
+        $this->assertTrue($listing->isAvailable());
+    }
+
+    public function test_a_listing_needs_a_title_description_price_and_category(): void
+    {
+        $user = $this->seller();
+
+        $this->actingAs($user)
+            ->post('/selling', [])
+            ->assertSessionHasErrors(['category_id', 'title', 'description', 'price']);
+
+        $this->assertSame(0, Listing::count());
+    }
+
+    public function test_a_price_must_be_within_range(): void
+    {
+        $user = $this->seller();
+
+        foreach (['0', '-5', '10000'] as $bad) {
+            $this->actingAs($user)
+                ->post('/selling', $this->validPayload(['price' => $bad]))
+                ->assertSessionHasErrors('price');
+        }
+
+        $this->assertSame(0, Listing::count());
+    }
+
+    public function test_a_category_that_does_not_exist_is_rejected(): void
+    {
+        $this->actingAs($this->seller())
+            ->post('/selling', $this->validPayload(['category_id' => 9999]))
+            ->assertSessionHasErrors('category_id');
+    }
+
+    public function test_a_photo_can_be_uploaded_with_a_listing(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->seller())->post('/selling', $this->validPayload([
+            'image' => UploadedFile::fake()->image('binding.png', 600, 400),
+        ]));
+
+        $listing = Listing::firstOrFail();
+
+        $this->assertStringStartsWith('listings/', $listing->image_path);
+        Storage::disk('public')->assertExists($listing->image_path);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Edit
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_a_seller_can_edit_their_own_listing(): void
+    {
+        $user    = $this->seller();
+        $listing = $this->listing($user->student->seller);
+
+        $this->actingAs($user)
+            ->post("/selling/{$listing->id}", $this->validPayload([
+                'title' => 'Cheaper Printing',
+                'price' => '0.08',
+            ]))
+            ->assertRedirect('/selling');
+
+        $listing->refresh();
+
+        $this->assertSame('Cheaper Printing', $listing->title);
+        $this->assertSame('0.08', $listing->price);
+    }
+
+    /** Editing without choosing a new file must not wipe the existing photo. */
+    public function test_editing_without_a_new_photo_keeps_the_old_one(): void
+    {
+        Storage::fake('public');
+
+        $user = $this->seller();
+
+        $this->actingAs($user)->post('/selling', $this->validPayload([
+            'image' => UploadedFile::fake()->image('first.png', 600, 400),
+        ]));
+
+        $listing  = Listing::firstOrFail();
+        $original = $listing->image_path;
+
+        $this->actingAs($user)->post("/selling/{$listing->id}", $this->validPayload([
+            'title' => 'Renamed',
+        ]));
+
+        $listing->refresh();
+
+        $this->assertSame('Renamed', $listing->title);
+        $this->assertSame($original, $listing->image_path);
+        Storage::disk('public')->assertExists($original);
+    }
+
+    public function test_replacing_a_photo_deletes_the_old_file(): void
+    {
+        Storage::fake('public');
+
+        $user = $this->seller();
+
+        $this->actingAs($user)->post('/selling', $this->validPayload([
+            'image' => UploadedFile::fake()->image('first.png', 600, 400),
+        ]));
+
+        $listing = Listing::firstOrFail();
+        $first   = $listing->image_path;
+
+        $this->actingAs($user)->post("/selling/{$listing->id}", $this->validPayload([
+            'image' => UploadedFile::fake()->image('second.png', 600, 400),
+        ]));
+
+        $second = $listing->refresh()->image_path;
+
+        $this->assertNotSame($first, $second);
+        Storage::disk('public')->assertMissing($first);
+        Storage::disk('public')->assertExists($second);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Ownership
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_a_seller_cannot_edit_another_sellers_listing(): void
+    {
+        $danish = $this->seller();
+        $mei    = $this->seller('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
+
+        $theirs = $this->listing($mei->student->seller, 'Campus Ride');
+
+        $this->actingAs($danish)->get("/selling/{$theirs->id}/edit")->assertNotFound();
+
+        $this->actingAs($danish)
+            ->post("/selling/{$theirs->id}", $this->validPayload(['title' => 'Hijacked']))
+            ->assertNotFound();
+
+        $this->assertSame('Campus Ride', $theirs->refresh()->title);
+    }
+
+    public function test_a_seller_cannot_delete_or_pause_another_sellers_listing(): void
+    {
+        $danish = $this->seller();
+        $mei    = $this->seller('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
+
+        $theirs = $this->listing($mei->student->seller);
+
+        $this->actingAs($danish)->post("/selling/{$theirs->id}/toggle")->assertNotFound();
+        $this->actingAs($danish)->post("/selling/{$theirs->id}/delete")->assertNotFound();
+
+        $this->assertSame(1, Listing::count());
+        $this->assertTrue($theirs->refresh()->isAvailable());
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Toggle and delete
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_a_listing_can_be_paused_and_resumed(): void
+    {
+        $user    = $this->seller();
+        $listing = $this->listing($user->student->seller);
+
+        $this->actingAs($user)->post("/selling/{$listing->id}/toggle");
+        $this->assertFalse($listing->refresh()->isAvailable());
+
+        $this->actingAs($user)->post("/selling/{$listing->id}/toggle");
+        $this->assertTrue($listing->refresh()->isAvailable());
+    }
+
+    public function test_a_listing_with_no_orders_can_be_deleted(): void
+    {
+        $user    = $this->seller();
+        $listing = $this->listing($user->student->seller);
+
+        $this->actingAs($user)
+            ->post("/selling/{$listing->id}/delete")
+            ->assertSessionHas('status');
+
+        $this->assertSame(0, Listing::count());
+    }
+
+    /**
+     * orders.listing_id is RESTRICT: an order has to keep pointing at what was
+     * bought. Without this check the database would throw a 500.
+     */
+    public function test_a_listing_with_orders_cannot_be_deleted(): void
+    {
+        $seller = $this->seller();
+        $buyer  = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
+
+        $listing = $this->listing($seller->student->seller);
+        Order::fromListing($buyer->student->buyer, $listing, 10);
+
+        $this->actingAs($seller)
+            ->post("/selling/{$listing->id}/delete")
+            ->assertSessionHas('problem');
+
+        $this->assertSame(1, Listing::count());
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | The list
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_the_list_shows_only_your_own_listings(): void
+    {
+        $danish = $this->seller();
+        $mei    = $this->seller('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
+
+        $this->listing($danish->student->seller, 'Cheap Printing');
+        $this->listing($mei->student->seller, 'Campus Ride');
+
+        $this->actingAs($danish)
+            ->get('/selling')
+            ->assertOk()
+            ->assertSee('Cheap Printing')
+            ->assertDontSee('Campus Ride');
+    }
+
+    public function test_a_student_who_has_never_sold_sees_an_explanation(): void
+    {
+        $user = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
+
+        $this->actingAs($user)
+            ->get('/selling')
+            ->assertOk()
+            ->assertSee('You have not listed anything yet');
+    }
+
+    public function test_a_visitor_who_is_not_logged_in_is_sent_to_login(): void
+    {
+        $this->get('/selling')->assertRedirect('/login');
+    }
+}

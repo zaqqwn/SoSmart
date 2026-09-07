@@ -1,0 +1,347 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Buyer;
+use App\Models\Category;
+use App\Models\Listing;
+use App\Models\Order;
+use App\Models\Seller;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * UC09 Track Order, including the Cancel Order alternate flow.
+ */
+class TrackOrderTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Category $printing;
+
+    private Seller $seller;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->printing = Category::create([
+            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+        ]);
+
+        $danish = $this->student('Danish Haikal', 'danish@student.uitm.edu.my', '2021334455');
+        $this->seller = $danish->student->seller()->create([]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Fixtures
+    |--------------------------------------------------------------------------
+    */
+
+    private function student(string $name, string $email, string $matric): User
+    {
+        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
+        $user->account_status    = 'verified';
+        $user->email_verified_at = now();
+        $user->save();
+
+        $student = $user->student()->create(['matric_no' => $matric]);
+        $student->buyer()->create([]);
+
+        return $user->refresh();
+    }
+
+    private function arif(): User
+    {
+        return $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
+    }
+
+    private function listing(string $title = 'Cheap Printing', string $price = '0.10'): Listing
+    {
+        return $this->seller->listings()->create([
+            'category_id' => $this->printing->id,
+            'title'       => $title,
+            'description' => 'Black and white A4.',
+            'price'       => $price,
+            'price_unit'  => 'per page',
+        ]);
+    }
+
+    private function orderFor(Buyer $buyer, string $status = 'pending', int $quantity = 10): Order
+    {
+        $order = Order::fromListing($buyer, $this->listing(), $quantity);
+
+        if ($status !== 'pending') {
+            $order->status = $status;
+            $order->save();
+        }
+
+        return $order->refresh();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | The list
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_the_list_shows_only_your_own_orders(): void
+    {
+        $arif  = $this->arif();
+        $mei   = $this->student('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
+
+        $mine   = $this->orderFor($arif->student->buyer);
+        $theirs = $this->orderFor($mei->student->buyer);
+
+        $this->actingAs($arif)
+            ->get('/orders')
+            ->assertOk()
+            ->assertSee('Order #'.$mine->id)
+            ->assertDontSee('Order #'.$theirs->id);
+    }
+
+    public function test_the_default_view_hides_finished_orders(): void
+    {
+        $arif = $this->arif();
+
+        $open = $this->orderFor($arif->student->buyer, 'pending');
+        $done = $this->orderFor($arif->student->buyer, 'completed');
+
+        // Default filter is 'open'.
+        $this->actingAs($arif)->get('/orders')
+            ->assertSee('Order #'.$open->id)
+            ->assertDontSee('Order #'.$done->id);
+
+        // ...but they are one click away.
+        $this->actingAs($arif)->get('/orders?filter=completed')
+            ->assertSee('Order #'.$done->id)
+            ->assertDontSee('Order #'.$open->id);
+    }
+
+    public function test_a_buyer_with_no_orders_sees_the_empty_state(): void
+    {
+        $this->actingAs($this->arif())
+            ->get('/orders')
+            ->assertOk()
+            ->assertSee('Nothing here yet');
+    }
+
+    /**
+     * A student who has never bought anything has no buyers row. That is an
+     * empty list, not an error — and viewing the page must not create the row,
+     * because a GET request should not write to the database.
+     */
+    public function test_a_student_with_no_buyer_row_sees_an_empty_list_not_an_error(): void
+    {
+        $farah = $this->student('Farah Nadia', 'farah@student.uitm.edu.my', '2021778899');
+        $farah->student->buyer()->delete();
+
+        $this->actingAs($farah->refresh())
+            ->get('/orders')
+            ->assertOk()
+            ->assertSee('Nothing here yet')
+            ->assertDontSee('Only student accounts');
+
+        $this->assertFalse($farah->student->isBuyer());
+    }
+
+    /**
+     * ...but placing an order DOES make them a buyer. This is the same rule
+     * that will make a student a seller when they publish a first listing.
+     */
+    public function test_placing_a_first_order_creates_the_buyer_role(): void
+    {
+        $farah = $this->student('Farah Nadia', 'farah@student.uitm.edu.my', '2021778899');
+        $farah->student->buyer()->delete();
+        $farah = $farah->refresh();
+
+        $this->assertFalse($farah->student->isBuyer());
+
+        $listing = $this->listing();
+
+        $this->actingAs($farah)
+            ->post("/listings/{$listing->id}/order", ['quantity' => 3])
+            ->assertSessionHas('status');
+
+        $this->assertTrue($farah->student->refresh()->isBuyer());
+        $this->assertSame(1, Order::count());
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | One order
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_the_detail_page_shows_the_order(): void
+    {
+        $arif  = $this->arif();
+        $order = $this->orderFor($arif->student->buyer, 'pending', 35);
+
+        $this->actingAs($arif)
+            ->get("/orders/{$order->id}")
+            ->assertOk()
+            ->assertSee('Cheap Printing')
+            ->assertSee('Danish Haikal')
+            ->assertSee('Waiting for seller')
+            // 0.10 x 35, calculated with bcmul.
+            ->assertSee('RM3.50');
+    }
+
+    /**
+     * The important one. An order is loaded through the signed-in buyer's own
+     * relation, so another student's order is simply not found — and 404
+     * rather than 403, which would confirm the order exists.
+     */
+    public function test_a_buyer_cannot_open_another_buyers_order(): void
+    {
+        $arif = $this->arif();
+        $mei  = $this->student('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
+
+        $theirs = $this->orderFor($mei->student->buyer);
+
+        $this->actingAs($arif)
+            ->get("/orders/{$theirs->id}")
+            ->assertNotFound();
+    }
+
+    public function test_a_buyer_cannot_cancel_another_buyers_order(): void
+    {
+        $arif = $this->arif();
+        $mei  = $this->student('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
+
+        $theirs = $this->orderFor($mei->student->buyer);
+
+        $this->actingAs($arif)
+            ->post("/orders/{$theirs->id}/cancel")
+            ->assertNotFound();
+
+        $this->assertSame('pending', $theirs->refresh()->status);
+    }
+
+    public function test_a_visitor_who_is_not_logged_in_is_sent_to_login(): void
+    {
+        $this->get('/orders')->assertRedirect('/login');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cancel Order — the alternate flow
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_a_pending_order_can_be_cancelled(): void
+    {
+        $arif  = $this->arif();
+        $order = $this->orderFor($arif->student->buyer, 'pending');
+
+        $this->actingAs($arif)
+            ->post("/orders/{$order->id}/cancel")
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $this->assertSame('cancelled', $order->refresh()->status);
+    }
+
+    public function test_an_order_already_in_progress_cannot_be_cancelled(): void
+    {
+        $arif  = $this->arif();
+        $order = $this->orderFor($arif->student->buyer, 'in_progress');
+
+        $this->actingAs($arif)
+            ->post("/orders/{$order->id}/cancel")
+            ->assertRedirect()
+            ->assertSessionHas('problem');
+
+        $this->assertSame('in_progress', $order->refresh()->status);
+    }
+
+    public function test_the_cancel_button_is_hidden_once_the_order_is_in_progress(): void
+    {
+        $arif = $this->arif();
+
+        $pending = $this->orderFor($arif->student->buyer, 'pending');
+        $working = $this->orderFor($arif->student->buyer, 'in_progress');
+
+        $this->actingAs($arif)->get("/orders/{$pending->id}")
+            ->assertSee('Cancel this order');
+
+        $this->actingAs($arif)->get("/orders/{$working->id}")
+            ->assertDontSee('Cancel this order');
+    }
+
+    /**
+     * Payment verified means the seller has already started work. Cancelling
+     * then would leave them out of pocket, which is the abuse the payment
+     * gate exists to prevent.
+     */
+    public function test_an_order_with_verified_payment_cannot_be_cancelled(): void
+    {
+        $arif  = $this->arif();
+        $order = $this->orderFor($arif->student->buyer, 'accepted');
+
+        $payment = $order->payment()->create(['receipt_path' => 'receipts/proof.png']);
+        $payment->status = 'verified';
+        $payment->save();
+
+        $this->assertFalse($order->refresh()->canBeCancelled());
+
+        $this->actingAs($arif)
+            ->post("/orders/{$order->id}/cancel")
+            ->assertSessionHas('problem');
+
+        $this->assertSame('accepted', $order->refresh()->status);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Confirming receipt
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_a_delivered_order_can_be_confirmed_received(): void
+    {
+        $arif  = $this->arif();
+        $order = $this->orderFor($arif->student->buyer, 'delivered');
+
+        $this->actingAs($arif)
+            ->post("/orders/{$order->id}/received")
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $this->assertSame('completed', $order->refresh()->status);
+    }
+
+    public function test_an_order_that_is_not_delivered_cannot_be_confirmed(): void
+    {
+        $arif  = $this->arif();
+        $order = $this->orderFor($arif->student->buyer, 'pending');
+
+        $this->actingAs($arif)
+            ->post("/orders/{$order->id}/received")
+            ->assertSessionHas('problem');
+
+        $this->assertSame('pending', $order->refresh()->status);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | UC07 now lands here
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_placing_an_order_redirects_to_its_tracking_page(): void
+    {
+        $arif    = $this->arif();
+        $listing = $this->listing();
+
+        $response = $this->actingAs($arif)
+            ->post("/listings/{$listing->id}/order", ['quantity' => 2]);
+
+        $order = Order::firstOrFail();
+
+        $response->assertRedirect("/orders/{$order->id}");
+    }
+}

@@ -1,0 +1,282 @@
+/* ==========================================================================
+   SMEB - profile.css
+   UC04 Manage Profile.
+   ========================================================================== */
+
+/* --- ONE SECTION OF THE PAGE --- */
+.panel {
+    padding: 22px 24px 24px;
+    margin-bottom: 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+}
+
+.panel > h2 {
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--cream-dark);
+    font-size: 1rem;
+}
+
+.subheading {
+    margin-top: 22px;
+    margin-bottom: 4px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+/* --- TWO FIELDS SIDE BY SIDE --- */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+@media (max-width: 560px) {
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* --- A VALUE THAT CANNOT BE EDITED --- */
+/* Rendered as text, not a disabled input: a disabled box still looks like
+   something you might be able to type in. */
+.readonly-field {
+    padding: 10px 0;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+}
+
+/* --- THE QR ON FILE --- */
+.qr-current {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 16px;
+    margin-bottom: 18px;
+    border: 1px solid var(--forest-border);
+    border-radius: var(--radius);
+    background: var(--forest-light);
+}
+
+.qr-current img {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    border-radius: var(--radius-sm);
+    background: #fff;
+    padding: 6px;
+    border: 1px solid var(--border);
+}
+
+.qr-status {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--forest-dark);
+    margin-bottom: 4px;
+}
+
+/* --- FILE INPUT --- */
+/* The browser draws the button itself, so only the box around it is styled. */
+input[type="file"].input-field {
+    padding: 9px 12px;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+input[type="file"].input-field::file-selector-button {
+    margin-right: 12px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    font-family: inherit;
+    font-size: 0.83rem;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+input[type="file"].input-field::file-selector-button:hover {
+    border-color: var(--forest-border);
+    color: var(--forest);
+}
+
+
+/* --- BUTTONS AT THE END OF A FORM --- */
+/* Right aligned, which is where a form's confirming action belongs: it is the
+   last thing you reach reading left to right, top to bottom. */
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--cream-dark);
+}
+
+/* --- THE AVAILABILITY FORM --- */
+/* A second form inside the Selling panel, so it needs its own separation
+   from the QR form above it. */
+.availability-form {
+    margin-top: 26px;
+    padding-top: 22px;
+    border-top: 1px solid var(--cream-dark);
+}
+
+/* --- A SETTING WITH ITS SWITCH BESIDE IT --- */
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.setting-text {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Inside the row the heading is already at the top, so drop its spacing. */
+.setting-text .subheading {
+    margin-top: 0;
+}
+
+.setting-switch {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.setting-switch input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--forest);
+    cursor: pointer;
+}
+
+/* --- A PANEL THAT IS JUST A BUTTON --- */
+.panel-trigger-only {
+    padding: 0;
+    overflow: hidden;
+}
+
+.panel-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    padding: 18px 24px;
+    border: none;
+    background: none;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.panel-trigger:hover {
+    background: var(--forest-light);
+}
+
+.panel-trigger:focus-visible {
+    outline: 2px solid var(--forest);
+    outline-offset: -2px;
+}
+
+.panel-trigger-text {
+    display: block;
+}
+
+.panel-trigger-title {
+    display: block;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 2px;
+}
+
+.chevron {
+    flex-shrink: 0;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--ink-muted);
+}
+
+.panel-trigger:hover .chevron {
+    color: var(--forest);
+}
+
+/* --- THE DIALOG --- */
+/* Centring comes from `dialog { margin: auto }` in main.css. */
+.modal {
+    width: min(440px, calc(100vw - 32px));
+
+    /* On a short window the box scrolls inside itself rather than running off
+       the top and bottom of the screen. */
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--ink);
+}
+
+/* The dimmed area behind the box. A browser built-in, not an element we draw. */
+.modal::backdrop {
+    background: rgba(22, 33, 15, 0.45);
+}
+
+.modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--cream-dark);
+}
+
+.modal-head h2 {
+    font-size: 1rem;
+}
+
+.modal-close {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    font-size: 1.4rem;
+    line-height: 1;
+    color: var(--ink-muted);
+    cursor: pointer;
+}
+
+.modal-close:hover {
+    background: var(--cream-dark);
+    color: var(--ink);
+}
+
+.modal-body {
+    padding: 20px 22px 22px;
+}
+
+/* --- LABEL FOR SCREEN READERS ONLY --- */
+/* Visually gone, still announced. Not display:none, which would remove it
+   from the accessibility tree as well. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

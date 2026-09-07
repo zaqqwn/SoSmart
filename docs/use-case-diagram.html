@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Use Case Diagram — Turs FYP</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#111827;--sub:#4b5563;--mute:#6b7280;--line:#d5d8de;--line2:#e8eaee;--canvas:#f5f6f8;
+    --green:#0d631b;--green-soft:#eaf4ea;--amber:#8a5a00;--amber-soft:#fff5e2;
+    --red:#9b1c1c;--red-soft:#fdeaea;--blue:#1e40af;--blue-soft:#eaeffb;--slate:#3f4a63;--slate-soft:#eef0f7;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--canvas);color:var(--ink);padding:34px 24px 80px;line-height:1.6;
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1200px;margin:0 auto;}
+  .kick{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:700;margin-bottom:7px;}
+  h1{font-size:27px;font-weight:800;margin:0 0 8px;letter-spacing:-.02em;line-height:1.25;}
+  .lede{font-size:14.5px;color:var(--sub);margin:0 0 26px;max-width:820px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px 26px;margin-bottom:22px;}
+  .card > h2{font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.01em;}
+  .card > .h2sub{font-size:12.5px;color:var(--mute);margin:0 0 20px;}
+  #dg{border:1px solid var(--line2);border-radius:10px;background:#fff;overflow-x:auto;padding:6px;}
+  svg{display:block;margin:0 auto;max-width:100%;height:auto;}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  th{text-align:left;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);
+    font-weight:700;padding:9px 11px;background:#f6f7f9;border-bottom:1px solid var(--line);white-space:nowrap;}
+  td{padding:9px 11px;border-bottom:1px solid var(--line2);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  .scroll{overflow-x:auto;border:1px solid var(--line2);border-radius:9px;}
+  code{font-family:ui-monospace,'SF Mono',Consolas,monospace;font-size:11.5px;background:#f2f3f5;
+    padding:1.5px 6px;border-radius:4px;color:#2f3540;}
+  .m{font-family:ui-monospace,'SF Mono',Consolas,monospace;font-size:11.5px;}
+  .uid{font-family:ui-monospace,Consolas,monospace;font-size:11px;font-weight:700;color:var(--green);}
+  .ac{display:inline-block;font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;margin-right:3px;letter-spacing:.04em;}
+  .ac.b{background:var(--blue-soft);color:var(--blue);}
+  .ac.s{background:var(--green-soft);color:var(--green);}
+  .ac.a{background:var(--slate-soft);color:var(--slate);}
+  .ac.i{background:#f2f3f5;color:var(--mute);}
+  .dot{text-align:center;font-weight:800;}
+  .dot.y{color:var(--green);}
+  .call{border-left:3px solid var(--green);background:var(--green-soft);border-radius:0 9px 9px 0;
+    padding:15px 18px;margin:18px 0;font-size:13px;line-height:1.65;}
+  .call.warn{border-left-color:#d99a1e;background:var(--amber-soft);}
+  .call.blue{border-left-color:#1e40af;background:var(--blue-soft);}
+  .call .lbl{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--green);margin-bottom:5px;}
+  .call.warn .lbl{color:var(--amber);} .call.blue .lbl{color:var(--blue);}
+  .qa{border:1px solid var(--line2);border-radius:10px;margin-bottom:12px;overflow:hidden;}
+  .qa .q{background:#f6f7f9;padding:13px 16px;font-size:13.5px;font-weight:700;display:flex;gap:10px;}
+  .qa .q .mk{color:var(--red);font-weight:800;}
+  .qa .a{padding:14px 16px;font-size:13px;line-height:1.7;color:var(--sub);display:flex;gap:10px;}
+  .qa .a .mk{color:var(--green);font-weight:800;}
+  .qa .a b{color:var(--ink);}
+  .lg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px;}
+  .lgi{border:1px solid var(--line2);border-radius:9px;padding:12px 13px;background:#fafbfc;}
+  .lgi .nm{font-size:11.5px;font-weight:700;margin-bottom:3px;}
+  .lgi .ds{font-size:11px;color:var(--mute);line-height:1.5;}
+  @media print{body{background:#fff;padding:0;}.card{break-inside:avoid;}}
+</style>
+</head>
+<body><div class="wrap">
+
+<div class="kick">Turs FYP · CSP650 · SRS Deliverable 2 of 5</div>
+<h1>Use Case Diagram — Student Marketplace with Emergency Broadcast System</h1>
+<p class="lede"><b>19 use cases</b> across three actors, consolidated from roughly 30 discrete screen actions.
+Every use case traces to a screen in your prototype and to tables in your locked data model.</p>
+
+<div class="card">
+  <h2>The diagram</h2>
+  <p class="h2sub">Three flat actors · one system boundary · three <code>&laquo;include&raquo;</code> / <code>&laquo;extend&raquo;</code> relationships.</p>
+  <div id="dg"></div>
+  <div class="lg">
+    <div class="lgi"><div class="nm">Solid line</div><div class="ds">Association — this actor initiates this use case.</div></div>
+    <div class="lgi"><div class="nm">Dashed &laquo;include&raquo;</div><div class="ds">The base use case <i>always</i> performs the included one.</div></div>
+    <div class="lgi"><div class="nm">Dashed &laquo;extend&raquo;</div><div class="ds">Optional behaviour that <i>sometimes</i> adds to the base.</div></div>
+    <div class="lgi"><div class="nm">Boundary box</div><div class="ds">What the system is responsible for. Actors sit outside it.</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Use case inventory</h2>
+  <p class="h2sub">What each one covers, and which fine-grained actions it consolidates.</p>
+  <div class="scroll"><table>
+    <thead><tr><th style="width:52px">ID</th><th style="width:210px">Use case</th><th style="width:120px">Actors</th>
+      <th>Consolidates / notes</th></tr></thead>
+    <tbody id="inv"></tbody></table></div>
+</div>
+
+<div class="card">
+  <h2>Actor &times; use case matrix</h2>
+  <p class="h2sub">Useful as a checklist, and it makes the shared use cases obvious at a glance.</p>
+  <div class="scroll"><table>
+    <thead><tr><th style="width:52px">ID</th><th>Use case</th>
+      <th style="width:80px;text-align:center">Buyer</th>
+      <th style="width:80px;text-align:center">Seller</th>
+      <th style="width:80px;text-align:center">Admin</th></tr></thead>
+    <tbody id="mx"></tbody></table></div>
+  <div class="call warn">
+    <div class="lbl">The cost of flat actors — know this before you are asked</div>
+    Four use cases (<b>UC01, UC03, UC04, UC05</b>) connect to more than one actor, which is why the diagram has
+    <b>23 association lines for 19 use cases</b>. With an abstract <i>Student</i> actor generalizing Buyer and
+    Seller, those eight lines would collapse to four. You chose flat actors, which is perfectly valid — but if an
+    examiner asks why Register and Log In are drawn twice, the answer is:
+    <i>"Buyer and Seller are modelled as independent roles rather than as specializations of a common Student
+    actor. Generalization would reduce the duplication, but flat actors state each role's capabilities
+    explicitly."</i>
+  </div>
+</div>
+
+<div class="card">
+  <h2>The three relationships, justified</h2>
+  <p class="h2sub">Only include what you can defend. These three are genuine — resist adding more for decoration.</p>
+  <div class="scroll"><table>
+    <thead><tr><th style="width:230px">Relationship</th><th style="width:105px">Type</th><th>Why it qualifies</th></tr></thead>
+    <tbody>
+      <tr><td class="m"><b>Register Account<br>&rarr; Verify Email OTP</b></td>
+        <td><span class="ac i">&laquo;include&raquo;</span></td>
+        <td><b>Always happens.</b> No student can complete registration without entering the emailed OTP — the
+          account stays <code>unverified</code> until they do. Mandatory sub-behaviour is exactly what
+          <code>&laquo;include&raquo;</code> is for.</td></tr>
+      <tr><td class="m"><b>Accept Broadcast Response<br>&rarr; Place Order</b></td>
+        <td><span class="ac i">&laquo;include&raquo;</span></td>
+        <td><b>Always happens.</b> Accepting a seller's offer converts the broadcast into a real order in the same
+          transaction — this is the step that ties your flagship feature back into the normal marketplace flow.
+          There is no path where a buyer accepts a response and no order is created.</td></tr>
+      <tr><td class="m"><b>Leave Review<br>&rarr; Track Order</b></td>
+        <td><span class="ac i">&laquo;extend&raquo;</span></td>
+        <td><b>Sometimes happens.</b> A buyer viewing a completed order <i>may</i> choose to review it. Most orders
+          never get reviewed. Optional behaviour triggered at a specific point in the base use case is the
+          definition of <code>&laquo;extend&raquo;</code>.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="call">
+    <div class="lbl">The test, if you are challenged on one</div>
+    <b>&laquo;include&raquo; = always. &laquo;extend&raquo; = sometimes.</b> If you cannot say "this happens every
+    single time" then it is not an include. Getting these two backwards is one of the most common errors examiners
+    look for, so being able to state the rule in one line is worth real marks.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Traceability — use case &rarr; screen &rarr; tables</h2>
+  <p class="h2sub">Your SDD needs a traceability matrix. This is it, already built.</p>
+  <div class="scroll"><table>
+    <thead><tr><th style="width:52px">ID</th><th style="width:190px">Use case</th>
+      <th style="width:270px">Prototype screen</th><th>Tables touched</th></tr></thead>
+    <tbody id="tr"></tbody></table></div>
+</div>
+
+<div class="card">
+  <h2>Likely viva questions</h2>
+  <div id="viva"></div>
+</div>
+
+<div class="card">
+  <h2>What comes next</h2>
+  <p class="h2sub">The use case descriptions are the longest task in your SRS. Here is how to make it manageable.</p>
+  <div class="call blue">
+    <div class="lbl">Write them in this order</div>
+    <b>1. The three emergency broadcast use cases first</b> (UC14, UC15, UC16) — they carry the most marks and you
+    will write them best while fresh.<br>
+    <b>2. The core transaction chain</b> (UC07, UC08, UC09, UC13) — these have the richest alternate flows:
+    seller declines, payment rejected, order cancelled.<br>
+    <b>3. Account and admin last</b> (UC01–UC05, UC17–UC19) — these are short and repetitive, which is exactly what
+    you want when your energy is lowest.
+  </div>
+  <div class="call">
+    <div class="lbl">Each description needs</div>
+    Use case ID and name · primary actor · precondition · postcondition · main success flow (numbered) ·
+    alternate and exception flows · and for UC01/UC16, a note on the included use case. Say the word and I will
+    draft all nineteen in that format.
+  </div>
+</div>
+
+</div>
+
+<script>
+/* ============================= MODEL ============================= */
+const UC=[
+ // id, name, x, y, group, actors[], consolidates, screen, tables
+ ['UC01','Register Account',520,142,'acc',['b','s'],'Sign-up form, UiTM email domain validation, password confirmation.','Register','users'],
+ ['UC02','Verify Email OTP',890,142,'acc',[],'Entering the 6-digit code, resend, and expiry handling. Included by UC01.','OTP Verification','users (OTP held in Laravel cache)'],
+ ['UC03','Log In',520,224,'acc',['b','s','a'],'Authentication and role-based redirect to marketplace or admin panel. Logout.','Login','users'],
+ ['UC04','Manage Profile',890,224,'acc',['b','s'],'Edit details, change password, upload or replace DuitNow QR, set delivery location.','Profile','users'],
+ ['UC05','View Notifications',700,306,'acc',['b','s'],'List alerts, mark read, mark all read. The guaranteed layer behind web push.','Notifications','notifications'],
+
+ ['UC06','Browse &amp; Search Listings',490,412,'buy',['b'],'Feed, keyword search, category filter, sort by price or rating.','Home / Service Feed','listings, categories, users'],
+ ['UC07','Place Order',490,492,'buy',['b'],'View listing detail, set quantity and notes, confirm the agreed price. Creates the order at status pending.','Listing Detail, Confirm Order','orders, listings'],
+ ['UC08','Make Payment',490,572,'buy',['b'],'View seller QR, upload the transfer receipt. Creates the payment at status pending.','Payment (QR &amp; Proof Upload)','payments, orders, users'],
+ ['UC09','Track Order',490,652,'buy',['b'],'Order list with status filters, full status timeline. <b>Cancel Order is an alternate flow here</b>, not a separate use case.','My Orders, Order Detail','orders, payments'],
+ ['UC10','Leave Review',490,744,'buy',['b'],'Star rating plus comment against a completed order. Extends UC09.','Leave a Review','reviews, orders'],
+
+ ['UC11','Manage Listing',1010,412,'sel',['s'],'<b>Create, edit, delete and toggle availability</b> — four actions consolidated into one use case.','My Listings, Create Listing','listings, categories'],
+ ['UC12','Manage Incoming Order',1010,492,'sel',['s'],'<b>Accept, decline, mark in progress, mark completed</b> — the seller side of the order lifecycle.','Incoming Orders','orders'],
+ ['UC13','Verify Payment',1010,572,'sel',['s'],'Inspect the uploaded receipt against the amount owed, then approve or reject it.','Verify Payment Proof','payments, orders'],
+
+ ['UC14','Post Emergency Broadcast',490,862,'eme',['b'],'Choose category, describe the need, set compensation and expiry. Alerts every available seller in that category.','Create Emergency Request','broadcasts, categories, notifications'],
+ ['UC15','Respond to Broadcast',1010,862,'eme',['s'],'View a matching request and offer to help, optionally countering the price.','Respond to Request','broadcast_responses'],
+ ['UC16','Accept Broadcast Response',750,948,'eme',['b'],'Compare competing seller offers and accept one. Includes UC07 — the accepted response becomes an order.','Request &amp; Responses','broadcast_responses, broadcasts, orders'],
+
+ ['UC17','Manage User Accounts',490,1080,'adm',['a'],'Verify pending accounts, suspend and reinstate, view any student profile.','Manage Users','users'],
+ ['UC18','Moderate Marketplace Content',750,1080,'adm',['a'],'<b>Remove listings, remove abusive reviews, manage categories</b> — three moderation duties consolidated.','Manage Listings, Manage Reviews','listings, reviews, categories'],
+ ['UC19','Monitor Transactions',1010,1080,'adm',['a'],'<b>Dashboard KPIs, order and payment oversight, broadcast monitoring</b> — the reporting and oversight duties consolidated.','Admin Dashboard, Orders &amp; Payments, Manage Broadcasts','orders, payments, broadcasts'],
+];
+const ACTORS=[
+ ['b','Buyer',150,430],
+ ['s','Seller',1350,470],
+ ['a','Admin',750,1245],
+];
+const RELS=[['UC01','UC02','include'],['UC16','UC07','include'],['UC10','UC09','extend']];
+const GROUPS={
+ acc:{label:'Account &amp; Access',fill:'#f4f5f7',stroke:'#dadee4',ink:'#4b5563',box:[340,76,820,264]},
+ buy:{label:'Browsing &amp; Ordering  ·  Buyer',fill:'#eef2fb',stroke:'#c4d1ee',ink:'#1e40af',box:[352,350,282,440]},
+ sel:{label:'Selling &amp; Fulfilment  ·  Seller',fill:'#eef6ee',stroke:'#bfd8c1',ink:'#0d631b',box:[870,350,282,254]},
+ eme:{label:'Emergency Broadcast  ·  flagship feature',fill:'#fff6e6',stroke:'#e8c98a',ink:'#8a5a00',box:[352,800,800,194]},
+ adm:{label:'Administration',fill:'#f0eff7',stroke:'#cdc9de',ink:'#3f4a63',box:[352,1016,800,104]},
+};
+const RX=105, RY=32;
+
+/* ============================= SVG ============================= */
+const esc=s=>s.replace(/&amp;/g,'&').replace(/&/g,'&amp;');
+function wrap(t,max){
+  const w=t.replace(/&amp;/g,'&').split(' '); const L=[]; let c='';
+  w.forEach(x=>{ if((c+' '+x).trim().length>max){ L.push(c.trim()); c=x; } else c+=' '+x; });
+  if(c.trim())L.push(c.trim());
+  return L.slice(0,2).map(s=>s.replace(/&/g,'&amp;'));
+}
+/* point on ellipse edge in the direction of P */
+function edge(cx,cy,px,py){
+  const dx=px-cx, dy=py-cy;
+  const t=1/Math.sqrt((dx*dx)/(RX*RX)+(dy*dy)/(RY*RY));
+  return [cx+dx*t, cy+dy*t];
+}
+const byId=Object.fromEntries(UC.map(u=>[u[0],u]));
+
+let s=`<svg viewBox="0 0 1500 1330" width="1500" xmlns="http://www.w3.org/2000/svg" font-family="Inter,-apple-system,Segoe UI,Roboto,sans-serif">
+<defs>
+  <marker id="ar" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+    <path d="M0,0 L8,3 L0,6" fill="none" stroke="#6b7280" stroke-width="1.4"/></marker>
+</defs>
+<rect width="1500" height="1330" fill="#ffffff"/>`;
+
+/* system boundary */
+s+=`<rect x="300" y="60" width="900" height="1110" rx="10" fill="#fcfcfd" stroke="#9aa1ad" stroke-width="1.8"/>
+<text x="750" y="86" text-anchor="middle" font-size="14" font-weight="700" fill="#374151">Student Marketplace with Emergency Broadcast System</text>`;
+
+/* group boxes */
+for(const k in GROUPS){
+  const g=GROUPS[k],[x,y,w,h]=g.box;
+  s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${g.fill}" stroke="${g.stroke}" stroke-dasharray="4 3"/>
+  <text x="${x+11}" y="${y+17}" font-size="10.5" font-weight="700" fill="${g.ink}" letter-spacing="0.06em">${g.label.toUpperCase()}</text>`;
+}
+
+/* association lines (drawn under the ovals) */
+let nLines=0;
+ACTORS.forEach(([aid,aname,ax,ay])=>{
+  UC.forEach(u=>{
+    if(!u[5].includes(aid)) return;
+    const [e1x,e1y]=edge(u[2],u[3],ax,ay);
+    nLines++;
+    if(aid==='a' && u[4]==='acc'){
+      // route Admin's shared line up the left corridor so it does not cut through the Buyer group
+      s+=`<path d="M ${ax-30} ${ay-44} C 560 1226, 330 1188, 330 1040
+                   L 330 340 C 330 272, 372 ${e1y}, ${e1x} ${e1y}"
+           fill="none" stroke="#aab0ba" stroke-width="1.3"/>`;
+    }else{
+      s+=`<line x1="${ax+(ax<700?26:-26)}" y1="${ay-6}" x2="${e1x}" y2="${e1y}" stroke="#aab0ba" stroke-width="1.3"/>`;
+    }
+  });
+});
+
+/* include / extend */
+RELS.forEach(([from,to,kind])=>{
+  const f=byId[from], t=byId[to];
+  const col = kind==='include' ? '#1e40af' : '#8a5a00';
+  let d, lx, ly;
+  if(from==='UC16'&&to==='UC07'){
+    // route through the free corridor between the Buyer group and centre
+    const [sx,sy]=edge(f[2],f[3],650,800);
+    const [tx,ty]=edge(t[2],t[3],650,560);
+    d=`M ${sx} ${sy} C 700 840, 660 640, ${tx} ${ty}`;
+    lx=712; ly=806;
+  }else{
+    const [sx,sy]=edge(f[2],f[3],t[2],t[3]);
+    const [tx,ty]=edge(t[2],t[3],f[2],f[3]);
+    d=`M ${sx} ${sy} L ${tx} ${ty}`;
+    lx=(sx+tx)/2; ly=(sy+ty)/2-6;
+    if(kind==='extend'){ lx+=76; ly+=5; }
+  }
+  s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="7 4" marker-end="url(#ar)"/>
+  <text x="${lx}" y="${ly}" text-anchor="middle" font-size="10.5" font-style="italic" font-weight="600"
+    fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="4">&#171;${kind}&#187;</text>`;
+});
+
+/* use case ovals */
+UC.forEach(u=>{
+  const [id,name,x,y,grp]=u, g=GROUPS[grp];
+  const L=wrap(name,19);
+  s+=`<ellipse cx="${x}" cy="${y}" rx="${RX}" ry="${RY}" fill="#ffffff" stroke="${g.ink}" stroke-width="1.5"/>
+  <text x="${x}" y="${y-(L.length>1?11:6)}" text-anchor="middle" font-size="8.5" font-weight="700"
+    fill="${g.ink}" opacity=".65" letter-spacing="0.08em">${id}</text>`;
+  L.forEach((ln,i)=>{
+    s+=`<text x="${x}" y="${y+(L.length>1? 3+i*13 : 8)}" text-anchor="middle" font-size="11.5"
+      font-weight="600" fill="#1f2937">${ln}</text>`;
+  });
+});
+
+/* actors */
+ACTORS.forEach(([id,nm,x,y])=>{
+  const c = id==='b'?'#1e40af': id==='s'?'#0d631b':'#3f4a63';
+  s+=`<g stroke="${c}" stroke-width="2.1" fill="none" stroke-linecap="round">
+    <circle cx="${x}" cy="${y-42}" r="14" fill="#fff"/>
+    <line x1="${x}" y1="${y-28}" x2="${x}" y2="${y+8}"/>
+    <line x1="${x-23}" y1="${y-12}" x2="${x+23}" y2="${y-12}"/>
+    <line x1="${x}" y1="${y+8}" x2="${x-18}" y2="${y+40}"/>
+    <line x1="${x}" y1="${y+8}" x2="${x+18}" y2="${y+40}"/>
+  </g>
+  <text x="${x}" y="${y+62}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${c}">${nm}</text>`;
+});
+s+=`</svg>`;
+document.getElementById('dg').innerHTML=s;
+
+/* ============================= TABLES ============================= */
+const AC={b:'<span class="ac b">Buyer</span>',s:'<span class="ac s">Seller</span>',a:'<span class="ac a">Admin</span>'};
+document.getElementById('inv').innerHTML=UC.map(u=>`<tr>
+  <td class="uid">${u[0]}</td><td><b>${u[1]}</b></td>
+  <td>${u[5].length?u[5].map(a=>AC[a]).join(''):'<span class="ac i">included</span>'}</td>
+  <td style="font-size:12px;color:#4b5563">${u[6]}</td></tr>`).join('');
+
+document.getElementById('mx').innerHTML=UC.map(u=>`<tr>
+  <td class="uid">${u[0]}</td><td>${u[1]}</td>
+  ${['b','s','a'].map(a=>`<td class="dot ${u[5].includes(a)?'y':''}">${u[5].includes(a)?'&#10004;':'<span style="color:#d5d8de">&middot;</span>'}</td>`).join('')}
+</tr>`).join('')+`<tr style="background:#f6f7f9"><td></td><td style="font-weight:700">Association lines</td>
+  ${['b','s','a'].map(a=>`<td class="dot y">${UC.filter(u=>u[5].includes(a)).length}</td>`).join('')}</tr>`;
+
+document.getElementById('tr').innerHTML=UC.map(u=>`<tr>
+  <td class="uid">${u[0]}</td><td><b>${u[1]}</b></td>
+  <td style="font-size:12px;color:#4b5563">${u[7]}</td>
+  <td class="m" style="color:#0d631b">${u[8]}</td></tr>`).join('');
+
+const VIVA=[
+ ['Why is Cancel Order not a use case?',
+  'Because it is not a separate user goal — it is an <b>alternate flow inside Track Order</b>. A buyer opens their order to see where it is, and from there may cancel it. Modelling every button as a use case inflates the diagram without adding information. The cancellation path is documented in UC09&rsquo;s alternate flows.'],
+ ['Buyer and Seller are the same person. Why are they two actors?',
+  'In a use case diagram an actor is a <b>role, not a person</b>. One student plays the Buyer role when ordering lunch and the Seller role when fulfilling a printing job. Separating them shows which capabilities belong to which role. This is also why the class diagram marks the specialization <code>{overlapping}</code> — the same individual can occupy both roles at once.'],
+ ['Why does Accept Broadcast Response include Place Order rather than extend it?',
+  'Because it happens <b>every time, without exception</b>. Accepting a seller&rsquo;s offer is precisely the act that creates the order — there is no path through that use case where an order is not created. <code>&laquo;extend&raquo;</code> would imply it sometimes does not, which would be false.'],
+ ['Your Manage Listing use case covers four different operations. Is that not too coarse?',
+  'They share one actor, one precondition and one entity, and differ only in which field changes — so splitting them would produce four nearly identical use case descriptions. Consolidating CRUD into a single <i>Manage</i> use case is standard practice. Where behaviour genuinely diverges, such as payment verification, I kept it separate (UC13) rather than folding it into UC12.'],
+];
+document.getElementById('viva').innerHTML=VIVA.map(([q,a])=>
+ `<div class="qa"><div class="q"><span class="mk">Q</span><span>${q}</span></div>
+  <div class="a"><span class="mk">A</span><span>${a}</span></div></div>`).join('');
+</script>
+</body></html>

@@ -1,0 +1,28 @@
+/* ==========================================================================
+   SMEB - auth.css
+   Register, verify and login pages.
+
+   The password field with its eye toggle used to live here. It moved to
+   main.css once the profile page needed it too, because main.css is the only
+   stylesheet loaded by both the guest and the app layout.
+   ========================================================================== */
+
+/* --- OTP CODE BOX --- */
+.otp-input {
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: 0.4em;
+    padding: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.otp-email {
+    font-weight: 500;
+    color: var(--ink);
+}
+
+/* --- SECONDARY LINKS UNDER A FORM --- */
+.form-divider {
+    margin-top: 14px;
+}

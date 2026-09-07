@@ -1,0 +1,107 @@
+/* ==========================================================================
+   SMEB - home.css
+   Public landing page.
+   ========================================================================== */
+
+.hero {
+    padding: 60px 0 50px 0;
+}
+
+.hero .eyebrow {
+    font-size: 0.72rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--ink-muted);
+    margin-bottom: 14px;
+}
+
+.hero h1 {
+    font-size: 2.6rem;
+    max-width: 720px;
+}
+
+.hero h1 .highlight {
+    color: var(--forest);
+}
+
+.hero p {
+    margin-top: 18px;
+    max-width: 540px;
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+}
+
+.hero-actions {
+    margin-top: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* --- THREE FEATURE CARDS --- */
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    padding-bottom: 70px;
+}
+
+.feature-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+}
+
+.feature-card .feature-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    background: var(--forest-light);
+    color: var(--forest);
+    margin-bottom: 16px;
+}
+
+.feature-card .feature-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.feature-card h2 {
+    margin-bottom: 6px;
+}
+
+.feature-card p {
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+}
+
+/* Emergency Broadcast uses amber so it stands apart from the marketplace. */
+.feature-card.feature-broadcast {
+    background: var(--gold-light);
+    border-color: var(--gold-border);
+}
+
+.feature-card.feature-broadcast .feature-icon {
+    background: #fdeec9;
+    color: var(--gold-dark);
+}
+
+.feature-card.feature-broadcast h2,
+.feature-card.feature-broadcast p {
+    color: var(--gold-dark);
+}
+
+/* --- SMALL SCREENS --- */
+@media (max-width: 760px) {
+    .hero h1 {
+        font-size: 1.9rem;
+    }
+
+    .feature-grid {
+        grid-template-columns: 1fr;
+    }
+}

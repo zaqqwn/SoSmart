@@ -1,0 +1,267 @@
+/* ==========================================================================
+   SMEB - listings.css
+   UC06 Browse & Search Listings, and the listing detail page.
+
+   Shared page furniture - headings, filter tabs, empty state, the two column
+   detail layout, sidebar panels and pagination - lives in components.css.
+   Only what is genuinely about a listing is here.
+   ========================================================================== */
+
+/* --- SEARCH BAR --- */
+.search-form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.search-form .input-field {
+    flex: 1;
+}
+
+.search-form .btn {
+    flex-shrink: 0;
+    padding: 10px 18px;
+}
+
+/* --- THE GRID --- */
+.listing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 18px;
+    padding: 26px 0;
+}
+
+/* --- ONE CARD --- */
+.listing-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+    overflow: hidden;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.listing-card:hover {
+    border-color: var(--forest-border);
+    box-shadow: 0 2px 10px rgba(22, 33, 15, 0.06);
+}
+
+/* --- THUMBNAIL --- */
+.listing-thumb {
+    display: grid;
+    place-items: center;
+    height: 116px;
+    background: var(--forest-light);
+    color: var(--forest);
+    border-bottom: 1px solid var(--border);
+}
+
+.listing-thumb svg {
+    width: 40px;
+    height: 40px;
+    opacity: 0.75;
+}
+
+.listing-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* --- CARD TEXT --- */
+.listing-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 14px 16px 16px;
+}
+
+.listing-title {
+    margin-top: 5px;
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.listing-title a {
+    color: inherit;
+}
+
+.listing-title a:hover {
+    color: var(--forest);
+    text-decoration: none;
+}
+
+/* Stretches the title link across the whole card, so clicking anywhere on the
+   card follows it. .listing-card is position:relative for this to anchor to. */
+.listing-title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.listing-description {
+    margin-top: 6px;
+    font-size: 0.83rem;
+    color: var(--ink-soft);
+    line-height: 1.5;
+
+    /* Clamp to two lines so every card is the same height, without having to
+       cut the text short in PHP. */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* --- SELLER AND RATING --- */
+.listing-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    /* Pushes the seller row and the price to the bottom of the card, so they
+       line up across a row however long the description is. */
+    margin-top: auto;
+    padding-top: 12px;
+    font-size: 0.78rem;
+}
+
+.listing-seller {
+    color: var(--ink-soft);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.listing-rating {
+    flex-shrink: 0;
+    color: var(--gold-dark);
+    font-weight: 600;
+}
+
+.listing-rating .rating-count {
+    color: var(--ink-muted);
+    font-weight: 400;
+}
+
+.listing-rating.rating-none {
+    color: var(--ink-muted);
+    font-weight: 400;
+}
+
+/* --- PRICE ON A CARD --- */
+.listing-price {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--cream-dark);
+}
+
+.listing-price strong {
+    font-size: 1.05rem;
+    color: var(--forest);
+}
+
+.listing-price .price-unit {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+
+/* ==========================================================================
+   UC07 - one listing in full
+   ========================================================================== */
+
+.detail-thumb {
+    display: grid;
+    place-items: center;
+    height: 200px;
+    background: var(--forest-light);
+    color: var(--forest);
+    border-bottom: 1px solid var(--border);
+}
+
+.detail-thumb svg {
+    width: 64px;
+    height: 64px;
+    opacity: 0.75;
+}
+
+.detail-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.detail-body {
+    padding: 20px 24px 26px;
+}
+
+.detail-body h1 {
+    margin-top: 6px;
+}
+
+.detail-price {
+    margin-top: 12px;
+}
+
+.detail-price strong {
+    font-size: 1.5rem;
+    color: var(--forest);
+}
+
+.detail-price .price-unit {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+}
+
+.detail-description {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--cream-dark);
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    line-height: 1.65;
+}
+
+/* --- ORDER FORM --- */
+.order-form {
+    padding: 18px 20px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+}
+
+.order-form h2 {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    margin-bottom: 10px;
+}
+
+.order-form textarea.input-field {
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.order-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 12px 0 16px;
+    margin-top: 2px;
+    border-top: 1px solid var(--cream-dark);
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+}
+
+.order-total strong {
+    font-size: 1.2rem;
+    color: var(--forest);
+}

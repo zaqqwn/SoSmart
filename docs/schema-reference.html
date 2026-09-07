@@ -1,0 +1,873 @@
+<title>SMEB Schema Reference</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+
+<style>
+:root{
+  --ground:#fcf9f2;
+  --surface:#ffffff;
+  --surface-2:#f5f1e6;
+  --line:#e0d9c8;
+  --line-soft:#ebe5d6;
+  --ink:#16210f;
+  --ink-2:#3d4a33;
+  --muted:#6b7860;
+  --forest:#0d631b;
+  --forest-soft:#e4efe2;
+  --amber:#b57608;
+  --amber-soft:#fbf0d6;
+  --rust:#9e3617;
+  --rust-soft:#f8e6df;
+  --steel:#1d5673;
+  --steel-soft:#dfebf2;
+  --violet:#5b3a86;
+  --violet-soft:#ece4f6;
+  --shadow:0 1px 2px rgba(22,33,15,.05),0 8px 24px -12px rgba(22,33,15,.15);
+  --radius:10px;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --body:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --display:"Bitter",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#12180f;
+    --surface:#1a2116;
+    --surface-2:#212a1c;
+    --line:#333e2c;
+    --line-soft:#2a3324;
+    --ink:#eef2e6;
+    --ink-2:#c3cdb6;
+    --muted:#8e9b83;
+    --forest:#7cc98a;
+    --forest-soft:#1e3320;
+    --amber:#f0b959;
+    --amber-soft:#3a2e14;
+    --rust:#e8927a;
+    --rust-soft:#3b201a;
+    --steel:#8ec2de;
+    --steel-soft:#17303d;
+    --violet:#bfa3e0;
+    --violet-soft:#2b2038;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#12180f;
+  --surface:#1a2116;
+  --surface-2:#212a1c;
+  --line:#333e2c;
+  --line-soft:#2a3324;
+  --ink:#eef2e6;
+  --ink-2:#c3cdb6;
+  --muted:#8e9b83;
+  --forest:#7cc98a;
+  --forest-soft:#1e3320;
+  --amber:#f0b959;
+  --amber-soft:#3a2e14;
+  --rust:#e8927a;
+  --rust-soft:#3b201a;
+  --steel:#8ec2de;
+  --steel-soft:#17303d;
+  --violet:#bfa3e0;
+  --violet-soft:#2b2038;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+}
+
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--ink);
+  font-family:var(--body);
+  font-size:16px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.22;}
+p{margin:0;}
+code,.mono{font-family:var(--mono);}
+
+/* ---------- shell ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 96px;}
+.masthead{
+  border-bottom:1px solid var(--line);
+  padding:56px 0 32px;
+  margin-bottom:40px;
+}
+.eyebrow{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:14px;
+}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700;letter-spacing:-.02em;}
+.standfirst{
+  margin-top:16px;
+  max-width:62ch;
+  font-size:17px;
+  color:var(--ink-2);
+}
+.tally{
+  display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;
+}
+.tally-item{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:10px 14px;
+  display:flex;align-items:baseline;gap:8px;
+}
+.tally-n{
+  font-family:var(--mono);font-weight:700;font-size:19px;color:var(--forest);
+  font-variant-numeric:tabular-nums;
+}
+.tally-l{font-size:12.5px;color:var(--muted);}
+
+.cols{display:grid;grid-template-columns:212px minmax(0,1fr);gap:44px;align-items:start;}
+@media (max-width:900px){.cols{grid-template-columns:1fr;gap:28px;}}
+
+/* ---------- nav ---------- */
+nav.toc{position:sticky;top:20px;}
+@media (max-width:900px){
+  nav.toc{position:static;border:1px solid var(--line);border-radius:var(--radius);padding:16px;background:var(--surface);}
+}
+.toc h4{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);font-weight:500;margin:0 0 10px;
+}
+.toc ul{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-direction:column;gap:1px;}
+@media (max-width:900px){.toc ul{flex-direction:row;flex-wrap:wrap;gap:6px;}}
+.toc a{
+  display:block;font-family:var(--mono);font-size:12.5px;
+  color:var(--ink-2);text-decoration:none;padding:4px 8px;border-radius:6px;
+  border-left:2px solid transparent;
+}
+@media (max-width:900px){.toc a{border-left:none;background:var(--surface-2);}}
+.toc a:hover{background:var(--forest-soft);color:var(--forest);}
+.toc a:focus-visible{outline:2px solid var(--forest);outline-offset:2px;}
+
+/* ---------- sections ---------- */
+section{margin-bottom:52px;scroll-margin-top:24px;}
+h2{
+  font-size:13px;font-family:var(--mono);font-weight:500;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);
+  padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:24px;
+}
+.lede{max-width:66ch;color:var(--ink-2);margin-bottom:22px;}
+
+/* ---------- diagrams ---------- */
+.figure{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:26px 20px;box-shadow:var(--shadow);overflow-x:auto;
+}
+.figure svg{display:block;margin:0 auto;max-width:100%;height:auto;}
+.figcap{
+  margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft);
+  font-size:13.5px;color:var(--muted);max-width:70ch;
+}
+
+/* ---------- table cards ---------- */
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);margin-bottom:22px;overflow:hidden;scroll-margin-top:24px;
+}
+.card-head{
+  padding:18px 22px;border-bottom:1px solid var(--line);
+  display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;
+}
+.card-head h3{font-family:var(--mono);font-size:19px;font-weight:700;color:var(--forest);letter-spacing:-.01em;}
+.card-head .role{font-size:13.5px;color:var(--muted);max-width:52ch;}
+.tblwrap{overflow-x:auto;}
+table{border-collapse:collapse;width:100%;font-size:13.5px;}
+th{
+  text-align:left;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);font-weight:500;
+  padding:10px 22px;border-bottom:1px solid var(--line-soft);white-space:nowrap;
+}
+td{padding:9px 22px;border-bottom:1px solid var(--line-soft);vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+td.col{font-family:var(--mono);font-weight:500;white-space:nowrap;}
+td.type{font-family:var(--mono);font-size:12.5px;color:var(--muted);white-space:nowrap;}
+td.note{color:var(--ink-2);min-width:220px;}
+.nullable{font-family:var(--mono);font-size:11px;color:var(--muted);}
+
+/* ---------- badges ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:5px;}
+.b{
+  font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;
+  padding:2px 6px;border-radius:4px;white-space:nowrap;line-height:1.5;
+}
+.b-pk{background:var(--forest);color:var(--ground);}
+.b-fk{background:var(--forest-soft);color:var(--forest);border:1px solid var(--forest);}
+.b-uq{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber);}
+.b-ck{background:var(--violet-soft);color:var(--violet);border:1px solid var(--violet);}
+.b-cas{background:var(--rust-soft);color:var(--rust);border:1px solid var(--rust);}
+.b-res{background:var(--steel-soft);color:var(--steel);border:1px solid var(--steel);}
+.b-gen{background:var(--surface-2);color:var(--muted);border:1px solid var(--line);}
+
+/* ---------- why / viva ---------- */
+.why{padding:18px 22px;border-top:1px solid var(--line-soft);background:var(--surface-2);}
+.why + .why{border-top:1px solid var(--line-soft);}
+.why-label{
+  font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:7px;
+}
+.why p{font-size:14px;color:var(--ink-2);max-width:74ch;}
+.viva{border-left:3px solid var(--amber);padding-left:14px;}
+.viva p{font-style:italic;color:var(--ink);}
+
+/* ---------- legend ---------- */
+.legend{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;
+}
+.legend-item{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:12px 14px;display:flex;gap:10px;align-items:flex-start;
+}
+.legend-item span.t{font-size:12.5px;color:var(--ink-2);}
+
+/* ---------- flow ---------- */
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;}
+.flow{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 20px;box-shadow:var(--shadow);
+}
+.flow h4{font-size:15px;margin-bottom:4px;}
+.flow .sub{font-size:12.5px;color:var(--muted);margin-bottom:14px;}
+.flow ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0;}
+.flow li{
+  font-family:var(--mono);font-size:12.5px;padding:7px 0 7px 20px;position:relative;
+  color:var(--ink-2);border-left:1px solid var(--line);margin-left:5px;
+}
+.flow li::before{
+  content:"";position:absolute;left:-4.5px;top:15px;width:8px;height:8px;
+  border-radius:50%;background:var(--line);
+}
+.flow li.hit::before{background:var(--forest);}
+.flow li.hit{color:var(--ink);font-weight:500;}
+.flow li.amber::before{background:var(--amber);}
+.flow li:last-child{border-left-color:transparent;}
+
+/* ---------- lifecycle ---------- */
+.states{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;}
+.state{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:12px 14px;flex:1 1 158px;min-width:158px;
+}
+.state .n{font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--forest);}
+.state .who{
+  font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);margin:5px 0 6px;
+}
+.state .d{font-size:12.5px;color:var(--ink-2);}
+.state.auto{border-color:var(--amber);}
+.state.auto .n{color:var(--amber);}
+.state.term{border-style:dashed;}
+
+/* ---------- excluded ---------- */
+.excl{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px;}
+.excl code{
+  font-size:12px;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:5px;padding:4px 9px;color:var(--muted);
+}
+footer{
+  margin-top:64px;padding-top:22px;border-top:1px solid var(--line);
+  font-size:13px;color:var(--muted);max-width:72ch;
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+</style>
+
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">UiTM CSP650 · Student Marketplace with Emergency Broadcast</div>
+  <h1>SMEB Schema Reference</h1>
+  <p class="standfirst">Thirteen domain tables, and the reasoning behind each one. Every rule listed here is enforced by MySQL — not by controller code — so a defect in the application cannot produce a malformed record.</p>
+  <div class="tally">
+    <div class="tally-item"><span class="tally-n">13</span><span class="tally-l">domain tables</span></div>
+    <div class="tally-item"><span class="tally-n">16</span><span class="tally-l">foreign keys</span></div>
+    <div class="tally-item"><span class="tally-n">9</span><span class="tally-l">unique indexes</span></div>
+    <div class="tally-item"><span class="tally-n">2</span><span class="tally-l">check constraints</span></div>
+    <div class="tally-item"><span class="tally-n">0</span><span class="tally-l">Eloquent timestamp columns</span></div>
+  </div>
+</header>
+
+<div class="cols">
+
+<nav class="toc">
+  <h4>Structure</h4>
+  <ul>
+    <li><a href="#hierarchy">Inheritance</a></li>
+    <li><a href="#flow">Order paths</a></li>
+    <li><a href="#lifecycle">Lifecycle</a></li>
+    <li><a href="#legend">Key</a></li>
+  </ul>
+  <h4>Identity</h4>
+  <ul>
+    <li><a href="#users">users</a></li>
+    <li><a href="#students">students</a></li>
+    <li><a href="#buyers">buyers</a></li>
+    <li><a href="#sellers">sellers</a></li>
+    <li><a href="#admins">admins</a></li>
+  </ul>
+  <h4>Marketplace</h4>
+  <ul>
+    <li><a href="#categories">categories</a></li>
+    <li><a href="#listings">listings</a></li>
+  </ul>
+  <h4>Transaction</h4>
+  <ul>
+    <li><a href="#orders">orders</a></li>
+    <li><a href="#payments">payments</a></li>
+    <li><a href="#reviews">reviews</a></li>
+  </ul>
+  <h4>Broadcast</h4>
+  <ul>
+    <li><a href="#broadcasts">broadcasts</a></li>
+    <li><a href="#broadcast_responses">broadcast_responses</a></li>
+  </ul>
+  <h4>Delivery</h4>
+  <ul>
+    <li><a href="#notifications">notifications</a></li>
+    <li><a href="#excluded">Excluded</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<section id="hierarchy">
+  <h2>Class table inheritance</h2>
+  <p class="lede">Two levels. <strong>Student</strong> and <strong>Admin</strong> are disjoint subtypes of User, separated by the <code>role</code> discriminator. <strong>Buyer</strong> and <strong>Seller</strong> are overlapping subtypes of <em>Student</em> — one person is routinely both — and membership is recorded by the existence of a row, not by a flag.</p>
+  <div class="figure">
+    <svg viewBox="0 0 760 288" role="img" aria-label="Inheritance hierarchy: users branches to students and admins; students branches to buyers and sellers.">
+      <g font-family="JetBrains Mono, monospace" font-size="13">
+        <!-- users -->
+        <rect x="290" y="10" width="180" height="48" rx="8" fill="var(--forest-soft)" stroke="var(--forest)" stroke-width="1.5"/>
+        <text x="380" y="31" text-anchor="middle" fill="var(--forest)" font-weight="700">users</text>
+        <text x="380" y="47" text-anchor="middle" fill="var(--muted)" font-size="10.5">id · role · account_status</text>
+
+        <!-- connectors from users -->
+        <path d="M380 58 L380 78 M170 78 L590 78 M170 78 L170 98 M590 78 L590 98"
+              fill="none" stroke="var(--line)" stroke-width="1.5"/>
+
+        <!-- students -->
+        <rect x="80" y="98" width="180" height="48" rx="8" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="170" y="119" text-anchor="middle" fill="var(--ink)" font-weight="700">students</text>
+        <text x="170" y="135" text-anchor="middle" fill="var(--muted)" font-size="10.5">matric_no</text>
+
+        <!-- admins -->
+        <rect x="500" y="98" width="180" height="48" rx="8" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="590" y="119" text-anchor="middle" fill="var(--ink)" font-weight="700">admins</text>
+        <text x="590" y="135" text-anchor="middle" fill="var(--muted)" font-size="10.5">staff_id</text>
+
+        <!-- connectors from students -->
+        <path d="M170 146 L170 176 M90 176 L250 176 M90 176 L90 198 M250 176 L250 198"
+              fill="none" stroke="var(--line)" stroke-width="1.5"/>
+
+        <!-- buyers -->
+        <rect x="14" y="198" width="152" height="48" rx="8" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="90" y="219" text-anchor="middle" fill="var(--ink)" font-weight="700">buyers</text>
+        <text x="90" y="235" text-anchor="middle" fill="var(--muted)" font-size="10.5">delivery info</text>
+
+        <!-- sellers -->
+        <rect x="174" y="198" width="152" height="48" rx="8" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="250" y="219" text-anchor="middle" fill="var(--ink)" font-weight="700">sellers</text>
+        <text x="250" y="235" text-anchor="middle" fill="var(--muted)" font-size="10.5">qr · is_available</text>
+
+        <!-- labels -->
+        <text x="380" y="92" text-anchor="middle" fill="var(--steel)" font-size="10.5">{disjoint}</text>
+        <text x="170" y="192" text-anchor="middle" fill="var(--amber)" font-size="10.5">{overlapping}</text>
+
+        <text x="700" y="122" fill="var(--muted)" font-size="10.5">no seller</text>
+        <text x="700" y="136" fill="var(--muted)" font-size="10.5">or buyer row</text>
+
+        <text x="380" y="215" fill="var(--ink-2)" font-size="11">Every subclass primary key</text>
+        <text x="380" y="231" fill="var(--ink-2)" font-size="11">is also its foreign key.</text>
+        <text x="380" y="247" fill="var(--muted)" font-size="11">The 1:1 is structural.</text>
+      </g>
+    </svg>
+    <p class="figcap">Because <code>buyers</code> and <code>sellers</code> reference <code>students</code> rather than <code>users</code>, an administrator cannot become a seller. MySQL rejects the row — the rule is structural, not a check in a controller.</p>
+  </div>
+</section>
+
+<section id="flow">
+  <h2>Two paths, one order</h2>
+  <p class="lede">A normal order and a broadcast order enter through different tables and converge on <code>orders</code>. From that point they are indistinguishable, so payment and review logic is written once.</p>
+  <div class="flows">
+    <div class="flow">
+      <h4>Listing order</h4>
+      <p class="sub">UC06 → UC07 · the seller sets the price</p>
+      <ol>
+        <li class="hit">sellers → listings</li>
+        <li>buyer browses listings + categories</li>
+        <li class="hit">orders · listing_id set, broadcast_id NULL</li>
+        <li>agreed_price copied from listings.price</li>
+        <li class="hit">payments → reviews</li>
+      </ol>
+    </div>
+    <div class="flow">
+      <h4>Broadcast order</h4>
+      <p class="sub">UC14 → UC15 → UC16 · sealed single-round bid</p>
+      <ol>
+        <li class="amber">broadcasts · active, expires in 5 min</li>
+        <li>available sellers in that category notified</li>
+        <li class="amber">broadcast_responses · one bid per seller</li>
+        <li>buyer accepts one, others declined</li>
+        <li class="amber">orders · broadcast_id set, listing_id NULL</li>
+        <li>agreed_price copied from proposed_price</li>
+        <li class="hit">payments → reviews</li>
+      </ol>
+    </div>
+  </div>
+  <div class="figure" style="margin-top:16px;">
+    <svg viewBox="0 0 760 178" role="img" aria-label="Listings and broadcast responses converge on the orders table, which leads to payments and reviews.">
+      <g font-family="JetBrains Mono, monospace" font-size="12">
+        <rect x="10" y="14" width="176" height="42" rx="8" fill="var(--forest-soft)" stroke="var(--forest)" stroke-width="1.5"/>
+        <text x="98" y="40" text-anchor="middle" fill="var(--forest)" font-weight="700">listings</text>
+
+        <rect x="10" y="112" width="176" height="42" rx="8" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.5"/>
+        <text x="98" y="138" text-anchor="middle" fill="var(--amber)" font-weight="700">broadcast_responses</text>
+
+        <path d="M186 35 L280 35 L280 74 L316 74" fill="none" stroke="var(--forest)" stroke-width="1.5"/>
+        <path d="M186 133 L280 133 L280 94 L316 94" fill="none" stroke="var(--amber)" stroke-width="1.5"/>
+
+        <rect x="316" y="58" width="150" height="52" rx="8" fill="var(--surface-2)" stroke="var(--ink-2)" stroke-width="2"/>
+        <text x="391" y="80" text-anchor="middle" fill="var(--ink)" font-weight="700">orders</text>
+        <text x="391" y="97" text-anchor="middle" fill="var(--violet)" font-size="10">CHECK · XOR source</text>
+
+        <path d="M466 74 L520 74 L520 35 L570 35" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+        <path d="M466 94 L520 94 L520 133 L570 133" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+
+        <rect x="570" y="14" width="176" height="42" rx="8" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="658" y="34" text-anchor="middle" fill="var(--ink)" font-weight="700">payments</text>
+        <text x="658" y="48" text-anchor="middle" fill="var(--amber)" font-size="10">UNIQUE order_id</text>
+
+        <rect x="570" y="112" width="176" height="42" rx="8" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="658" y="132" text-anchor="middle" fill="var(--ink)" font-weight="700">reviews</text>
+        <text x="658" y="146" text-anchor="middle" fill="var(--amber)" font-size="10">UNIQUE order_id</text>
+      </g>
+    </svg>
+    <p class="figcap">Exactly one of <code>listing_id</code> and <code>broadcast_id</code> is set on any order. The <code>CHECK</code> constraint makes the alternative exclusive rather than merely optional.</p>
+  </div>
+</section>
+
+<section id="lifecycle">
+  <h2>Order lifecycle</h2>
+  <p class="lede">Five forward states and one terminal exit. Broadcast-derived orders skip <code>pending</code> and open at <code>accepted</code>, because acceptance already happened when the buyer chose a bid.</p>
+  <div class="states">
+    <div class="state"><div class="n">pending</div><div class="who">buyer</div><div class="d">Order placed, awaiting the seller's decision.</div></div>
+    <div class="state"><div class="n">accepted</div><div class="who">seller</div><div class="d">Seller agrees to fulfil. Buyer may still cancel.</div></div>
+    <div class="state auto"><div class="n">in_progress</div><div class="who">automatic</div><div class="d">Set the moment payment is verified. No button — sellers begin work immediately and would forget one.</div></div>
+    <div class="state"><div class="n">delivered</div><div class="who">seller</div><div class="d">Handover marked. Stamps <code>delivered_at</code>.</div></div>
+    <div class="state auto"><div class="n">completed</div><div class="who">buyer · or auto</div><div class="d">Buyer confirms receipt, or a scheduled job closes it about an hour after delivery.</div></div>
+    <div class="state term"><div class="n">cancelled</div><div class="who">either party</div><div class="d">Only before payment is verified.</div></div>
+  </div>
+  <div class="card" style="margin-top:18px;">
+    <div class="why viva">
+      <div class="why-label">Viva · why payment gates the work</div>
+      <p>“A seller never starts work on an order the buyer can still cancel. Verifying payment both records the transfer and advances the order, so a seller cannot buy food for a joy-buyer who then walks away. Because money moves at verification, <code>completed</code> releases no funds — which is why a short auto-completion window carries no risk.”</p>
+    </div>
+  </div>
+</section>
+
+<section id="legend">
+  <h2>Reading the tables</h2>
+  <div class="legend">
+    <div class="legend-item"><span class="b b-pk">PK</span><span class="t">Primary key. On subclass tables it is also the foreign key.</span></div>
+    <div class="legend-item"><span class="b b-fk">FK</span><span class="t">Foreign key, with its target table named.</span></div>
+    <div class="legend-item"><span class="b b-uq">UNIQUE</span><span class="t">No two rows may share this value.</span></div>
+    <div class="legend-item"><span class="b b-ck">CHECK</span><span class="t">A condition MySQL evaluates on write.</span></div>
+    <div class="legend-item"><span class="b b-cas">CASCADE</span><span class="t">Composition — the row dies with its parent.</span></div>
+    <div class="legend-item"><span class="b b-res">RESTRICT</span><span class="t">Aggregation — the parent cannot be deleted while this exists.</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Identity</h2>
+
+  <article class="card" id="users">
+    <div class="card-head">
+      <h3>users</h3>
+      <p class="role">Superclass. Only what every account shares, whoever they are.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span></span></td><td class="note">Auto-increment surrogate key.</td></tr>
+        <tr><td class="col">name</td><td class="type">VARCHAR(255)</td><td></td><td class="note">Display name.</td></tr>
+        <tr><td class="col">email</td><td class="type">VARCHAR(255)</td><td><span class="badges"><span class="b b-uq">UNIQUE</span></span></td><td class="note">Unique but deliberately not the primary key — people change their email.</td></tr>
+        <tr><td class="col">email_verified_at</td><td class="type">TIMESTAMP <span class="nullable">NULL</span></td><td></td><td class="note">Set when the OTP is confirmed (UC02).</td></tr>
+        <tr><td class="col">password</td><td class="type">VARCHAR(255)</td><td></td><td class="note">Bcrypt hash, never plaintext.</td></tr>
+        <tr><td class="col">role</td><td class="type">ENUM('student','admin')</td><td></td><td class="note">The disjoint discriminator. Defaults to <code>student</code>.</td></tr>
+        <tr><td class="col">account_status</td><td class="type">ENUM('unverified','verified','suspended')</td><td></td><td class="note">Defaults to <code>unverified</code> — the least-privileged state.</td></tr>
+        <tr><td class="col">remember_token</td><td class="type">VARCHAR(100) <span class="nullable">NULL</span></td><td></td><td class="note">Laravel “remember me”. Revocable, unlike a cookie holding a user id.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="why">
+      <div class="why-label">Why the default matters</div>
+      <p><code>account_status</code> defaulting to <code>unverified</code> encodes UC01 → UC02 in the schema. A newly registered account cannot start out verified even if a bug skips the OTP check.</p>
+    </div>
+    <div class="why viva">
+      <div class="why-label">Viva</div>
+      <p>“The enum makes the database reject invalid states, not just my controller. Validation is the first line of defence; the schema constraint is the second.”</p>
+    </div>
+  </article>
+
+  <article class="card" id="students">
+    <div class="card-head">
+      <h3>students</h3>
+      <p class="role">Intermediate subclass. Everyone who can trade on the marketplace.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">student_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span><span class="b b-fk">FK users.id</span><span class="b b-cas">CASCADE</span></span></td><td class="note">Primary key and foreign key at once — that is what makes the 1:1 structural rather than conventional.</td></tr>
+        <tr><td class="col">matric_no</td><td class="type">VARCHAR(15)</td><td><span class="badges"><span class="b b-uq">UNIQUE</span></span></td><td class="note">Natural key issued by UiTM. <code>NOT NULL</code>, because every row here is by definition a student.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="why">
+      <div class="why-label">Why this table exists</div>
+      <p>Placing <code>matric_no</code> on <code>users</code> would mean <code>Admin</code> inherits an attribute it can never use, reintroducing exactly the nullable subclass column that class table inheritance was chosen to avoid. It also stores as <code>VARCHAR</code>, not <code>INT</code> — a matric number is an identifier, never a quantity, and integer storage strips leading zeros.</p>
+    </div>
+    <div class="why viva">
+      <div class="why-label">Viva</div>
+      <p>“Buyer and Seller are subtypes of Student, not of User. Giving Student its own relation keeps every subclass attribute <code>NOT NULL</code> and lets the foreign key forbid an administrator from ever becoming a seller.”</p>
+    </div>
+  </article>
+
+  <article class="card" id="buyers">
+    <div class="card-head">
+      <h3>buyers</h3>
+      <p class="role">A student who orders. Overlaps with <code>sellers</code> by design.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">buyer_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span><span class="b b-fk">FK students.student_id</span><span class="b b-cas">CASCADE</span></span></td><td class="note">References <code>students</code>, so only a student can buy.</td></tr>
+        <tr><td class="col">default_delivery_location</td><td class="type">VARCHAR(255) <span class="nullable">NULL</span></td><td></td><td class="note">Pre-fills the order form. e.g. “Kolej Mawar, Blok C”.</td></tr>
+        <tr><td class="col">delivery_notes</td><td class="type">TEXT <span class="nullable">NULL</span></td><td></td><td class="note">Standing instructions for sellers.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="why viva">
+      <div class="why-label">Viva · why overlapping</div>
+      <p>“One student is simultaneously a Buyer and a Seller, so the specialization is overlapping rather than disjoint. Membership is recorded by the existence of a row in each table, which is why no discriminator column is needed at this level.”</p>
+    </div>
+  </article>
+
+  <article class="card" id="sellers">
+    <div class="card-head">
+      <h3>sellers</h3>
+      <p class="role">A student who offers listings and answers broadcasts.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">seller_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span><span class="b b-fk">FK students.student_id</span><span class="b b-cas">CASCADE</span></span></td><td class="note">Only a student can sell.</td></tr>
+        <tr><td class="col">qr_code_path</td><td class="type">VARCHAR(255) <span class="nullable">NULL</span></td><td></td><td class="note">Path to the uploaded DuitNow QR image. Shown to buyers at payment.</td></tr>
+        <tr><td class="col">is_available</td><td class="type">BOOLEAN · default true</td><td></td><td class="note"><code>NOT NULL</code>. A row here means the person <em>is</em> a seller; the only question is whether they are currently taking work.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="why">
+      <div class="why-label">The strongest argument for separate tables</div>
+      <p>Because <code>sellers</code> contains only real sellers, <code>is_available</code> can be <code>NOT NULL</code>. A single shared <code>users</code> table could not enforce that — the column would have to permit nulls for every student who never sells. Stored as <code>tinyint(1)</code>; MySQL has no native boolean type.</p>
+    </div>
+  </article>
+
+  <article class="card" id="admins">
+    <div class="card-head">
+      <h3>admins</h3>
+      <p class="role">Staff accounts. Disjoint from <code>students</code>.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">admin_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span><span class="b b-fk">FK users.id</span><span class="b b-cas">CASCADE</span></span></td><td class="note">Branches from <code>users</code> directly, never through <code>students</code>.</td></tr>
+        <tr><td class="col">staff_id</td><td class="type">VARCHAR(50)</td><td><span class="badges"><span class="b b-uq">UNIQUE</span></span></td><td class="note">Natural key issued by UiTM. Mandatory and unique.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="why">
+      <div class="why-label">Two kinds of key</div>
+      <p><code>admin_id</code> is a surrogate key with no meaning outside the database; <code>staff_id</code> is a natural key identifying the person within UiTM. Both are needed: administrative actions must trace to an accountable employee, while the primary key must never depend on data the university controls and could reformat.</p>
+    </div>
+    <div class="why viva">
+      <div class="why-label">Viva</div>
+      <p>“Conflating the two would make my primary key depend on an external identifier I do not control. It is the same reason <code>email</code> is unique but is not the primary key.”</p>
+    </div>
+  </article>
+</section>
+
+<section>
+  <h2>Marketplace</h2>
+
+  <article class="card" id="categories">
+    <div class="card-head">
+      <h3>categories</h3>
+      <p class="role">Classifies listings and routes broadcasts. Seeded with four rows.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span></span></td><td class="note"></td></tr>
+        <tr><td class="col">name</td><td class="type">VARCHAR(100)</td><td></td><td class="note">Food Runner · Printing · Transport · Goods.</td></tr>
+        <tr><td class="col">slug</td><td class="type">VARCHAR(100)</td><td><span class="badges"><span class="b b-uq">UNIQUE</span></span></td><td class="note">URL form: <code>food-runner</code>. Stored rather than derived so renaming a category does not break existing links.</td></tr>
+        <tr><td class="col">icon</td><td class="type">VARCHAR(50) <span class="nullable">NULL</span></td><td></td><td class="note">Design-system key — <code>food</code>, <code>print</code>, <code>car</code>, <code>box</code>. Not a file path.</td></tr>
+        <tr><td class="col">type</td><td class="type">ENUM('service','product')</td><td></td><td class="note">Three of the four categories are services; only Goods is a product.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="why">
+      <div class="why-label">The most important column here</div>
+      <p><code>type</code> is the only place the schema records service versus product — and it lives on the <em>category</em>, not the listing, because that is the level at which it is actually true. Classify “Printing” once and every listing beneath it inherits the classification; putting <code>type</code> on each listing would let a listing contradict its own category.</p>
+    </div>
+    <div class="why viva">
+      <div class="why-label">Viva</div>
+      <p>“Products and services share one <code>listings</code> table because the ordering flow is identical — the only difference is real-world, not informational. Adding a category is one <code>INSERT</code>; had categories been an enum on <code>listings</code>, it would be an <code>ALTER TABLE</code> on my largest table.”</p>
+    </div>
+  </article>
+
+  <article class="card" id="listings">
+    <div class="card-head">
+      <h3>listings</h3>
+      <p class="role">What a seller publishes. Goods and services alike.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span></span></td><td class="note"></td></tr>
+        <tr><td class="col">seller_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK sellers.seller_id</span><span class="b b-cas">CASCADE</span></span></td><td class="note">Composition — a listing has no meaning without the seller who fulfils it.</td></tr>
+        <tr><td class="col">category_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK categories.id</span><span class="b b-res">RESTRICT</span></span></td><td class="note">Aggregation — a category groups listings but does not own them.</td></tr>
+        <tr><td class="col">title</td><td class="type">VARCHAR(150)</td><td></td><td class="note">150, not the 255 default — titles are scanned in a grid and a long one breaks the layout.</td></tr>
+        <tr><td class="col">description</td><td class="type">TEXT</td><td></td><td class="note"></td></tr>
+        <tr><td class="col">price</td><td class="type">DECIMAL(8,2)</td><td></td><td class="note">Up to 999999.99. Never <code>FLOAT</code>.</td></tr>
+        <tr><td class="col">price_unit</td><td class="type">VARCHAR(30) <span class="nullable">NULL</span></td><td></td><td class="note">A <em>label</em>, not a price: “per delivery”, “per hour”, “per page”.</td></tr>
+        <tr><td class="col">image_path</td><td class="type">VARCHAR(255) <span class="nullable">NULL</span></td><td></td><td class="note">Path on disk. The image itself is never in the database.</td></tr>
+        <tr><td class="col">availability_status</td><td class="type">ENUM('available','unavailable')</td><td></td><td class="note">Manual seller toggle. There is deliberately no stock table.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="why">
+      <div class="why-label">Two foreign keys, opposite delete rules</div>
+      <p>Same table, same syntax, deliberately different behaviour. Deleting a seller removes their listings; deleting a category that still holds listings is refused. That is composition and aggregation expressed as SQL rather than as a note on a diagram.</p>
+    </div>
+    <div class="why viva">
+      <div class="why-label">Viva · why DECIMAL</div>
+      <p>“Money is stored as <code>DECIMAL</code> because binary floating point cannot represent values like 0.10 exactly. In MySQL, <code>0.1 + 0.2 = 0.3</code> is false for <code>DOUBLE</code> and true for <code>DECIMAL</code>. With <code>FLOAT</code>, totals would drift by fractions of a sen and fail to reconcile.”</p>
+    </div>
+  </article>
+</section>
+
+<section>
+  <h2>Transaction</h2>
+
+  <article class="card" id="orders">
+    <div class="card-head">
+      <h3>orders</h3>
+      <p class="role">Where both paths converge. The most constrained table in the schema.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span></span></td><td class="note"></td></tr>
+        <tr><td class="col">buyer_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK buyers.buyer_id</span><span class="b b-res">RESTRICT</span></span></td><td class="note">An order is a financial record. Suspend a user rather than deleting one who has traded.</td></tr>
+        <tr><td class="col">seller_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK sellers.seller_id</span><span class="b b-res">RESTRICT</span></span></td><td class="note">Stored, not derived — see below.</td></tr>
+        <tr><td class="col">listing_id</td><td class="type">BIGINT UNSIGNED <span class="nullable">NULL</span></td><td><span class="badges"><span class="b b-fk">FK listings.id</span><span class="b b-res">RESTRICT</span></span></td><td class="note">Set for listing orders only.</td></tr>
+        <tr><td class="col">broadcast_id</td><td class="type">BIGINT UNSIGNED <span class="nullable">NULL</span></td><td><span class="badges"><span class="b b-fk">FK broadcasts.id</span><span class="b b-res">RESTRICT</span></span></td><td class="note">Set for broadcast orders only.</td></tr>
+        <tr><td class="col">quantity</td><td class="type">INT UNSIGNED · default 1</td><td></td><td class="note">Unsigned, so a negative quantity is impossible in the type itself.</td></tr>
+        <tr><td class="col">agreed_price</td><td class="type">DECIMAL(8,2)</td><td></td><td class="note">The <strong>unit</strong> price. Total = <code>quantity × agreed_price</code>.</td></tr>
+        <tr><td class="col">notes</td><td class="type">TEXT <span class="nullable">NULL</span></td><td></td><td class="note">Buyer instructions for this order.</td></tr>
+        <tr><td class="col">status</td><td class="type">ENUM · 6 values</td><td></td><td class="note">pending · accepted · in_progress · delivered · completed · cancelled.</td></tr>
+        <tr><td class="col">order_date</td><td class="type">TIMESTAMP · CURRENT_TIMESTAMP</td><td></td><td class="note">Database default, so it is set even if application code forgets.</td></tr>
+        <tr><td class="col">delivered_at</td><td class="type">TIMESTAMP <span class="nullable">NULL</span></td><td></td><td class="note">Stamped at delivery. The auto-completion job measures its window from here.</td></tr>
+        <tr><td class="col" style="color:var(--violet)">orders_source_xor</td><td class="type">CHECK</td><td><span class="badges"><span class="b b-ck">CHECK</span></span></td><td class="note"><code>(listing_id IS NULL) &lt;&gt; (broadcast_id IS NULL)</code></td></tr>
+      </tbody>
+    </table></div>
+    <div class="why">
+      <div class="why-label">The exclusive-or, and why RESTRICT rather than SET NULL</div>
+      <p>Each side of the check evaluates to 1 or 0, so the condition holds only when exactly one source is set — both set and neither set are rejected with error 3819. <code>SET NULL</code> would look like the natural rule for a nullable foreign key, but nulling <code>listing_id</code> would leave <em>both</em> columns null and violate the very constraint that guards them. <code>RESTRICT</code> says the honest thing instead, and <code>availability_status</code> is how a seller withdraws a listing without destroying the record of what was already sold.</p>
+    </div>
+    <div class="why">
+      <div class="why-label">Stored versus derived — the rule applied in both directions</div>
+      <p><code>agreed_price</code> and <code>seller_id</code> are snapshots of facts that cannot change once the order exists, so they are stored. A seller's rating changes every time a review is written, so it is always computed and never stored on <code>users</code>. Storing the seller also collapses every seller-facing query from a five-table <code>COALESCE</code> join to three tables.</p>
+    </div>
+    <div class="why viva">
+      <div class="why-label">Viva</div>
+      <p>“An order originates from either a listing or a broadcast, never both and never neither. Making both columns nullable expresses the ‘either’ but not the ‘exclusive’ — the <code>CHECK</code> constraint supplies the exclusivity, so no defect in my controllers can produce a malformed order.”</p>
+    </div>
+  </article>
+
+  <article class="card" id="payments">
+    <div class="card-head">
+      <h3>payments</h3>
+      <p class="role">Proof of a DuitNow transfer the system never sees.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span></span></td><td class="note"></td></tr>
+        <tr><td class="col">order_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK orders.id</span><span class="b b-uq">UNIQUE</span><span class="b b-cas">CASCADE</span></span></td><td class="note">The unique index is what makes Order→Payment a true 1:1 rather than 1:many.</td></tr>
+        <tr><td class="col">receipt_path</td><td class="type">VARCHAR(255)</td><td></td><td class="note">The buyer's only input. <code>NOT NULL</code> — the row exists because proof was submitted.</td></tr>
+        <tr><td class="col">status</td><td class="type">ENUM('pending','verified','rejected')</td><td></td><td class="note">Set by the seller after checking their own banking app.</td></tr>
+        <tr><td class="col">verified_at</td><td class="type">TIMESTAMP <span class="nullable">NULL</span></td><td></td><td class="note">Stamped on verification — the same event that advances the order to <code>in_progress</code>.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="why">
+      <div class="why-label">There is deliberately no amount column</div>
+      <p>The sum owed is <code>quantity × agreed_price</code> on the order. A buyer-entered figure would be an unverified claim capable of contradicting the order it belongs to, so it would add a fraud and typo vector while contributing nothing to verification — the seller checks their bank app either way. Same principle as no <code>rating</code> column on users and no <code>accepted_by</code> on broadcasts.</p>
+    </div>
+    <div class="why viva">
+      <div class="why-label">Viva · what “verified” actually means</div>
+      <p>“The system does not verify payment; it records it. DuitNow transfers are peer-to-peer and never touch my application, so <code>verified</code> means a seller confirmed receipt in their own banking app. The uploaded receipt is not the verification mechanism — it is evidence retained so an administrator can adjudicate a dispute, which is the failure case a screenshot actually helps with.”</p>
+    </div>
+    <div class="why">
+      <div class="why-label">Known limitation</div>
+      <p>Because only one payment row may exist per order, a rejected receipt is overwritten when the buyer re-uploads, leaving no history of failed attempts. Retaining every attempt would require a separate table, which is scoped out. Cancellation after a verified payment is likewise out of scope — with no escrow there is nothing for the platform to refund, so the two students resolve it directly.</p>
+    </div>
+  </article>
+
+  <article class="card" id="reviews">
+    <div class="card-head">
+      <h3>reviews</h3>
+      <p class="role">One per completed order. The seller rating is computed from these.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span></span></td><td class="note"></td></tr>
+        <tr><td class="col">order_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK orders.id</span><span class="b b-uq">UNIQUE</span><span class="b b-cas">CASCADE</span></span></td><td class="note">Both parties are reachable through the order, so neither is duplicated here.</td></tr>
+        <tr><td class="col">rating</td><td class="type">TINYINT UNSIGNED</td><td><span class="badges"><span class="b b-ck">CHECK 1–5</span></span></td><td class="note">The type alone would accept 0–255.</td></tr>
+        <tr><td class="col">review_text</td><td class="type">TEXT <span class="nullable">NULL</span></td><td></td><td class="note">Optional — a star rating with no words is still a valid review.</td></tr>
+        <tr><td class="col">review_date</td><td class="type">TIMESTAMP · CURRENT_TIMESTAMP</td><td></td><td class="note"></td></tr>
+      </tbody>
+    </table></div>
+    <div class="why viva">
+      <div class="why-label">Viva</div>
+      <p>“One review per order is what prevents rating inflation — a buyer cannot review the same transaction repeatedly to lift a seller's score. A review has to be earned by a distinct completed order. And because the column's type allows more values than the domain does, the range is enforced by the database rather than trusted to my validation layer.”</p>
+    </div>
+  </article>
+</section>
+
+<section>
+  <h2>Emergency broadcast</h2>
+
+  <article class="card" id="broadcasts">
+    <div class="card-head">
+      <h3>broadcasts</h3>
+      <p class="role">An urgent request pushed to matching sellers. The flagship feature.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span></span></td><td class="note"></td></tr>
+        <tr><td class="col">buyer_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK buyers.buyer_id</span><span class="b b-cas">CASCADE</span></span></td><td class="note">Composition — a request has no meaning without the buyer who raised it.</td></tr>
+        <tr><td class="col">category_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK categories.id</span><span class="b b-res">RESTRICT</span></span></td><td class="note">The only field the buyer must supply, and the routing key for notifications.</td></tr>
+        <tr><td class="col">description</td><td class="type">TEXT <span class="nullable">NULL</span></td><td></td><td class="note">Optional.</td></tr>
+        <tr><td class="col">compensation</td><td class="type">DECIMAL(8,2) <span class="nullable">NULL</span></td><td></td><td class="note">Optional opening price. <code>NULL</code> means “make me an offer”.</td></tr>
+        <tr><td class="col">status</td><td class="type">ENUM('active','closed','expired')</td><td></td><td class="note"></td></tr>
+        <tr><td class="col">expires_at</td><td class="type">TIMESTAMP · NOW() + 5 MIN</td><td></td><td class="note">Database default. Never supplied by the buyer.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="why">
+      <div class="why-label">Targeting needs no extra table</div>
+      <p>A seller's categories are implied by the listings they publish, so notification recipients are found by joining <code>sellers → listings</code> and filtering on <code>is_available</code>, the listing's own availability, and a verified account. No seller-to-category relationship needs to be stored.</p>
+    </div>
+    <div class="why viva">
+      <div class="why-label">Viva</div>
+      <p>“The expiry window is a system rule rather than a user choice, so it is a database-level default — a buyer cannot post a request that never expires. Urgency is the defining property of the feature, which is also why bidding is single-round.”</p>
+    </div>
+    <div class="why">
+      <div class="why-label">Known limitation</div>
+      <p>Web push is best-effort; Android battery optimisation can delay or silently drop it. Against a five-minute window that materially reduces the pool of sellers who see a request in time. The <code>notifications</code> table is the guaranteed delivery layer — push is a bonus channel.</p>
+    </div>
+  </article>
+
+  <article class="card" id="broadcast_responses">
+    <div class="card-head">
+      <h3>broadcast_responses</h3>
+      <p class="role">Sealed single-round bids. One per seller per request.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span></span></td><td class="note"></td></tr>
+        <tr><td class="col">broadcast_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK broadcasts.id</span><span class="b b-cas">CASCADE</span></span></td><td class="note">An offer dies with the request it answers.</td></tr>
+        <tr><td class="col">seller_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK sellers.seller_id</span><span class="b b-cas">CASCADE</span></span></td><td class="note">A buyer-only student cannot bid — including on their own request.</td></tr>
+        <tr><td class="col">message</td><td class="type">TEXT <span class="nullable">NULL</span></td><td></td><td class="note">“I can be there in 10 minutes.”</td></tr>
+        <tr><td class="col">proposed_price</td><td class="type">DECIMAL(8,2)</td><td></td><td class="note"><code>NOT NULL</code> even when the seller accepts the buyer's figure — see below.</td></tr>
+        <tr><td class="col">status</td><td class="type">ENUM('pending','accepted','declined')</td><td></td><td class="note">Sellers may edit their own <code>pending</code> bid.</td></tr>
+        <tr><td class="col">accepted_marker</td><td class="type">TINYINT UNSIGNED · generated</td><td><span class="badges"><span class="b b-gen">GENERATED</span></span></td><td class="note"><code>IF(status='accepted', 1, NULL)</code>, stored.</td></tr>
+        <tr><td class="col" style="color:var(--amber)">broadcast_id + seller_id</td><td class="type">UNIQUE</td><td><span class="badges"><span class="b b-uq">UNIQUE</span></span></td><td class="note">One bid per seller per request — no stacking.</td></tr>
+        <tr><td class="col" style="color:var(--amber)">broadcast_id + accepted_marker</td><td class="type">UNIQUE</td><td><span class="badges"><span class="b b-uq">UNIQUE</span></span></td><td class="note">At most one <em>accepted</em> bid per request.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="why">
+      <div class="why-label">Why the price is mandatory</div>
+      <p>A nullable <code>proposed_price</code> would be ambiguous — it could mean “I accept your figure” or “I forgot to enter one”. Requiring it means <code>orders.agreed_price</code> has exactly one source and never needs a <code>COALESCE</code>.</p>
+    </div>
+    <div class="why">
+      <div class="why-label">Partial uniqueness, without filtered indexes</div>
+      <p>Without the second unique index, a double-click or race condition could accept two bids and spawn two orders from one request, charging the buyer twice. MySQL has no filtered indexes, so the generated column carries a value only for accepted rows — and because a <code>UNIQUE</code> index never treats two nulls as duplicates, the constraint applies to exactly that subset. It is the same property that lets many admins share a null matric number.</p>
+    </div>
+    <div class="why viva">
+      <div class="why-label">Viva · why one round</div>
+      <p>“Broadcast pricing is a single-round sealed bid, not a negotiation. Sellers each submit one offer and the buyer selects. Multi-round bargaining would contradict the deadline that defines the feature, and would require a messaging channel that is outside my scope — competition between multiple bidders performs the price discovery instead.”</p>
+    </div>
+  </article>
+</section>
+
+<section>
+  <h2>Delivery</h2>
+
+  <article class="card" id="notifications">
+    <div class="card-head">
+      <h3>notifications</h3>
+      <p class="role">Laravel's standard table, unmodified. The guaranteed delivery layer behind UC05.</p>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col">id</td><td class="type">CHAR(36) · UUID</td><td><span class="badges"><span class="b b-pk">PK</span></span></td><td class="note">Written in bulk from queued jobs, so an id needing no coordination is safer than a sequential one.</td></tr>
+        <tr><td class="col">type</td><td class="type">VARCHAR(255)</td><td></td><td class="note">The notification class. This is how one table stores many kinds of notification.</td></tr>
+        <tr><td class="col">notifiable_type</td><td class="type">VARCHAR(255)</td><td></td><td class="note">Polymorphic owner. <strong>No foreign key possible</strong> — see below.</td></tr>
+        <tr><td class="col">notifiable_id</td><td class="type">BIGINT UNSIGNED</td><td></td><td class="note">Indexed together with <code>notifiable_type</code>.</td></tr>
+        <tr><td class="col">data</td><td class="type">TEXT</td><td></td><td class="note">JSON payload the message is rendered from.</td></tr>
+        <tr><td class="col">read_at</td><td class="type">TIMESTAMP <span class="nullable">NULL</span></td><td></td><td class="note"><code>NULL</code> means unread. The badge count is <code>WHERE read_at IS NULL</code>.</td></tr>
+        <tr><td class="col">created_at · updated_at</td><td class="type">TIMESTAMP <span class="nullable">NULL</span></td><td></td><td class="note">Kept, unlike the domain tables — Laravel orders the list by <code>created_at</code>.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="why">
+      <div class="why-label">Drawing this on your ERD</div>
+      <p>A relationship line in an ERD asserts a foreign key. This table has none and can have none, because a polymorphic column may point at more than one table while a foreign key targets exactly one. Draw a <strong>dashed</strong> association to <code>users</code> annotated «polymorphic»; a solid line would claim a constraint the database does not enforce. Include the class in the Domain and Design Class Diagrams too — UC05 View Notifications exists, so omitting it leaves that use case with nothing realising it.</p>
+    </div>
+    <div class="why viva">
+      <div class="why-label">Viva</div>
+      <p>“I could have used a plain <code>user_id</code> foreign key, since every notification here belongs to a User. That would mean abandoning Laravel's <code>Notifiable</code> trait and writing the delivery layer myself, so I kept the framework's polymorphic pattern and enforce the relationship in the application.”</p>
+    </div>
+    <div class="why">
+      <div class="why-label">Known limitation</div>
+      <p>With no foreign key, nothing cascades — deleting a user leaves their notifications orphaned. In practice a user with trade history cannot be deleted at all, so this only arises for accounts that never traded.</p>
+    </div>
+  </article>
+</section>
+
+<section id="excluded">
+  <h2>Not in the diagrams</h2>
+  <p class="lede">Eight further tables exist in the database. They support no use case and hold no business data, so they appear in no ERD or class diagram.</p>
+  <div class="excl">
+    <code>sessions</code><code>cache</code><code>cache_locks</code><code>jobs</code><code>job_batches</code><code>failed_jobs</code><code>password_reset_tokens</code><code>migrations</code>
+  </div>
+  <div class="card">
+    <div class="why viva">
+      <div class="why-label">Viva · when your supervisor opens phpMyAdmin</div>
+      <p>“Those are framework infrastructure — session storage, queue, cache, migration history. My diagrams model the business domain. The test I applied is whether a use case references the table: <code>notifications</code> is in because UC05 views them; <code>sessions</code> is out because no actor ever interacts with one.”</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Generated from the 15 migration files in <code>database/migrations/</code>, which are the authoritative definition of this schema — the database is rebuilt from them with <code>php artisan migrate:fresh --seed</code>. Laravel 13.26 · PHP 8.3 · MySQL 8.4 · InnoDB, utf8mb4_unicode_ci.</p>
+</footer>
+
+</main>
+</div>
+</div>

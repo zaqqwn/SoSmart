@@ -1,0 +1,163 @@
+/* ==========================================================================
+   SMEB - header.css
+   The bar across the top of every page.
+   ========================================================================== */
+
+.site-header {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+}
+
+.site-header .wrapper-wide {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 14px;
+    padding-bottom: 14px;
+}
+
+/* --- LOGO --- */
+.site-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.site-logo:hover {
+    text-decoration: none;
+    color: var(--forest);
+}
+
+.site-logo .logo-mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    background: var(--forest);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+/* --- RIGHT HAND NAVIGATION --- */
+.site-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+}
+
+.site-nav .nav-text {
+    color: var(--ink-muted);
+    padding: 8px 4px;
+}
+
+.site-nav .nav-link {
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    color: var(--ink-soft);
+}
+
+.site-nav .nav-link:hover {
+    background: var(--forest-light);
+    color: var(--forest);
+    text-decoration: none;
+}
+
+.site-nav .btn {
+    padding: 8px 14px;
+    font-size: 0.88rem;
+}
+
+/* The logout button sits in a form, so strip the default form spacing. */
+.site-nav form {
+    display: inline;
+}
+
+/* ==========================================================================
+   Shared by both layouts.
+
+   These sit here rather than in app-nav.css because the signed-in header has
+   the same three part shape on every page - public or not: the logo on the
+   left, navigation in the middle, and who you are on the right. header.css is
+   loaded by layouts/guest.blade.php and layouts/app.blade.php alike.
+   ========================================================================== */
+
+/* --- MIDDLE NAVIGATION --- */
+/* .site-header .wrapper is space-between, so with three children this group
+   lands in the centre of the bar. */
+.main-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.88rem;
+}
+
+.main-nav-link {
+    display: block;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    color: var(--ink-soft);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.main-nav-link:hover {
+    background: var(--forest-light);
+    color: var(--forest);
+    text-decoration: none;
+}
+
+/* The page you are currently on. */
+.main-nav-link.is-active {
+    background: var(--forest-light);
+    color: var(--forest);
+    font-weight: 600;
+}
+
+/* --- WHO IS SIGNED IN, THE RIGHT OF THE BAR --- */
+.user-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-name {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    white-space: nowrap;
+}
+
+.user-box form {
+    display: inline;
+}
+
+/* --- A SMALLER BUTTON, FOR USE INSIDE THE BAR --- */
+.btn-small {
+    padding: 7px 13px;
+    font-size: 0.83rem;
+}
+
+/* The name is a link to the profile once signed in. */
+a.user-name {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    color: var(--ink-soft);
+}
+
+a.user-name:hover {
+    background: var(--forest-light);
+    color: var(--forest);
+    text-decoration: none;
+}
+
+a.user-name.is-active {
+    background: var(--forest-light);
+    color: var(--forest);
+    font-weight: 600;
+}

@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turs FYP — Low-Fidelity Prototype</title>
+<style>
+  :root{
+    --ink:#1f2430; --sub:#6b7280; --line:#9ca3af; --line-strong:#4b5563;
+    --ph:#e5e7eb; --ph-strong:#d1d5db; --paper:#ffffff; --canvas:#f4f5f7;
+    --accent:#4f46e5; --accent-soft:#eef2ff;
+    --chrome-bg:#15171f; --chrome-ink:#e7e8ec; --chrome-sub:#9295a3; --chrome-line:#2a2d38;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--canvas);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  a{color:inherit;}
+
+  /* ---------- App shell ---------- */
+  #app{display:grid;grid-template-columns:280px 1fr;height:100vh;}
+
+  /* ---------- Sidebar (tool chrome, not part of the design) ---------- */
+  #sidebar{background:var(--chrome-bg);color:var(--chrome-ink);overflow-y:auto;
+    display:flex;flex-direction:column;}
+  .brand{padding:20px 18px 14px;border-bottom:1px solid var(--chrome-line);}
+  .brand .k{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--chrome-sub);margin-bottom:4px;}
+  .brand h1{font-size:15px;margin:0;font-weight:700;line-height:1.35;}
+  .brand .p{font-size:11px;color:var(--chrome-sub);margin-top:6px;line-height:1.5;}
+  .role-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px;border-bottom:1px solid var(--chrome-line);}
+  .role-tab{font-size:11px;padding:5px 9px;border-radius:999px;border:1px solid var(--chrome-line);
+    color:var(--chrome-sub);cursor:pointer;background:transparent;}
+  .role-tab.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .nav{flex:1;overflow-y:auto;padding:8px 0 20px;}
+  .nav-group{margin-top:10px;}
+  .nav-group-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--chrome-sub);
+    padding:6px 18px;}
+  .nav-item{display:flex;align-items:center;gap:9px;padding:8px 18px;font-size:12.5px;cursor:pointer;
+    color:var(--chrome-ink);border-left:2px solid transparent;}
+  .nav-item .n{width:18px;height:18px;border-radius:5px;background:var(--chrome-line);flex:none;
+    display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--chrome-sub);}
+  .nav-item:hover{background:#1c1e28;}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent);border-left-color:var(--accent);}
+  .nav-item.active .n{background:var(--accent);color:#fff;}
+
+  /* ---------- Main ---------- */
+  #main{overflow-y:auto;padding:26px 34px 60px;}
+  .topline{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:10px;}
+  .crumb{font-size:11px;color:var(--sub);letter-spacing:.06em;text-transform:uppercase;}
+  .crumb b{color:var(--ink);}
+  .counter{font-size:11px;color:var(--sub);}
+
+  .stage{display:grid;grid-template-columns:1fr 300px;gap:26px;align-items:start;}
+  .frame-wrap{display:flex;justify-content:center;}
+
+  /* mobile device frame */
+  .device-mobile{width:380px;background:var(--paper);border:2px solid var(--line-strong);border-radius:26px;
+    padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.08);}
+  .device-mobile .screen{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;}
+  .notch{width:70px;height:6px;background:var(--ph-strong);border-radius:4px;margin:2px auto 8px;}
+
+  /* desktop device frame */
+  .device-desktop{width:100%;max-width:820px;background:var(--paper);border:2px solid var(--line-strong);
+    border-radius:12px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.08);}
+  .device-desktop .screen{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;}
+  .browser-dots{display:flex;gap:5px;padding:6px 8px 8px;}
+  .browser-dots span{width:8px;height:8px;border-radius:50%;background:var(--ph-strong);display:inline-block;}
+
+  /* ---------- annotation panel ---------- */
+  .annot{position:sticky;top:0;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:16px 16px 18px;}
+  .annot h3{margin:0 0 4px;font-size:15px;}
+  .annot .role{display:inline-block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px;margin-bottom:10px;}
+  .annot p{font-size:12.5px;color:#4b5563;line-height:1.55;margin:0 0 12px;}
+  .annot .tables{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px;}
+  .annot .tbl{font-family:"SF Mono",Consolas,monospace;font-size:11px;background:#f3f4f6;border:1px solid #e5e7eb;
+    color:#374151;padding:2px 7px;border-radius:5px;}
+  .annot .lbl{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#9ca3af;margin:12px 0 5px;}
+
+  /* ---------- wireframe primitives (these render INSIDE the phone/desktop screen) ---------- */
+  .wf{font-family:Helvetica,Arial,sans-serif;color:#374151;}
+  .wf-bar{background:#fff;border-bottom:1px solid var(--line);padding:12px 14px;display:flex;
+    align-items:center;gap:10px;}
+  .wf-bar .ic{width:20px;height:20px;border:1.5px solid var(--line-strong);border-radius:5px;flex:none;}
+  .wf-bar .ttl{font-weight:700;font-size:14px;flex:1;}
+  .wf-bar .ic.rt{margin-left:auto;}
+  .wf-pad{padding:14px;}
+  .wf-h1{font-weight:700;font-size:17px;margin:0 0 10px;}
+  .wf-h2{font-weight:700;font-size:13px;margin:14px 0 8px;}
+  .imgph{background-color:#eef0f2;border:1px solid var(--line);border-radius:8px;
+    background-image:linear-gradient(to top right, transparent 49%, var(--line) 49%, var(--line) 51%, transparent 51%),
+    linear-gradient(to top left, transparent 49%, var(--line) 49%, var(--line) 51%, transparent 51%);}
+  .line{height:9px;background:var(--ph-strong);border-radius:3px;margin:5px 0;}
+  .line.sm{height:7px;}
+  .line.lg{height:12px;}
+  .card{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;background:#fff;}
+  .row{display:flex;gap:10px;align-items:center;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:12.5px;
+    font-weight:600;padding:10px 14px;border:1.5px solid var(--line-strong);}
+  .btn.primary{background:var(--line-strong);color:#fff;border-color:var(--line-strong);}
+  .btn.block{width:100%;}
+  .btn.outline{background:#fff;color:var(--line-strong);}
+  .btn.sm{padding:6px 10px;font-size:11px;}
+  .field{border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px;}
+  .field .l{font-size:10px;color:var(--sub);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;}
+  .field .v{height:9px;width:55%;background:var(--ph);border-radius:3px;}
+  .avatar{border-radius:50%;background:var(--ph-strong);border:1px solid var(--line);flex:none;}
+  .chip{display:inline-flex;align-items:center;font-size:10.5px;font-weight:600;border:1.5px solid var(--line-strong);
+    border-radius:999px;padding:4px 10px;margin:0 6px 6px 0;}
+  .chip.on{background:var(--line-strong);color:#fff;}
+  .badge{display:inline-block;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:5px;
+    border:1.5px solid var(--line-strong);text-transform:uppercase;letter-spacing:.03em;}
+  .badge.fill{background:var(--line-strong);color:#fff;}
+  .list-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #eceef1;}
+  .list-item:last-child{border-bottom:none;}
+  .chev{width:8px;height:8px;border-top:2px solid var(--line);border-right:2px solid var(--line);
+    transform:rotate(45deg);flex:none;margin-left:auto;}
+  .tabs{display:flex;gap:0;border-bottom:1.5px solid var(--line);padding:0 14px;}
+  .tab{padding:10px 12px;font-size:11.5px;font-weight:600;color:var(--sub);border-bottom:2.5px solid transparent;
+    margin-bottom:-1.5px;}
+  .tab.on{color:var(--ink);border-color:var(--line-strong);}
+  .bottomnav{display:flex;border-top:1px solid var(--line);background:#fff;}
+  .bottomnav .it{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 0 8px;}
+  .bottomnav .it .ic{width:18px;height:18px;border:1.5px solid var(--line);border-radius:5px;}
+  .bottomnav .it.on .ic{border-color:var(--line-strong);background:var(--ph-strong);}
+  .bottomnav .it .t{width:24px;height:5px;background:var(--ph);border-radius:2px;}
+  .bottomnav .it.on .t{background:var(--line-strong);}
+  .search{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:8px;
+    padding:9px 10px;}
+  .search .ic{width:13px;height:13px;border:1.5px solid var(--sub);border-radius:50%;flex:none;}
+  .search .t{flex:1;height:8px;background:var(--ph);border-radius:3px;}
+  .fab{width:44px;height:44px;border-radius:50%;background:var(--line-strong);color:#fff;display:flex;
+    align-items:center;justify-content:center;font-size:20px;font-weight:300;position:absolute;right:16px;bottom:70px;}
+  .stat{border:1px solid var(--line);border-radius:10px;padding:12px;}
+  .stat .num{font-size:19px;font-weight:800;}
+  .stat .lb{font-size:10px;color:var(--sub);margin-top:3px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  table.wft{width:100%;border-collapse:collapse;font-size:11.5px;}
+  table.wft th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--sub);
+    padding:7px 8px;border-bottom:1.5px solid var(--line);}
+  table.wft td{padding:8px 8px;border-bottom:1px solid #eceef1;}
+  .dsidebar{width:190px;background:#fafafa;border-right:1px solid var(--line);flex:none;padding:14px 12px;}
+  .dsidebar .grp{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--sub);margin:12px 0 6px;}
+  .dsidebar .it{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;font-size:11.5px;}
+  .dsidebar .it.on{background:var(--ph);}
+  .dsidebar .it .d{width:6px;height:6px;border-radius:50%;background:var(--line-strong);}
+  .dtop{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);}
+  .dbody{display:flex;}
+  .dcontent{flex:1;padding:16px;}
+  .timeline{position:relative;padding-left:20px;}
+  .timeline .tpoint{position:relative;padding-bottom:16px;}
+  .timeline .tpoint:before{content:"";position:absolute;left:-20px;top:2px;width:10px;height:10px;border-radius:50%;
+    border:2px solid var(--line-strong);background:#fff;}
+  .timeline .tpoint:after{content:"";position:absolute;left:-15.5px;top:12px;bottom:-4px;width:1.5px;background:var(--line);}
+  .timeline .tpoint:last-child:after{display:none;}
+  .qr{width:90px;height:90px;margin:0 auto;background:
+     repeating-linear-gradient(0deg, var(--line-strong) 0 4px, transparent 4px 8px),
+     repeating-linear-gradient(90deg, var(--line-strong) 0 4px, transparent 4px 8px);
+     background-blend-mode:multiply;border:2px solid var(--line-strong);border-radius:6px;}
+  .note{background:#fffbea;border:1px dashed #d6c26a;border-radius:8px;padding:10px 12px;font-size:11px;
+    color:#7a6420;margin-bottom:10px;}
+  .amber .wf-bar{background:#fff7ea;}
+  .amber .badge.fill{background:#8a5a00;border-color:#8a5a00;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sidebar">
+    <div class="brand">
+      <div class="k">Low-Fidelity Prototype</div>
+      <h1>Student Marketplace with Emergency Broadcast System</h1>
+      <div class="p">Turs FYP — CSP650 · UiTM Jasin. Wireframes for every screen, mapped to the Laravel/MySQL schema, grouped by user role.</div>
+    </div>
+    <div class="role-tabs" id="roleTabs"></div>
+    <div class="nav" id="navList"></div>
+  </div>
+  <div id="main">
+    <div class="topline">
+      <div class="crumb" id="crumb">Auth <span style="opacity:.4">/</span> <b id="crumbTitle">Login</b></div>
+      <div class="counter" id="counter">1 / 26</div>
+    </div>
+    <div class="stage">
+      <div class="frame-wrap" id="frameWrap"></div>
+      <div class="annot" id="annot"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------------------------------------------------
+   Wireframe component helpers
+--------------------------------------------------------- */
+const img = (h=90) => `<div class="imgph" style="height:${h}px"></div>`;
+const line = (w='100%', cls='') => `<div class="line ${cls}" style="width:${w}"></div>`;
+const btn = (label, variant='primary', block=true) => `<div class="btn ${variant} ${block?'block':''}">${label}</div>`;
+const avatar = (s=40) => `<div class="avatar" style="width:${s}px;height:${s}px"></div>`;
+const chip = (label, on=false) => `<span class="chip ${on?'on':''}">${label}</span>`;
+const badge = (label, fill=false) => `<span class="badge ${fill?'fill':''}">${label}</span>`;
+const chev = () => `<div class="chev"></div>`;
+const field = (label) => `<div class="field"><div class="l">${label}</div><div class="v"></div></div>`;
+
+function topbar(title, {back=true, right='dots'}={}){
+  return `<div class="wf-bar">
+    ${back?'<div class="ic"></div>':''}
+    <div class="ttl">${title}</div>
+    ${right?`<div class="ic rt"></div>`:''}
+  </div>`;
+}
+function search(){
+  return `<div class="wf-pad" style="padding-bottom:0"><div class="search"><div class="ic"></div><div class="t"></div><div class="ic" style="border-radius:4px;width:16px;height:16px"></div></div></div>`;
+}
+function tabsRow(items, activeIdx){
+  return `<div class="tabs">${items.map((t,i)=>`<div class="tab ${i===activeIdx?'on':''}">${t}</div>`).join('')}</div>`;
+}
+function listingCard(){
+  return `<div class="card"><div class="row" style="align-items:flex-start">
+    <div class="imgph" style="width:64px;height:64px;flex:none"></div>
+    <div style="flex:1">${line('70%')}${line('45%','sm')}
+      <div class="row" style="margin-top:6px">${badge('RM')}<span style="flex:1"></span>${chev()}</div>
+    </div>
+  </div></div>`;
+}
+function bottomNav(items, activeIdx){
+  return `<div class="bottomnav">${items.map((t,i)=>`<div class="it ${i===activeIdx?'on':''}"><div class="ic"></div><div class="t"></div></div>`).join('')}</div>`;
+}
+function listItem({title='60%', sub='40%', lead=true, trail=true}={}){
+  return `<div class="list-item">
+    ${lead?avatar(36):''}
+    <div style="flex:1">${line(title)}${line(sub,'sm')}</div>
+    ${trail?chev():''}
+  </div>`;
+}
+function stat(){ return `<div class="stat">${line('40%','lg')}<div class="lb">${line('70%','sm')}</div></div>`; }
+function tableWF(cols, rows){
+  return `<table class="wft"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+  <tbody>${Array.from({length:rows}).map(()=>`<tr>${cols.map(()=>`<td>${line(Math.floor(40+Math.random()*40)+'%')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function dsidebarItems(items, activeIdx){
+  let groups='', idx=0;
+  items.forEach(group=>{
+    groups += `<div class="grp">${group.g}</div>`;
+    group.items.forEach(it=>{
+      groups += `<div class="it ${idx===activeIdx?'on':''}"><div class="d"></div>${line(it,'sm')}</div>`;
+      idx++;
+    });
+  });
+  return groups;
+}
+
+/* ---------------------------------------------------------
+   Screen definitions
+--------------------------------------------------------- */
+const S = []; // screens
+function add(o){ S.push(o); }
+
+/* ===== AUTH ===== */
+add({group:'Auth', role:'auth', title:'Login', tables:['users'],
+  purpose:'Entry point. Student signs in with university email + password. Single users table drives Buyer/Seller/Admin — role decided by the `role` column, not a separate login form.',
+  type:'mobile', body:`
+  <div class="wf-pad" style="padding-top:40px;text-align:center">
+    ${img(70)}<div style="height:16px"></div>
+    <div class="wf-h1" style="text-align:center">${line('50%')}</div>
+    ${field('University Email')}${field('Password')}
+    <div style="text-align:right;margin-bottom:14px">${line('30%','sm')}</div>
+    ${btn('Log In')}
+    <div style="height:14px"></div>
+    <div style="text-align:center">${line('60%','sm')}</div>
+  </div>`});
+
+add({group:'Auth', role:'auth', title:'Register', tables:['users'],
+  purpose:'New student sign-up, restricted to @student.uitm.edu.my emails to guarantee the marketplace stays student-only.',
+  type:'mobile', body:`
+  <div class="wf-pad" style="padding-top:24px">
+    <div class="wf-h1">${line('55%')}</div>
+    ${field('Full Name')}${field('Student Email (@student.uitm.edu.my)')}${field('Password')}${field('Confirm Password')}
+    ${btn('Create Account')}
+    <div style="height:10px"></div><div style="text-align:center">${line('55%','sm')}</div>
+  </div>`});
+
+add({group:'Auth', role:'auth', title:'OTP Verification', tables:['users','notifications'],
+  purpose:'One-time password sent to the student email confirms the account is genuine before marketplace access is granted. OTP delivery/expiry currently handled via Laravel cache, not a dedicated table.',
+  type:'mobile', body:`
+  <div class="wf-pad" style="padding-top:36px;text-align:center">
+    ${img(60)}
+    <div class="wf-h1" style="text-align:center">${line('60%')}</div>
+    <div style="text-align:center;margin-bottom:16px">${line('75%','sm')}</div>
+    <div class="row" style="justify-content:center;gap:8px;margin-bottom:18px">
+      ${[1,2,3,4,5,6].map(()=>'<div class="field" style="width:34px;text-align:center;padding:10px 0;margin-bottom:0"></div>').join('')}
+    </div>
+    ${btn('Verify')}
+    <div style="height:10px"></div><div style="text-align:center">${line('50%','sm')}</div>
+  </div>`});
+
+/* ===== BUYER ===== */
+add({group:'Buyer', role:'buyer', title:'Home / Service Feed', tables:['listings','users'],
+  purpose:'Main landing screen after login. Buyers browse available peer services, filter by category, and search. This is the busiest, highest-traffic screen — foundation of the marketplace loop.',
+  type:'mobile', body:`
+  ${topbar('UiTM Servis',{back:false})}
+  ${search()}
+  <div class="wf-pad" style="padding-bottom:6px">
+    <div class="row" style="flex-wrap:wrap">${chip('All',true)}${chip('Food Runner')}${chip('Printing')}${chip('Transport')}${chip('Other')}</div>
+  </div>
+  <div class="wf-pad" style="padding-top:0">
+    <div class="wf-h2">Available now</div>
+    ${listingCard()}${listingCard()}${listingCard()}
+  </div>
+  ${bottomNav(['Home','Broadcast','Orders','Profile'],0)}
+  `});
+
+add({group:'Buyer', role:'buyer', title:'Listing Detail', tables:['listings','users','reviews'],
+  purpose:'Buyer reviews a single service before ordering: seller info, price, description, and past reviews build trust in a peer-to-peer transaction.',
+  type:'mobile', body:`
+  ${topbar('Service Details')}
+  ${img(150)}
+  <div class="wf-pad">
+    <div class="wf-h1">${line('65%')}</div>
+    <div class="row" style="margin-bottom:10px">${badge('RM 3.50')}${badge('Available')}</div>
+    <div class="row" style="margin-bottom:12px">${avatar(30)}<div style="flex:1">${line('40%','sm')}${line('25%','sm')}</div></div>
+    <div class="wf-h2">Description</div>
+    ${line('95%','sm')}${line('88%','sm')}${line('60%','sm')}
+    <div class="wf-h2">Reviews (12)</div>
+    ${listItem({title:'35%',sub:'80%'})}${listItem({title:'30%',sub:'70%'})}
+  </div>
+  <div class="wf-pad">${btn('Order Now')}</div>
+  `});
+
+add({group:'Buyer', role:'buyer', title:'Place Order', tables:['orders','listings'],
+  purpose:'Buyer confirms quantity/notes and the agreed price before proceeding to payment. Creates a row in `orders` with status = pending.',
+  type:'mobile', body:`
+  ${topbar('Confirm Order')}
+  <div class="wf-pad">
+    <div class="card row">${img(50)}<div style="flex:1">${line('60%')}${line('30%','sm')}</div></div>
+    ${field('Quantity')}${field('Notes for seller (optional)')}
+    <div class="card">
+      <div class="row">${line('30%','sm')}<span style="flex:1"></span>${line('20%','sm')}</div>
+      <div class="row">${line('35%','sm')}<span style="flex:1"></span>${line('20%','sm')}</div>
+      <div class="row" style="margin-top:6px;border-top:1px solid var(--line);padding-top:8px">${line('20%')}<span style="flex:1"></span>${line('25%')}</div>
+    </div>
+    ${btn('Proceed to Payment')}
+  </div>`});
+
+add({group:'Buyer', role:'buyer', title:'Payment (QR + Proof Upload)', tables:['payments','orders','users'],
+  purpose:"Seller's DuitNow QR (from their profile) is shown; buyer pays externally then uploads a screenshot as proof. Creates a `payments` row with status = pending until the seller verifies it.",
+  type:'mobile', body:`
+  ${topbar('Payment')}
+  <div class="wf-pad" style="text-align:center">
+    <div class="wf-h2" style="text-align:left">Scan to pay seller</div>
+    <div class="qr"></div>
+    <div style="margin:10px 0">${line('40%','sm')}</div>
+    <div class="wf-h2" style="text-align:left">Upload payment proof</div>
+    <div class="imgph" style="height:120px;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:11px">tap to upload screenshot</div>
+    ${btn('Submit Proof')}
+  </div>`});
+
+add({group:'Buyer', role:'buyer', title:'My Orders', tables:['orders','payments'],
+  purpose:"Buyer's order history and live status tracking across the order lifecycle: pending → accepted → in_progress → completed (or cancelled).",
+  type:'mobile', body:`
+  ${topbar('My Orders',{back:false})}
+  ${tabsRow(['All','Pending','Active','Completed'],1)}
+  <div class="wf-pad">
+    ${['Pending','Accepted','In Progress'].map(s=>`<div class="card row">${img(46)}<div style="flex:1">${line('55%')}${line('30%','sm')}</div>${badge(s)}</div>`).join('')}
+  </div>
+  ${bottomNav(['Home','Broadcast','Orders','Profile'],2)}
+  `});
+
+add({group:'Buyer', role:'buyer', title:'Order Detail', tables:['orders','payments','reviews'],
+  purpose:'Full status timeline for one order, so the buyer always knows what stage it is at — mirrors the `orders.status` progression, plus a review prompt once completed.',
+  type:'mobile', body:`
+  ${topbar('Order #1042')}
+  <div class="wf-pad">
+    <div class="card row">${img(50)}<div style="flex:1">${line('55%')}${line('30%','sm')}</div></div>
+    <div class="wf-h2">Status</div>
+    <div class="timeline">
+      <div class="tpoint">${line('40%','sm')}</div>
+      <div class="tpoint">${line('45%','sm')}</div>
+      <div class="tpoint">${line('35%','sm')}</div>
+      <div class="tpoint">${line('50%','sm')}</div>
+    </div>
+    ${btn('Leave a Review','outline')}
+  </div>`});
+
+add({group:'Buyer', role:'buyer', title:'Leave a Review', tables:['reviews','orders'],
+  purpose:'Post-completion feedback loop. Rating + comment tied to the order and both buyer/seller, feeding the trust signals shown on listing detail pages.',
+  type:'mobile', body:`
+  ${topbar('Rate this order')}
+  <div class="wf-pad" style="text-align:center">
+    ${avatar(56)}<div style="margin:10px 0">${line('40%','sm')}</div>
+    <div class="row" style="justify-content:center;gap:8px;margin:14px 0">
+      ${[1,2,3,4,5].map(()=>'<div class="imgph" style="width:26px;height:26px;border-radius:6px"></div>').join('')}
+    </div>
+    <div class="field" style="text-align:left"><div class="l">Comment</div>${line('90%')}${line('60%')}</div>
+    ${btn('Submit Review')}
+  </div>`});
+
+/* ===== EMERGENCY BROADCAST (flagship — amber accent) ===== */
+add({group:'Emergency Broadcast', role:'buyer', title:'Live Network Feed', tables:['broadcasts / emergency_requests'],
+  purpose:'The differentiating feature. A dedicated feed of urgent, time-sensitive requests — visually distinct (amber) from the calm green marketplace to signal urgency.',
+  type:'mobile', amber:true, body:`
+  ${topbar('Live Network',{back:false})}
+  <div class="wf-pad">
+    <div class="note">⚡ Urgent requests near you — respond fast</div>
+    ${['URGENT · Food Runner','Transport · 1hr left','Printing · Closing soon'].map(t=>`
+    <div class="card">
+      <div class="row">${badge('LIVE',true)}<span style="flex:1"></span>${line('18%','sm')}</div>
+      <div style="margin:6px 0">${line('80%')}</div>
+      <div class="row">${line('25%','sm')}<span style="flex:1"></span>${btn('Respond','primary',false)}</div>
+    </div>`).join('')}
+  </div>
+  ${bottomNav(['Home','Broadcast','Orders','Profile'],1)}
+  `});
+
+add({group:'Emergency Broadcast', role:'buyer', title:'Create Emergency Request', tables:['broadcasts / emergency_requests'],
+  purpose:'Buyer posts an urgent need when no listing fits in time. Broadcasts to relevant sellers by category — the core "SOS" action of the system.',
+  type:'mobile', amber:true, body:`
+  ${topbar('New Emergency Request')}
+  <div class="wf-pad">
+    <div class="note">Used when you need help urgently and can\'t wait for a normal listing.</div>
+    ${field('Request Type (category)')}${field('Describe what you need')}${field('Compensation (RM)')}${field('Expires in')}
+    ${btn('Broadcast Now')}
+  </div>`});
+
+add({group:'Emergency Broadcast', role:'buyer', title:'Request Detail — Responses', tables:['broadcasts','emergency_responses','orders'],
+  purpose:'Buyer sees every seller who responded to their request and accepts one — the accepted response converts into a normal order (`emergency_request_id` on `orders`).',
+  type:'mobile', amber:true, body:`
+  ${topbar('Your Request')}
+  <div class="wf-pad">
+    <div class="card">${badge('LIVE',true)}<div style="margin-top:6px">${line('85%')}${line('50%','sm')}</div></div>
+    <div class="wf-h2">Responses (3)</div>
+    ${[1,2,3].map(()=>`<div class="card row">${avatar(34)}<div style="flex:1">${line('45%','sm')}${line('60%','sm')}</div>${btn('Accept','outline',false)}</div>`).join('')}
+  </div>`});
+
+add({group:'Emergency Broadcast', role:'seller', title:'Respond to Request', tables:['emergency_responses'],
+  purpose:"Seller-side view of the same flow: notified instantly of a matching-category emergency, and can propose to help with an optional counter price.",
+  type:'mobile', amber:true, body:`
+  ${topbar('Emergency Request')}
+  <div class="wf-pad">
+    <div class="note">⚡ New emergency request matches your category</div>
+    <div class="card">${line('40%','sm')}${line('85%')}${line('50%','sm')}</div>
+    ${field('Your message to buyer')}${field('Proposed price (optional)')}
+    ${btn('Send Response')}
+  </div>`});
+
+/* ===== SELLER ===== */
+add({group:'Seller', role:'seller', title:'My Listings', tables:['listings'],
+  purpose:"Seller's own storefront management — toggle availability, edit, or add new services without leaving the app.",
+  type:'mobile', body:`
+  ${topbar('My Listings',{back:false})}
+  <div class="wf-pad">
+    ${[1,2,3].map(()=>`<div class="card row">${img(46)}<div style="flex:1">${line('55%')}${line('30%','sm')}</div>
+      <div class="chip on" style="margin:0">On</div></div>`).join('')}
+    ${btn('+ Add New Listing','outline')}
+  </div>
+  ${bottomNav(['Home','Listings','Orders','Profile'],1)}
+  `});
+
+add({group:'Seller', role:'seller', title:'Create / Edit Listing', tables:['listings'],
+  purpose:'Form for publishing a service: title, category, price, description and a photo — writes directly to the `listings` table.',
+  type:'mobile', body:`
+  ${topbar('New Listing')}
+  <div class="wf-pad">
+    <div class="imgph" style="height:110px;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:11px">tap to add photo</div>
+    ${field('Title')}${field('Category')}${field('Price (RM)')}${field('Description')}
+    ${btn('Publish Listing')}
+  </div>`});
+
+add({group:'Seller', role:'seller', title:'Incoming Orders', tables:['orders'],
+  purpose:'Seller manages the sell-side of the order lifecycle — accept/decline new orders, then progress accepted ones through in_progress → completed.',
+  type:'mobile', body:`
+  ${topbar('Incoming Orders',{back:false})}
+  ${tabsRow(['New','Active','History'],0)}
+  <div class="wf-pad">
+    ${[1,2].map(()=>`<div class="card"><div class="row">${avatar(34)}<div style="flex:1">${line('50%','sm')}${line('35%','sm')}</div></div>
+      <div class="row" style="margin-top:8px;gap:8px">${btn('Decline','outline',false)}${btn('Accept','primary',false)}</div></div>`).join('')}
+  </div>
+  ${bottomNav(['Home','Listings','Orders','Profile'],2)}
+  `});
+
+add({group:'Seller', role:'seller', title:'Verify Payment Proof', tables:['payments'],
+  purpose:'Seller reviews the uploaded payment screenshot against the agreed amount and approves or rejects it — flips `payments.status` and unlocks order fulfilment.',
+  type:'mobile', body:`
+  ${topbar('Verify Payment')}
+  <div class="wf-pad">
+    <div class="card row">${img(46)}<div style="flex:1">${line('50%')}${line('30%','sm')}</div></div>
+    <div class="wf-h2">Proof of payment</div>
+    ${img(180)}
+    <div class="row" style="margin-top:12px;gap:8px">${btn('Reject','outline',false)}${btn('Verify & Accept','primary',false)}</div>
+  </div>`});
+
+/* ===== SHARED ===== */
+add({group:'Shared', role:'shared', title:'Notifications', tables:['notifications'],
+  purpose:'In-app alert centre powered by Laravel notifications — the guaranteed fallback layer when web push is silently dropped by OS battery restrictions (e.g. MIUI).',
+  type:'mobile', body:`
+  ${topbar('Notifications',{back:false})}
+  <div class="wf-pad">
+    ${listItem({title:'70%',sub:'50%'})}${listItem({title:'55%',sub:'40%'})}${listItem({title:'65%',sub:'45%'})}${listItem({title:'50%',sub:'35%'})}
+  </div>
+  ${bottomNav(['Home','Broadcast','Orders','Profile'],0)}
+  `});
+
+add({group:'Shared', role:'shared', title:'Profile', tables:['users'],
+  purpose:'Identity + trust hub: edit info, upload the DuitNow QR sellers need to get paid, and view a ratings summary rolled up from `reviews`.',
+  type:'mobile', body:`
+  ${topbar('Profile',{back:false})}
+  <div class="wf-pad" style="text-align:center">
+    ${avatar(66)}
+    <div style="margin:10px 0">${line('40%')}<div style="height:4px"></div>${line('55%','sm')}</div>
+    <div class="grid3" style="margin:14px 0">${stat()}${stat()}${stat()}</div>
+  </div>
+  <div class="wf-pad" style="padding-top:0">
+    ${listItem({title:'40%',sub:'0%',trail:true,lead:false})}
+    ${listItem({title:'45%',sub:'0%',trail:true,lead:false})}
+    ${listItem({title:'35%',sub:'0%',trail:true,lead:false})}
+  </div>
+  ${bottomNav(['Home','Broadcast','Orders','Profile'],3)}
+  `});
+
+/* ===== ADMIN (desktop, Filament panel) ===== */
+const adminSidebar = [
+  {g:'Overview', items:['Dashboard']},
+  {g:'Marketplace', items:['Users','Listings','Orders & Payments']},
+  {g:'Emergency', items:['Broadcasts']},
+  {g:'Trust', items:['Reviews']},
+];
+function adminShell(activeIdx, contentHTML){
+  return `<div class="dtop"><div class="ic" style="width:22px;height:22px"></div>${line('16%')}<span style="flex:1"></span>${avatar(26)}</div>
+  <div class="dbody">
+    <div class="dsidebar">${dsidebarItems(adminSidebar, activeIdx)}</div>
+    <div class="dcontent">${contentHTML}</div>
+  </div>`;
+}
+
+add({group:'Admin', role:'admin', title:'Admin Dashboard', tables:['users','listings','orders','broadcasts'],
+  purpose:'Overview KPIs for the Filament admin panel: platform health at a glance for the person running the marketplace.',
+  type:'desktop', body: adminShell(0, `
+    <div class="wf-h1">${line('22%')}</div>
+    <div class="grid3" style="margin-bottom:14px">${stat()}${stat()}${stat()}</div>
+    <div class="grid3">${stat()}${stat()}${stat()}</div>
+    <div class="wf-h2">Recent activity</div>
+    ${tableWF(['User','Action','Time'],5)}
+  `)});
+
+add({group:'Admin', role:'admin', title:'Manage Users', tables:['users'],
+  purpose:'Verify unverified accounts, suspend abusive ones — enforces the student-only, trust-based nature of the marketplace.',
+  type:'desktop', body: adminShell(1, `
+    <div class="row" style="margin-bottom:12px">${line('18%')}<span style="flex:1"></span>${btn('+ Add User','outline',false)}</div>
+    ${tableWF(['Name','Email','Role','Status','Actions'],6)}
+  `)});
+
+add({group:'Admin', role:'admin', title:'Manage Listings', tables:['listings'],
+  purpose:'Moderate published services and manage categories — data integrity for what buyers see on the Home feed.',
+  type:'desktop', body: adminShell(2, `
+    <div class="row" style="margin-bottom:12px">${line('20%')}<span style="flex:1"></span>${btn('+ Category','outline',false)}</div>
+    ${tableWF(['Title','Seller','Category','Price','Status'],6)}
+  `)});
+
+add({group:'Admin', role:'admin', title:'Orders & Payments', tables:['orders','payments'],
+  purpose:'Full transaction oversight — every order and its payment verification state, for dispute resolution and reporting.',
+  type:'desktop', body: adminShell(2, `
+    <div class="row" style="margin-bottom:12px">${line('18%')}</div>
+    ${tableWF(['Order #','Buyer','Seller','Amount','Payment','Status'],6)}
+  `)});
+
+add({group:'Admin', role:'admin', title:'Manage Broadcasts', tables:['broadcasts / emergency_requests'],
+  purpose:'Monitor the flagship Emergency Broadcast feature system-wide — active vs closed requests, response volume, misuse.',
+  type:'desktop', amber:true, body: adminShell(3, `
+    <div class="note">⚡ Flagship feature — monitored closely</div>
+    ${tableWF(['Buyer','Type','Compensation','Responses','Status'],5)}
+  `)});
+
+add({group:'Admin', role:'admin', title:'Manage Reviews', tables:['reviews'],
+  purpose:'Moderation queue for flagged or abusive reviews, protecting the trust signals the whole marketplace relies on.',
+  type:'desktop', body: adminShell(4, `
+    ${tableWF(['Reviewer','Reviewee','Rating','Comment','Actions'],6)}
+  `)});
+
+/* ---------------------------------------------------------
+   Render
+--------------------------------------------------------- */
+const roles = [
+  {id:'all', label:'All'},
+  {id:'auth', label:'Auth'},
+  {id:'buyer', label:'Buyer'},
+  {id:'seller', label:'Seller'},
+  {id:'shared', label:'Shared'},
+  {id:'admin', label:'Admin'},
+];
+let activeRole = 'all';
+let activeIdx = 0;
+
+function groupOrder(){
+  const order = ['Auth','Buyer','Emergency Broadcast','Seller','Shared','Admin'];
+  return order;
+}
+
+function renderRoleTabs(){
+  document.getElementById('roleTabs').innerHTML = roles.map(r=>
+    `<button class="role-tab ${r.id===activeRole?'active':''}" data-role="${r.id}">${r.label}</button>`).join('');
+  document.querySelectorAll('.role-tab').forEach(b=>b.onclick=()=>{
+    activeRole = b.dataset.role;
+    const firstVisible = S.findIndex(s=> activeRole==='all' || s.role===activeRole);
+    if(firstVisible>=0) activeIdx = firstVisible;
+    renderRoleTabs(); renderNav(); renderStage();
+  });
+}
+
+function renderNav(){
+  const groups = groupOrder();
+  let html='';
+  groups.forEach(g=>{
+    const items = S.map((s,i)=>({...s,i})).filter(s=>s.group===g && (activeRole==='all'||s.role===activeRole));
+    if(!items.length) return;
+    html += `<div class="nav-group"><div class="nav-group-label">${g}</div>`;
+    items.forEach(s=>{
+      html += `<div class="nav-item ${s.i===activeIdx?'active':''}" data-i="${s.i}"><div class="n">${s.i+1}</div>${s.title}</div>`;
+    });
+    html += `</div>`;
+  });
+  document.getElementById('navList').innerHTML = html;
+  document.querySelectorAll('.nav-item').forEach(el=>el.onclick=()=>{
+    activeIdx = parseInt(el.dataset.i,10); renderNav(); renderStage();
+  });
+}
+
+function renderStage(){
+  const s = S[activeIdx];
+  document.getElementById('crumb').innerHTML = `${s.group} <span style="opacity:.4">/</span> <b id="crumbTitle">${s.title}</b>`;
+  document.getElementById('counter').textContent = `${activeIdx+1} / ${S.length}`;
+
+  const deviceCls = s.type==='mobile' ? 'device-mobile' : 'device-desktop';
+  const chrome = s.type==='mobile' ? '<div class="notch"></div>' : '<div class="browser-dots"><span></span><span></span><span></span></div>';
+  document.getElementById('frameWrap').innerHTML = `
+    <div class="${deviceCls}">
+      ${chrome}
+      <div class="screen wf ${s.amber?'amber':''}">${s.body}</div>
+    </div>`;
+
+  document.getElementById('annot').innerHTML = `
+    <span class="role">${s.group}</span>
+    <h3>${s.title}</h3>
+    <p>${s.purpose}</p>
+    <div class="lbl">Data source</div>
+    <div class="tables">${s.tables.map(t=>`<span class="tbl">${t}</span>`).join('')}</div>
+    <div class="lbl">Frame</div>
+    <div class="tables"><span class="tbl">${s.type==='mobile'?'Mobile · 375px':'Desktop · Admin (Filament)'}</span></div>
+  `;
+}
+
+renderRoleTabs();
+renderNav();
+renderStage();
+</script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Student;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+
+/**
+ * UC04 Manage Profile.
+ *
+ * Four separate forms on one page, each posting to its own action. One giant
+ * form would mean a failed password change also discarding an edited name,
+ * and every submit re-validating fields the student never touched.
+ */
+class ProfileController extends Controller
+{
+    /** 2MB. A phone screenshot of a DuitNow QR is well under this. */
+    private const MAX_QR_KILOBYTES = 2048;
+
+    // --- THE PROFILE PAGE ---
+    public function edit(Request $request): View
+    {
+        $student = $this->studentOrFail($request);
+
+        return view('profile.edit', [
+            'user'    => $request->user(),
+            'student' => $student,
+            // Either may be null: a student who has never bought or never
+            // sold has no row for that role yet.
+            'buyer'   => $student->buyer,
+            'seller'  => $student->seller,
+        ]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Your details
+    |--------------------------------------------------------------------------
+    */
+
+    public function updateDetails(Request $request): RedirectResponse
+    {
+        $student = $this->studentOrFail($request);
+
+        /*
+         | Name only. Email and matric number are deliberately absent:
+         |
+         |   email      - proved by OTP at registration. Changing it would mean
+         |                re-running UC02, which is a different use case.
+         |   matric_no  - issued by the university, not chosen by the student.
+         |
+         | Neither appears here, and neither is in any $fillable, so a hand
+         | edited form cannot change them either.
+         */
+        $validated = $request->validate(
+            [
+                'name'                      => ['required', 'string', 'max:255', 'regex:/^[\pL\pM\s.\'\/-]+$/u'],
+                'default_delivery_location' => ['nullable', 'string', 'max:255'],
+                'delivery_notes'            => ['nullable', 'string', 'max:500'],
+            ],
+            [
+                'name.regex' => 'A name cannot contain numbers.',
+            ]
+        );
+
+        $request->user()->update(['name' => $validated['name']]);
+
+        // A delivery address is a buyer's detail, so saving one makes the
+        // student a buyer if they somehow were not one already.
+        $student->asBuyer()->update([
+            'default_delivery_location' => $validated['default_delivery_location'] ?? null,
+            'delivery_notes'            => $validated['delivery_notes'] ?? null,
+        ]);
+
+        return back()->with('status', 'Your details have been saved.');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Password
+    |--------------------------------------------------------------------------
+    */
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        /*
+         | current_password is a Laravel rule that checks the value against the
+         | signed-in user's stored hash. It matters because a session left open
+         | on a shared campus machine would otherwise let a passer-by set a new
+         | password and take the account.
+         */
+        $validated = $request->validate(
+            [
+                'current_password' => ['required', 'current_password'],
+                'password'         => ['required', 'confirmed', 'min:8', 'regex:/[A-Za-z]/', 'regex:/[0-9]/'],
+            ],
+            [
+                'current_password.current_password' => 'That is not your current password.',
+                'password.min'                      => 'Your password must be at least 8 characters.',
+                'password.regex'                    => 'Your password must contain both letters and numbers.',
+            ]
+        );
+
+        // The 'hashed' cast on User hashes this on the way in.
+        $request->user()->update(['password' => $validated['password']]);
+
+        return back()->with('status', 'Your password has been changed.');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Selling
+    |--------------------------------------------------------------------------
+    */
+
+    /**
+     * Upload or replace the DuitNow QR.
+     *
+     * This is what usually makes a student a seller: the QR has to be on file
+     * before a listing can be published, because a buyer pays by scanning it.
+     */
+    public function updateQr(Request $request): RedirectResponse
+    {
+        /*
+         | 'image' checks the actual file contents, not the name. A file called
+         | payload.png that is really a PHP script fails here.
+         |
+         | The extension list is a second, narrower gate, and max: caps the
+         | size so an upload cannot fill the disk.
+         */
+        $request->validate(
+            [
+                'qr_code' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:'.self::MAX_QR_KILOBYTES],
+            ],
+            [
+                'qr_code.image' => 'That file is not an image.',
+                'qr_code.mimes' => 'Save your QR as a JPG or PNG.',
+                'qr_code.max'   => 'That image is larger than 2MB. A screenshot is usually much smaller.',
+            ]
+        );
+
+        $seller = $this->studentOrFail($request)->asSeller();
+
+        // Replacing leaves the old file behind otherwise, and every change
+        // would leak another orphan onto the disk.
+        if ($seller->qr_code_path) {
+            Storage::disk('public')->delete($seller->qr_code_path);
+        }
+
+        /*
+         | store() generates a random file name and ignores the one the browser
+         | sent. That matters: a client supplied name like "../../.env" or
+         | "shell.php" is how uploads become a way in.
+         |
+         | The 'public' disk is storage/app/public, which is OUTSIDE the web
+         | root. It is reachable only through the public/storage symlink that
+         | `php artisan storage:link` creates, so the web server serves these
+         | files as files and never executes them.
+         */
+        $path = $request->file('qr_code')->store('qr', 'public');
+
+        $seller->update(['qr_code_path' => $path]);
+
+        return back()->with('status', 'Your DuitNow QR has been saved. You can publish listings now.');
+    }
+
+    /**
+     * Turn emergency broadcast requests on or off.
+     *
+     * This governs broadcast targeting ONLY. Turning it off does not hide the
+     * seller's listings — they are still open for normal trade. A seller who
+     * wants to stop selling altogether marks their listings unavailable.
+     */
+    public function updateAvailability(Request $request): RedirectResponse
+    {
+        $seller = $this->studentOrFail($request)->seller;
+
+        if ($seller === null) {
+            return back()->with('problem', 'Upload your DuitNow QR first.');
+        }
+
+        // boolean() copes with an unchecked box, which sends nothing at all.
+        $seller->update(['is_available' => $request->boolean('is_available')]);
+
+        return back()->with('status', $seller->is_available
+            ? 'You are now receiving emergency broadcasts.'
+            : 'You will not be sent emergency broadcasts.');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Helpers
+    |--------------------------------------------------------------------------
+    */
+
+    /** Null only for an administrator, who has no students row. */
+    private function studentOrFail(Request $request): Student
+    {
+        $student = $request->user()->student;
+
+        abort_if($student === null, 403, 'Only student accounts have a marketplace profile.');
+
+        return $student;
+    }
+}

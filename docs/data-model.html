@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Final Data Model — Class Diagram &amp; ERD | Turs FYP</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#111827; --sub:#4b5563; --mute:#6b7280; --line:#d5d8de; --line2:#e8eaee;
+    --paper:#fff; --canvas:#f5f6f8;
+    --green:#0d631b; --green-soft:#eaf4ea;
+    --amber:#8a5a00; --amber-soft:#fff5e2;
+    --red:#9b1c1c; --red-soft:#fdeaea;
+    --blue:#1e40af; --blue-soft:#eaeffb;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--canvas);color:var(--ink);padding:34px 24px 80px;line-height:1.6;
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1160px;margin:0 auto;}
+  .kick{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:700;margin-bottom:7px;}
+  h1{font-size:27px;font-weight:800;margin:0 0 8px;letter-spacing:-.02em;line-height:1.25;}
+  .lede{font-size:14.5px;color:var(--sub);margin:0 0 26px;max-width:800px;}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:24px 26px;margin-bottom:22px;}
+  .card > h2{font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.01em;}
+  .card > .h2sub{font-size:12.5px;color:var(--mute);margin:0 0 20px;}
+
+  .toggle{display:inline-flex;background:#eef0f3;border-radius:9px;padding:4px;gap:3px;margin-bottom:6px;flex-wrap:wrap;}
+  .toggle button{border:none;background:transparent;font-family:inherit;font-size:12.5px;font-weight:600;
+    padding:8px 16px;border-radius:6px;cursor:pointer;color:var(--sub);}
+  .toggle button.on{background:#fff;color:var(--green);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+  .viewnote{font-size:12.5px;color:var(--mute);margin:9px 0 18px;line-height:1.6;}
+  .viewnote b{color:var(--ink);}
+  #diagram{background:#fff;border:1px solid var(--line2);border-radius:10px;padding:24px 18px;overflow-x:auto;min-height:150px;}
+  #diagram svg{max-width:100%;height:auto;display:block;margin:0 auto;}
+  #diagram svg .nodeLabel,#diagram svg .label,#diagram svg text{fill:#111827 !important;color:#111827 !important;}
+  #diagram svg .classTitle{font-weight:700 !important;}
+  #diagram svg .relation{stroke:#4b5563 !important;stroke-width:1.5px !important;}
+  #diagram svg .edgeLabel rect{fill:#fff !important;opacity:.94 !important;}
+  #diagram svg .er.entityBox{fill:#eaf4ea !important;stroke:#0d631b !important;stroke-width:1.5px !important;}
+  #diagram svg .er.attributeBoxOdd{fill:#ffffff !important;stroke:#cbd5d1 !important;}
+  #diagram svg .er.attributeBoxEven{fill:#f7f9f7 !important;stroke:#cbd5d1 !important;}
+  #diagram svg .er.entityLabel{fill:#0d631b !important;font-weight:700 !important;}
+  #diagram svg .er.relationshipLine{stroke:#4b5563 !important;stroke-width:1.5px !important;}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  th{text-align:left;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);
+    font-weight:700;padding:9px 11px;background:#f6f7f9;border-bottom:1px solid var(--line);white-space:nowrap;}
+  td{padding:8px 11px;border-bottom:1px solid var(--line2);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  .scroll{overflow-x:auto;border:1px solid var(--line2);border-radius:9px;}
+  code{font-family:ui-monospace,'SF Mono',Consolas,monospace;font-size:11.5px;background:#f2f3f5;
+    padding:1.5px 6px;border-radius:4px;color:#2f3540;}
+  .m{font-family:ui-monospace,'SF Mono',Consolas,monospace;font-size:11.5px;}
+  .k{display:inline-block;font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;letter-spacing:.05em;}
+  .k.pk{background:#0d631b;color:#fff;}
+  .k.fk{background:var(--blue-soft);color:var(--blue);border:1px solid #bacbee;}
+  .k.uk{background:var(--amber-soft);color:var(--amber);border:1px solid #e8c98a;}
+  .yes{color:var(--amber);font-weight:600;} .no{color:var(--mute);}
+  .sub-b{background:var(--blue-soft);color:var(--blue);font-size:9px;font-weight:800;padding:1px 5px;border-radius:3px;}
+  .sub-s{background:var(--green-soft);color:var(--green);font-size:9px;font-weight:800;padding:1px 5px;border-radius:3px;}
+  .sub-a{background:var(--amber-soft);color:var(--amber);font-size:9px;font-weight:800;padding:1px 5px;border-radius:3px;}
+  .tag{display:inline-block;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;
+    letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;}
+  .tag.comp{background:var(--red-soft);color:var(--red);}
+  .tag.agg{background:var(--amber-soft);color:var(--amber);}
+  .tag.inh{background:var(--blue-soft);color:var(--blue);}
+  .tag.assoc{background:#eef0f3;color:var(--sub);}
+  .call{border-left:3px solid var(--green);background:var(--green-soft);border-radius:0 9px 9px 0;
+    padding:15px 18px;margin:18px 0;font-size:13px;line-height:1.65;}
+  .call.warn{border-left-color:#d99a1e;background:var(--amber-soft);}
+  .call.red{border-left-color:#c0392b;background:var(--red-soft);}
+  .call.blue{border-left-color:#1e40af;background:var(--blue-soft);}
+  .call .lbl{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;
+    color:var(--green);margin-bottom:5px;}
+  .call.warn .lbl{color:var(--amber);} .call.red .lbl{color:var(--red);} .call.blue .lbl{color:var(--blue);}
+  h3.t{font-size:13.5px;font-weight:700;margin:26px 0 9px;display:flex;align-items:center;gap:9px;}
+  h3.t .n{font-size:10px;background:var(--green);color:#fff;width:19px;height:19px;border-radius:5px;
+    display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:none;}
+  h3.t .sub{font-weight:400;color:var(--mute);font-size:11.5px;}
+  pre{background:#1c1f26;color:#dfe3ea;border-radius:9px;padding:17px 19px;font-size:11.5px;
+    font-family:ui-monospace,'SF Mono',Consolas,monospace;line-height:1.7;overflow-x:auto;margin:0;}
+  pre .c{color:#7f8a9b;} pre .s{color:#a5d6a7;} pre .kw{color:#89b8f0;} pre .n{color:#f0b775;}
+  .cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .qa{border:1px solid var(--line2);border-radius:10px;margin-bottom:12px;overflow:hidden;}
+  .qa .q{background:#f6f7f9;padding:13px 16px;font-size:13.5px;font-weight:700;display:flex;gap:10px;}
+  .qa .q .mk{color:var(--red);font-weight:800;flex:none;}
+  .qa .a{padding:14px 16px;font-size:13px;line-height:1.7;color:var(--sub);display:flex;gap:10px;}
+  .qa .a .mk{color:var(--green);font-weight:800;flex:none;}
+  .qa .a b{color:var(--ink);}
+  ul.ck{list-style:none;padding:0;margin:0;}
+  ul.ck li{padding:11px 0 11px 30px;border-bottom:1px solid var(--line2);position:relative;font-size:13px;}
+  ul.ck li:last-child{border-bottom:none;}
+  ul.ck li::before{content:"";position:absolute;left:2px;top:15px;width:14px;height:14px;border-radius:4px;
+    border:1.8px solid var(--green);}
+  ul.ck li b{font-weight:700;}
+  ul.ck li .why{display:block;color:var(--mute);font-size:11.5px;margin-top:3px;}
+  @media print{body{background:#fff;padding:0;}.card{break-inside:avoid;}}
+</style>
+</head>
+<body><div class="wrap">
+
+<div class="kick">Turs FYP · CSP650 · Final data model — locked</div>
+<h1>Class Diagram &amp; ERD — Student Marketplace with Emergency Broadcast System</h1>
+<p class="lede">Scope confirmed: <b>products and services both in</b>. Nine tables, all primary and foreign keys
+listed. This is the reference to build against — the diagrams stop moving from here.</p>
+
+<!-- ============ THE FK QUESTION ============ -->
+<div class="card">
+  <h2>First: why the class diagram has no <code>user_id</code></h2>
+  <p class="h2sub">You spotted a real difference. It is intentional, and knowing why is worth marks.</p>
+
+  <div class="cols2">
+    <div class="call blue" style="margin:0">
+      <div class="lbl">Class Diagram — no foreign keys</div>
+      A class diagram models <b>objects and the links between them</b>. The line
+      <code>Seller "1" ──&gt; "0..*" Listing</code> <i>already says</i> that a listing belongs to a seller.
+      Adding a <code>user_id</code> attribute would state the same fact a second time. In object code you never
+      write <code>$listing-&gt;user_id</code> conceptually — you write <code>$listing-&gt;seller</code>. The
+      object reference <i>is</i> the relationship.
+    </div>
+    <div class="call" style="margin:0">
+      <div class="lbl">ERD — foreign keys shown explicitly</div>
+      An ERD models <b>tables and columns</b>. A relational database has no object references — it can only join
+      on a stored value. So <code>listings.user_id</code> must appear as a real column, marked
+      <span class="k fk">FK</span>. This is the physical implementation of the same relationship.
+    </div>
+  </div>
+
+  <div class="call warn">
+    <div class="lbl">Say it like this if asked</div>
+    <i>"The class diagram is the logical model — associations are shown as relationship lines, so foreign keys
+    would be redundant. The ERD is the physical model, where those same associations are implemented as foreign
+    key columns. Both diagrams describe one design at two levels of abstraction."</i>
+    <br><br>
+    Putting <code>user_id</code> inside a class box is a <b>common mistake</b> that examiners look for. Your
+    diagram is correct as it stands — do not "fix" it.
+  </div>
+</div>
+
+<!-- ============ DIAGRAMS ============ -->
+<div class="card">
+  <h2>The three views</h2>
+  <p class="h2sub">Same design, three levels. Each document in your FYP takes a different one.</p>
+  <div class="toggle">
+    <button id="b-domain" class="on">1 · Domain Class Diagram</button>
+    <button id="b-design">2 · Design Class Diagram</button>
+    <button id="b-erd">3 · ERD (PK / FK)</button>
+  </div>
+  <p class="viewnote" id="viewnote"></p>
+  <div id="diagram">Rendering…</div>
+</div>
+
+<!-- ============ DATA DICTIONARY ============ -->
+<div class="card">
+  <h2>Data dictionary — every column, every key</h2>
+  <p class="h2sub">Nine tables. <span class="k pk">PK</span> primary key · <span class="k fk">FK</span> foreign key ·
+    <span class="k uk">UK</span> unique. Subclass columns are tagged
+    <span class="sub-b">BUYER</span> <span class="sub-s">SELLER</span> <span class="sub-a">ADMIN</span>.</p>
+  <div id="dd"></div>
+</div>
+
+<!-- ============ RELATIONSHIPS ============ -->
+<div class="card">
+  <h2>Relationship matrix</h2>
+  <p class="h2sub">Every line on the diagrams, with the foreign key that implements it and its delete behaviour.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Parent</th><th>Type</th><th>Card.</th><th>Child</th><th>Implemented by</th><th>On delete</th></tr></thead>
+    <tbody id="rels"></tbody></table></div>
+  <div class="call">
+    <div class="lbl">Read the delete column</div>
+    <b>CASCADE</b> is composition — the part dies with the whole. <b>RESTRICT</b> is aggregation — the database
+    refuses to delete a category that still has listings, because those listings must survive. The delete rule
+    <i>is</i> the diamond, expressed in SQL. That connection is a strong point to make unprompted.
+  </div>
+</div>
+
+<!-- ============ CONSTRAINTS ============ -->
+<div class="card">
+  <h2>Constraints that are not visible on the diagram</h2>
+  <p class="h2sub">Four rules the shapes cannot express. Each closes a real hole.</p>
+
+  <div class="call red">
+    <div class="lbl">1 — orders: listing_id XOR broadcast_id</div>
+    A normal order comes from a listing. A broadcast-derived order has no listing. Exactly one of the two columns
+    is populated — never both, never neither. Both must therefore be <b>nullable</b>, with a CHECK constraint
+    enforcing the exclusivity.
+    <div style="margin-top:9px"><code>CHECK ((listing_id IS NULL) &lt;&gt; (broadcast_id IS NULL))</code></div>
+  </div>
+
+  <div class="call warn">
+    <div class="lbl">2 — reviews.order_id UNIQUE</div>
+    Without it, a buyer can insert five reviews against one order and inflate a seller rating. One unique index
+    makes your entire ratings system trustworthy. It is also what turns the <code>Order──Review</code> relationship
+    into a true <b>1 to 0..1</b> rather than 1 to many.
+  </div>
+
+  <div class="call warn">
+    <div class="lbl">3 — payments.order_id UNIQUE</div>
+    Same reasoning. This is what makes Order–Payment genuinely one-to-one instead of one-to-many.
+  </div>
+
+  <div class="call">
+    <div class="lbl">4 — broadcast_responses UNIQUE (broadcast_id, seller_id)</div>
+    One seller may respond to a given emergency request only once. Without it, a seller can flood a buyer with
+    repeated offers. Cheap, and it shows you thought about abuse.
+  </div>
+</div>
+
+<!-- ============ MIGRATIONS ============ -->
+<div class="card">
+  <h2>Migration checklist — current database → this model</h2>
+  <p class="h2sub">Seven changes. Nothing here throws away data you already have.</p>
+  <ul class="ck">
+    <li><b>CREATE <code>categories</code></b>
+      <span class="why">New table. Seed with Food Runner, Printing, Transport (type = service) and Goods (type = product).</span></li>
+    <li><b>CREATE <code>broadcast_responses</code></b>
+      <span class="why">New table. The one-to-many your flagship feature needs.</span></li>
+    <li><b>ALTER <code>listings</code></b> — add <code>category_id</code> FK, drop the <code>category</code> string, add <code>price_unit</code>
+      <span class="why">Backfill category_id from the existing string values before dropping the column.</span></li>
+    <li><b>ALTER <code>orders</code></b> — make <code>listing_id</code> nullable, add nullable <code>broadcast_id</code> FK
+      <span class="why">Required before a broadcast can convert into an order.</span></li>
+    <li><b>ALTER <code>users</code></b> — add <code>is_available</code>, <code>default_delivery_location</code>, <code>delivery_notes</code>, <code>staff_id</code>, <code>admin_level</code>
+      <span class="why">All nullable. These are the subclass attributes.</span></li>
+    <li><b>ALTER <code>broadcasts</code></b> — add <code>category_id</code> FK, drop <code>request_type</code>, drop <code>accepted_by</code> / <code>accepted_at</code>
+      <span class="why">See the note below on why accepted_by is removed.</span></li>
+    <li><b>ADD UNIQUE indexes</b> — <code>reviews.order_id</code>, <code>payments.order_id</code>, <code>broadcast_responses(broadcast_id, seller_id)</code>
+      <span class="why">Three lines of migration, three classes of bug eliminated.</span></li>
+  </ul>
+
+  <div class="call blue">
+    <div class="lbl">Change of position — accepted_by is gone, and here is why</div>
+    Last time I suggested keeping <code>broadcasts.accepted_by</code> as an audit trail. Reviewing it against the
+    finished model, that column is <b>redundant</b>: the accepted seller is already recorded as the
+    <code>broadcast_responses</code> row whose <code>status = 'accepted'</code>. Storing it twice means the two can
+    disagree, which is exactly what normalisation exists to prevent. Deriving it is the more defensible position,
+    so I have changed it. If your supervisor prefers keeping the column for query convenience, that is a legitimate
+    denormalisation — but you would then need to justify why the duplication is safe.
+  </div>
+
+  <h3 class="t"><span class="n">↓</span>Laravel migration snippets <span class="sub">the parts that are easy to get wrong</span></h3>
+<pre><span class="c">// 1. categories — create before listings and broadcasts reference it</span>
+<span class="kw">Schema</span>::create(<span class="s">'categories'</span>, function (Blueprint $table) {
+    $table-&gt;id();
+    $table-&gt;string(<span class="s">'name'</span>, 100);
+    $table-&gt;string(<span class="s">'slug'</span>, 100)-&gt;unique();
+    $table-&gt;string(<span class="s">'icon'</span>, 50)-&gt;nullable();
+    $table-&gt;enum(<span class="s">'type'</span>, [<span class="s">'service'</span>, <span class="s">'product'</span>])-&gt;default(<span class="s">'service'</span>);
+    $table-&gt;timestamps();
+});
+
+<span class="c">// 2. broadcast_responses — CASCADE is the composition</span>
+<span class="kw">Schema</span>::create(<span class="s">'broadcast_responses'</span>, function (Blueprint $table) {
+    $table-&gt;id();
+    $table-&gt;foreignId(<span class="s">'broadcast_id'</span>)-&gt;constrained()-&gt;cascadeOnDelete();
+    $table-&gt;foreignId(<span class="s">'seller_id'</span>)-&gt;constrained(<span class="s">'users'</span>)-&gt;cascadeOnDelete();
+    $table-&gt;text(<span class="s">'message'</span>)-&gt;nullable();
+    $table-&gt;decimal(<span class="s">'proposed_price'</span>, 8, 2)-&gt;nullable();
+    $table-&gt;enum(<span class="s">'status'</span>, [<span class="s">'pending'</span>, <span class="s">'accepted'</span>, <span class="s">'declined'</span>])-&gt;default(<span class="s">'pending'</span>);
+    $table-&gt;timestamps();
+    $table-&gt;unique([<span class="s">'broadcast_id'</span>, <span class="s">'seller_id'</span>]);   <span class="c">// one response per seller</span>
+});
+
+<span class="c">// 3. orders — listing_id becomes nullable, broadcast_id added</span>
+<span class="kw">Schema</span>::table(<span class="s">'orders'</span>, function (Blueprint $table) {
+    $table-&gt;foreignId(<span class="s">'listing_id'</span>)-&gt;nullable()-&gt;change();
+    $table-&gt;foreignId(<span class="s">'broadcast_id'</span>)-&gt;nullable()-&gt;after(<span class="s">'listing_id'</span>)
+          -&gt;constrained()-&gt;nullOnDelete();
+});
+
+<span class="c">// 4. listings — RESTRICT keeps listings alive if a category is deleted (aggregation)</span>
+<span class="kw">Schema</span>::table(<span class="s">'listings'</span>, function (Blueprint $table) {
+    $table-&gt;foreignId(<span class="s">'category_id'</span>)-&gt;after(<span class="s">'user_id'</span>)
+          -&gt;constrained()-&gt;restrictOnDelete();
+    $table-&gt;string(<span class="s">'price_unit'</span>, 30)-&gt;nullable()-&gt;after(<span class="s">'price'</span>);
+});
+
+<span class="c">// 5. the three unique indexes that make the model honest</span>
+<span class="kw">Schema</span>::table(<span class="s">'reviews'</span>,  fn($t) =&gt; $t-&gt;unique(<span class="s">'order_id'</span>));
+<span class="kw">Schema</span>::table(<span class="s">'payments'</span>, fn($t) =&gt; $t-&gt;unique(<span class="s">'order_id'</span>));
+
+<span class="c">// 6. subclass columns on users — all nullable (single-table inheritance)</span>
+<span class="kw">Schema</span>::table(<span class="s">'users'</span>, function (Blueprint $table) {
+    $table-&gt;boolean(<span class="s">'is_available'</span>)-&gt;nullable();                    <span class="c">// Seller</span>
+    $table-&gt;string(<span class="s">'default_delivery_location'</span>)-&gt;nullable();       <span class="c">// Buyer</span>
+    $table-&gt;text(<span class="s">'delivery_notes'</span>)-&gt;nullable();                    <span class="c">// Buyer</span>
+    $table-&gt;string(<span class="s">'staff_id'</span>, 50)-&gt;nullable();                    <span class="c">// Admin</span>
+    $table-&gt;enum(<span class="s">'admin_level'</span>, [<span class="s">'super_admin'</span>,<span class="s">'moderator'</span>])-&gt;nullable();
+});
+</pre>
+</div>
+
+<!-- ============ VIVA ============ -->
+<div class="card">
+  <h2>Viva questions on the data model</h2>
+  <p class="h2sub">Six challenges, with answers you can defend without hedging.</p>
+  <div id="viva"></div>
+</div>
+
+<!-- ============ SOURCE ============ -->
+<div class="card">
+  <h2>Diagram source</h2>
+  <p class="h2sub">Mermaid source for the view selected above. Paste into mermaid.live to export SVG or PNG for your document.</p>
+  <pre id="src" style="white-space:pre"></pre>
+</div>
+
+</div>
+
+<script>
+/* ================= DIAGRAM SOURCES ================= */
+const DOMAIN = `classDiagram
+direction TB
+
+class User {
+  <<abstract>>
+  -userID : int
+  -name : string
+  -email : string
+  -password : string
+  -accountStatus : enum
+  -emailVerifiedAt : datetime
+  -createdAt : datetime
+}
+class Buyer {
+  -defaultDeliveryLocation : string
+  -deliveryNotes : text
+}
+class Seller {
+  -qrCodePath : string
+  -isAvailable : boolean
+}
+class Admin {
+  -staffID : string
+  -adminLevel : enum
+}
+class Category {
+  -categoryID : int
+  -name : string
+  -slug : string
+  -type : enum
+}
+class Listing {
+  -listingID : int
+  -title : string
+  -description : text
+  -price : decimal
+  -priceUnit : string
+  -imagePath : string
+  -availabilityStatus : enum
+}
+class Order {
+  -orderID : int
+  -quantity : int
+  -agreedPrice : decimal
+  -notes : text
+  -status : enum
+  -orderDate : datetime
+}
+class Payment {
+  -paymentID : int
+  -receiptPath : string
+  -amount : decimal
+  -status : enum
+  -verifiedAt : datetime
+}
+class Review {
+  -reviewID : int
+  -rating : int
+  -reviewText : text
+  -reviewDate : datetime
+}
+class Broadcast {
+  -broadcastID : int
+  -description : text
+  -compensation : decimal
+  -status : enum
+  -expiresAt : datetime
+}
+class BroadcastResponse {
+  -responseID : int
+  -message : text
+  -proposedPrice : decimal
+  -status : enum
+}
+class Notification {
+  -notificationID : uuid
+  -type : string
+  -data : json
+  -readAt : datetime
+}
+
+User <|-- Buyer
+User <|-- Seller
+User <|-- Admin
+
+Category "1" o-- "0..*" Listing : groups
+Order "1" *-- "0..1" Payment : settled by
+Order "1" *-- "0..1" Review : rated by
+Broadcast "1" *-- "0..*" BroadcastResponse : receives
+
+Seller "1" --> "0..*" Listing : offers
+Buyer "1" --> "0..*" Order : places
+Listing "1" --> "0..*" Order : generates
+Seller "1" --> "0..*" Review : receives
+Buyer "1" --> "0..*" Broadcast : posts
+Category "1" --> "0..*" Broadcast : targets
+Seller "1" --> "0..*" BroadcastResponse : submits
+Broadcast "0..1" --> "0..1" Order : converts to
+User "1" --> "0..*" Notification : receives
+Admin "1" --> "0..*" Listing : moderates
+`;
+
+const DESIGN = DOMAIN
+  .replace('class Buyer {\n  -defaultDeliveryLocation : string\n  -deliveryNotes : text\n}',
+`class Buyer {
+  -defaultDeliveryLocation : string
+  -deliveryNotes : text
+  +placeOrder(listing, qty) Order
+  +uploadPaymentProof(order, file) Payment
+  +postBroadcast(category, desc) Broadcast
+  +acceptResponse(response) Order
+  +writeReview(order, rating) Review
+}`)
+  .replace('class Seller {\n  -qrCodePath : string\n  -isAvailable : boolean\n}',
+`class Seller {
+  -qrCodePath : string
+  -isAvailable : boolean
+  +createListing() Listing
+  +toggleAvailability(listing) void
+  +acceptOrder(order) void
+  +verifyPayment(payment) bool
+  +completeOrder(order) void
+  +respondToBroadcast(bc, price) BroadcastResponse
+}`)
+  .replace('class Admin {\n  -staffID : string\n  -adminLevel : enum\n}',
+`class Admin {
+  -staffID : string
+  -adminLevel : enum
+  +verifyUser(user) void
+  +suspendUser(user) void
+  +moderateListing(listing) void
+  +removeReview(review) void
+}`)
+  .replace('  -createdAt : datetime\n}\nclass Buyer',
+`  -createdAt : datetime
+  +register() bool
+  +login() bool
+  +verifyOTP(code) bool
+}
+class Buyer`)
+  .replace('  -status : enum\n  -orderDate : datetime\n}',
+`  -status : enum
+  -orderDate : datetime
+  +calculateTotal() decimal
+  +accept() void
+  +complete() void
+  +cancel() void
+}`)
+  .replace('  -status : enum\n  -expiresAt : datetime\n}',
+`  -status : enum
+  -expiresAt : datetime
+  +notifySellers() void
+  +close() void
+  +convertToOrder(response) Order
+}`);
+
+const ERD = `erDiagram
+  USERS ||--o{ LISTINGS : "offers"
+  USERS ||--o{ ORDERS : "places"
+  USERS ||--o{ REVIEWS : "writes"
+  USERS ||--o{ BROADCASTS : "posts"
+  USERS ||--o{ BROADCAST_RESPONSES : "submits"
+  USERS ||--o{ NOTIFICATIONS : "receives"
+  CATEGORIES ||--o{ LISTINGS : "groups"
+  CATEGORIES ||--o{ BROADCASTS : "targets"
+  LISTINGS ||--o{ ORDERS : "generates"
+  BROADCASTS ||--o{ BROADCAST_RESPONSES : "receives"
+  BROADCASTS ||--o| ORDERS : "converts to"
+  ORDERS ||--o| PAYMENTS : "settled by"
+  ORDERS ||--o| REVIEWS : "rated by"
+
+  USERS {
+    bigint id PK
+    varchar name
+    varchar email UK
+    varchar password
+    enum role "student, admin"
+    enum account_status "unverified, verified, suspended"
+    varchar qr_code_path "SELLER, nullable"
+    boolean is_available "SELLER, nullable"
+    varchar default_delivery_location "BUYER, nullable"
+    text delivery_notes "BUYER, nullable"
+    varchar staff_id "ADMIN, nullable"
+    enum admin_level "ADMIN, nullable"
+    timestamp email_verified_at
+  }
+  CATEGORIES {
+    bigint id PK
+    varchar name
+    varchar slug UK
+    varchar icon
+    enum type "service, product"
+  }
+  LISTINGS {
+    bigint id PK
+    bigint user_id FK "the seller"
+    bigint category_id FK
+    varchar title
+    text description
+    decimal price
+    varchar price_unit
+    varchar image_path
+    enum availability_status
+  }
+  ORDERS {
+    bigint id PK
+    bigint buyer_id FK
+    bigint listing_id FK "NULLABLE - XOR broadcast_id"
+    bigint broadcast_id FK "NULLABLE - XOR listing_id"
+    int quantity
+    decimal agreed_price
+    text notes
+    enum status
+    timestamp order_date
+  }
+  PAYMENTS {
+    bigint id PK
+    bigint order_id FK,UK
+    varchar receipt_path
+    decimal amount
+    enum status "pending, verified, rejected"
+    timestamp verified_at
+  }
+  REVIEWS {
+    bigint id PK
+    bigint order_id FK,UK
+    bigint buyer_id FK "reviewer"
+    bigint seller_id FK "reviewee"
+    tinyint rating "1 to 5"
+    text review_text
+    timestamp review_date
+  }
+  BROADCASTS {
+    bigint id PK
+    bigint buyer_id FK
+    bigint category_id FK
+    text description
+    decimal compensation
+    enum status "active, closed, expired"
+    timestamp expires_at
+  }
+  BROADCAST_RESPONSES {
+    bigint id PK
+    bigint broadcast_id FK
+    bigint seller_id FK
+    text message
+    decimal proposed_price
+    enum status "pending, accepted, declined"
+  }
+  NOTIFICATIONS {
+    char id PK "uuid"
+    varchar type
+    varchar notifiable_type
+    bigint notifiable_id FK
+    json data
+    timestamp read_at
+  }
+`;
+
+const NOTES={
+ domain:`<b>Domain Class Diagram</b> — attributes only, no methods, <b>no foreign keys</b>. Goes in your <b>SRS</b>. This is the diagram that shows inheritance, aggregation and composition.`,
+ design:`<b>Design Class Diagram</b> — adds operations. Goes in your <b>SDD</b>. Still no foreign keys, because it is still an object model.`,
+ erd:`<b>Entity Relationship Diagram</b> — the physical database. Foreign keys now appear as real columns, and <code>User</code>, <code>Buyer</code>, <code>Seller</code> and <code>Admin</code> have collapsed into the single <code>USERS</code> table. Goes in your <b>SDD</b> alongside the class diagram.`
+};
+const SRC={domain:DOMAIN,design:DESIGN,erd:ERD};
+let view='domain';
+function paint(){
+  document.getElementById('viewnote').innerHTML=NOTES[view];
+  document.getElementById('src').textContent=SRC[view].trim();
+  if(window.__draw) window.__draw(SRC[view],view);
+}
+[['b-domain','domain'],['b-design','design'],['b-erd','erd']].forEach(([id,v])=>{
+  document.getElementById(id).onclick=()=>{
+    view=v;
+    ['b-domain','b-design','b-erd'].forEach(x=>document.getElementById(x).classList.remove('on'));
+    document.getElementById(id).classList.add('on');
+    paint();
+  };
+});
+window.__cur=()=>[SRC[view],view];
+
+/* ================= DATA DICTIONARY ================= */
+const B='<span class="sub-b">BUYER</span>', S='<span class="sub-s">SELLER</span>', A='<span class="sub-a">ADMIN</span>';
+const PK='<span class="k pk">PK</span>', FK='<span class="k fk">FK</span>', UK='<span class="k uk">UK</span>';
+const TABLES=[
+ ['users','Holds all four user classes. The <code>role</code> column is the single-table-inheritance discriminator.',[
+  ['id','BIGINT UNSIGNED',PK,'NO','Auto-increment'],
+  ['name','VARCHAR(255)','','NO',''],
+  ['email','VARCHAR(255)',UK,'NO','Students must match @student.uitm.edu.my'],
+  ['password','VARCHAR(255)','','NO','bcrypt hash'],
+  ['role',"ENUM('student','admin')",'','NO','<b>Discriminator</b> — which subclass this row is'],
+  ['account_status',"ENUM('unverified','verified','suspended')",'','NO',"Default 'unverified'"],
+  ['email_verified_at','TIMESTAMP','','YES','Set when OTP is accepted'],
+  ['qr_code_path','VARCHAR(255)','','YES',S+' DuitNow QR — required before publishing a listing'],
+  ['is_available','BOOLEAN','','YES',S+' Whether they receive emergency broadcast alerts'],
+  ['default_delivery_location','VARCHAR(255)','','YES',B+' Pre-fills the handover field at checkout'],
+  ['delivery_notes','TEXT','','YES',B+' Standing instructions repeated on every order'],
+  ['staff_id','VARCHAR(50)','','YES',A+' Staff number — an admin is not an enrolled student'],
+  ['admin_level',"ENUM('super_admin','moderator')",'','YES',A+' Scope of authority'],
+  ['remember_token','VARCHAR(100)','','YES','Laravel session'],
+  ['created_at / updated_at','TIMESTAMP','','YES',''],
+ ]],
+ ['categories','Groups listings and targets broadcasts. Shared vocabulary between the two.',[
+  ['id','BIGINT UNSIGNED',PK,'NO',''],
+  ['name','VARCHAR(100)','','NO','Food Runner, Printing, Transport, Goods'],
+  ['slug','VARCHAR(100)',UK,'NO','URL-safe key'],
+  ['icon','VARCHAR(50)','','YES','Icon name for the UI'],
+  ['type',"ENUM('service','product')",'','NO','<b>Where products live.</b> Dropping products later = deleting the product-type rows only'],
+  ['created_at / updated_at','TIMESTAMP','','YES',''],
+ ]],
+ ['listings','A service or item offered by a seller. Products and services share this table.',[
+  ['id','BIGINT UNSIGNED',PK,'NO',''],
+  ['user_id','BIGINT UNSIGNED',FK,'NO','&rarr; users.id — the seller. CASCADE'],
+  ['category_id','BIGINT UNSIGNED',FK,'NO','&rarr; categories.id. RESTRICT (aggregation)'],
+  ['title','VARCHAR(255)','','NO',''],
+  ['description','TEXT','','YES',''],
+  ['price','DECIMAL(8,2)','','NO',''],
+  ['price_unit','VARCHAR(30)','','YES','per order / per page / per trip / per item'],
+  ['image_path','VARCHAR(255)','','YES',''],
+  ['availability_status',"ENUM('available','unavailable')",'','NO','Manual toggle — this is why no stock table is needed'],
+  ['created_at / updated_at','TIMESTAMP','','YES',''],
+ ]],
+ ['orders','One transaction. Comes from either a listing or a broadcast, never both.',[
+  ['id','BIGINT UNSIGNED',PK,'NO',''],
+  ['buyer_id','BIGINT UNSIGNED',FK,'NO','&rarr; users.id'],
+  ['listing_id','BIGINT UNSIGNED',FK,'<span class="yes">YES</span>','&rarr; listings.id. <b>NULL when the order came from a broadcast</b>'],
+  ['broadcast_id','BIGINT UNSIGNED',FK,'<span class="yes">YES</span>','&rarr; broadcasts.id. <b>NULL for a normal listing order</b>'],
+  ['quantity','INT','','NO','Default 1'],
+  ['agreed_price','DECIMAL(8,2)','','NO','<b>Copied at creation</b> — later listing price edits must not rewrite history'],
+  ['notes','TEXT','','YES','Buyer instructions for this order'],
+  ['status',"ENUM('pending','accepted','in_progress','completed','cancelled')",'','NO','Drives the whole order lifecycle'],
+  ['order_date','TIMESTAMP','','NO',''],
+  ['created_at / updated_at','TIMESTAMP','','YES',''],
+ ]],
+ ['payments','The uploaded QR transfer receipt and its verification state. Composition of Order.',[
+  ['id','BIGINT UNSIGNED',PK,'NO',''],
+  ['order_id','BIGINT UNSIGNED',FK+' '+UK,'NO','&rarr; orders.id. <b>UNIQUE makes this a true 1:1.</b> CASCADE'],
+  ['receipt_path','VARCHAR(255)','','NO','Uploaded screenshot'],
+  ['amount','DECIMAL(8,2)','','NO','Checked against orders.agreed_price'],
+  ['status',"ENUM('pending','verified','rejected')",'','NO','Rejected rows are kept as a dispute audit trail'],
+  ['verified_at','TIMESTAMP','','YES','Set when the seller approves'],
+  ['created_at / updated_at','TIMESTAMP','','YES',''],
+ ]],
+ ['reviews','Buyer feedback on a completed order. Composition of Order.',[
+  ['id','BIGINT UNSIGNED',PK,'NO',''],
+  ['order_id','BIGINT UNSIGNED',FK+' '+UK,'NO','&rarr; orders.id. <b>UNIQUE = one review per order.</b> CASCADE'],
+  ['buyer_id','BIGINT UNSIGNED',FK,'NO','&rarr; users.id — the reviewer'],
+  ['seller_id','BIGINT UNSIGNED',FK,'NO','&rarr; users.id — the reviewee'],
+  ['rating','TINYINT UNSIGNED','','NO','1–5. CHECK (rating BETWEEN 1 AND 5)'],
+  ['review_text','TEXT','','YES',''],
+  ['review_date','TIMESTAMP','','NO',''],
+  ['created_at / updated_at','TIMESTAMP','','YES',''],
+ ]],
+ ['broadcasts','An urgent buyer request with no matching listing. The flagship feature.',[
+  ['id','BIGINT UNSIGNED',PK,'NO',''],
+  ['buyer_id','BIGINT UNSIGNED',FK,'NO','&rarr; users.id'],
+  ['category_id','BIGINT UNSIGNED',FK,'NO','&rarr; categories.id. <b>Decides which sellers are alerted</b>'],
+  ['description','TEXT','','NO','What the student needs'],
+  ['compensation','DECIMAL(8,2)','','NO','What the buyer offers to pay'],
+  ['status',"ENUM('active','closed','expired')",'','NO',''],
+  ['expires_at','TIMESTAMP','','YES','After this the request stops alerting sellers'],
+  ['created_at / updated_at','TIMESTAMP','','YES',''],
+ ]],
+ ['broadcast_responses','A seller offer to fulfil a broadcast. Composition of Broadcast.',[
+  ['id','BIGINT UNSIGNED',PK,'NO',''],
+  ['broadcast_id','BIGINT UNSIGNED',FK,'NO','&rarr; broadcasts.id. CASCADE — dies with the request'],
+  ['seller_id','BIGINT UNSIGNED',FK,'NO','&rarr; users.id'],
+  ['message','TEXT','','YES','What the seller says to the buyer'],
+  ['proposed_price','DECIMAL(8,2)','','YES','NULL = accepts the offered compensation as-is'],
+  ['status',"ENUM('pending','accepted','declined')",'','NO','<b>The accepted row identifies the winning seller</b> — no accepted_by column needed'],
+  ['created_at / updated_at','TIMESTAMP','','YES','UNIQUE (broadcast_id, seller_id)'],
+ ]],
+ ['notifications','Laravel-generated. The guaranteed delivery layer behind best-effort web push.',[
+  ['id','CHAR(36)',PK,'NO','UUID, not auto-increment'],
+  ['type','VARCHAR(255)','','NO','Notification class name'],
+  ['notifiable_type','VARCHAR(255)','','NO','Polymorphic — always App\\Models\\User here'],
+  ['notifiable_id','BIGINT UNSIGNED',FK,'NO','&rarr; users.id (polymorphic, no DB-level constraint)'],
+  ['data','JSON','','NO','Payload. <b>Stays as JSON</b> — does not decompose into columns on the ERD'],
+  ['read_at','TIMESTAMP','','YES','NULL = unread'],
+  ['created_at / updated_at','TIMESTAMP','','YES',''],
+ ]],
+];
+document.getElementById('dd').innerHTML = TABLES.map(([n,note,cols],i)=>`
+  <h3 class="t"><span class="n">${i+1}</span><code>${n}</code><span class="sub">${note}</span></h3>
+  <div class="scroll"><table>
+    <thead><tr><th style="width:210px">Column</th><th style="width:200px">Type</th><th style="width:78px">Key</th>
+      <th style="width:60px">Null</th><th>Notes</th></tr></thead>
+    <tbody>${cols.map(([c,t,k,nl,d])=>`<tr>
+      <td class="m"><b>${c}</b></td><td class="m" style="color:#4b5563">${t}</td><td>${k}</td>
+      <td class="${nl==='NO'?'no':''}" style="font-size:11px;font-weight:600">${nl}</td>
+      <td style="font-size:12px;color:#4b5563">${d}</td></tr>`).join('')}</tbody>
+  </table></div>`).join('');
+
+/* ================= RELATIONSHIPS ================= */
+const T={inh:'<span class="tag inh">Inheritance</span>',comp:'<span class="tag comp">Composition</span>',
+  agg:'<span class="tag agg">Aggregation</span>',assoc:'<span class="tag assoc">Association</span>'};
+const RELS=[
+ ['User','inh','—','Buyer / Seller / Admin','users.role (discriminator)','—'],
+ ['Category','agg','1 → 0..*','Listing','listings.category_id','<b>RESTRICT</b>'],
+ ['Order','comp','1 → 0..1','Payment','payments.order_id (UNIQUE)','<b>CASCADE</b>'],
+ ['Order','comp','1 → 0..1','Review','reviews.order_id (UNIQUE)','<b>CASCADE</b>'],
+ ['Broadcast','comp','1 → 0..*','BroadcastResponse','broadcast_responses.broadcast_id','<b>CASCADE</b>'],
+ ['Seller','assoc','1 → 0..*','Listing','listings.user_id','CASCADE'],
+ ['Buyer','assoc','1 → 0..*','Order','orders.buyer_id','RESTRICT'],
+ ['Listing','assoc','1 → 0..*','Order','orders.listing_id <i>(nullable)</i>','SET NULL'],
+ ['Broadcast','assoc','0..1 → 0..1','Order','orders.broadcast_id <i>(nullable)</i>','SET NULL'],
+ ['Category','assoc','1 → 0..*','Broadcast','broadcasts.category_id','RESTRICT'],
+ ['Buyer','assoc','1 → 0..*','Broadcast','broadcasts.buyer_id','CASCADE'],
+ ['Seller','assoc','1 → 0..*','BroadcastResponse','broadcast_responses.seller_id','CASCADE'],
+ ['Seller','assoc','1 → 0..*','Review','reviews.seller_id','CASCADE'],
+ ['User','assoc','1 → 0..*','Notification','notifications.notifiable_id','CASCADE'],
+];
+document.getElementById('rels').innerHTML=RELS.map(([f,t,c,to,fk,d])=>`<tr>
+  <td class="m" style="font-weight:700;color:#0d631b">${f}</td><td>${T[t]}</td>
+  <td class="m">${c}</td><td class="m" style="font-weight:700;color:#0d631b">${to}</td>
+  <td class="m" style="color:#4b5563">${fk}</td>
+  <td style="font-size:11px">${d}</td></tr>`).join('');
+
+/* ================= VIVA ================= */
+const VIVA=[
+ ['Why does your class diagram not show <code>user_id</code> or <code>category_id</code>?',
+  'Because in UML the association line already carries that information. A class diagram models object references, so repeating the relationship as an attribute would state the same fact twice. Foreign keys belong in the ERD, which is the physical model. Both diagrams describe one design at two levels of abstraction.'],
+ ['Your class diagram has 12 classes but your ERD has 9 tables. Explain the difference.',
+  '<b>User, Buyer, Seller and Admin map to a single <code>users</code> table</b> using single-table inheritance, with the <code>role</code> column acting as the discriminator. The subclasses share nearly every attribute and differ mainly in behaviour, so separate tables would add joins on every authentication query without adding information.'],
+ ['Why is <code>orders.listing_id</code> nullable? That looks like weak design.',
+  'It is required by the emergency broadcast feature. An order created by accepting a broadcast response has no originating listing — it has a <code>broadcast_id</code> instead. Exactly one of the two columns is populated, enforced by a CHECK constraint. This is an <b>XOR relationship</b>, not a missing value.'],
+ ['How do you stop a buyer inflating a seller rating with repeated reviews?',
+  'A <b>UNIQUE constraint on <code>reviews.order_id</code></b>. Since a review can only be written against a completed order, and each order yields at most one review, a buyer cannot review a seller more times than they have actually transacted with them.'],
+ ['Where are products in this design? You said you support them.',
+  'Products and services share the <code>listings</code> table and are distinguished by <code>categories.type</code>. The ordering flow is identical for both — the only real-world difference is whether the seller performs a task or hands over an item, which the database cannot and need not distinguish. This is also why no shopping cart is required: payment is peer-to-peer QR transfer, so it cannot be consolidated across sellers anyway.'],
+ ['Why is Category–Listing aggregation rather than composition?',
+  'Apply the deletion test. If a category is removed, its listings still exist as genuine offers from real sellers — they are recategorised, not destroyed. That independent lifecycle is aggregation, and it is enforced in the database by <code>ON DELETE RESTRICT</code> rather than CASCADE.'],
+];
+document.getElementById('viva').innerHTML=VIVA.map(([q,a])=>
+ `<div class="qa"><div class="q"><span class="mk">Q</span><span>${q}</span></div>
+  <div class="a"><span class="mk">A</span><span>${a}</span></div></div>`).join('');
+
+paint();
+</script>
+
+<script type="module">
+const CDNS=['https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs',
+            'https://unpkg.com/mermaid@11/dist/mermaid.esm.min.mjs',
+            'https://esm.sh/mermaid@11'];
+function fb(m){document.getElementById('diagram').innerHTML=
+ `<div style="padding:26px;text-align:center;color:#4b5563;font-size:13px;line-height:1.7">
+    <div style="font-size:15px;font-weight:700;color:#111827;margin-bottom:6px">Diagram renderer unavailable</div>
+    ${m}<br>Everything else on this page still works — copy the <b>Diagram source</b> at the bottom into
+    <a href="https://mermaid.live" target="_blank" style="color:#0d631b;font-weight:600">mermaid.live</a> to render and export it.</div>`;}
+let mermaid=null;
+for(const u of CDNS){ try{ mermaid=(await import(u)).default; break; }catch(e){} }
+if(!mermaid){ fb('Mermaid could not be loaded from any CDN (offline, or the network is blocking it).'); }
+else{
+  mermaid.initialize({startOnLoad:false,theme:'base',securityLevel:'loose',
+    themeVariables:{primaryColor:'#eaf4ea',primaryBorderColor:'#0d631b',primaryTextColor:'#111827',
+      lineColor:'#4b5563',textColor:'#111827',mainBkg:'#eaf4ea',
+      fontFamily:"'Inter',-apple-system,'Segoe UI',Roboto,sans-serif",fontSize:'13px'},
+    er:{layoutDirection:'TB',minEntityWidth:150,entityPadding:14}});
+  let n=0;
+  window.__draw=async(src,view)=>{
+    try{ const {svg}=await mermaid.render('dg-'+view+'-'+(n++),src);
+         document.getElementById('diagram').innerHTML=svg; }
+    catch(e){ fb('The diagram source failed to parse: <code>'+(e.message||e)+'</code>'); }
+  };
+  const [s,v]=window.__cur(); window.__draw(s,v);
+}
+</script>
+</body></html>

@@ -1,0 +1,270 @@
+/* ==========================================================================
+   SMEB - orders.css
+   UC09 Track Order. Reuses .browse-header, .category-tabs, .empty-state,
+   .detail-grid, .seller-card and .pagination from listings.css conventions,
+   so only what is genuinely new to orders lives here.
+   ========================================================================== */
+
+/* --- ORDER STATUS COLOURS --- */
+/* The .status-badge shape is in components.css, because listings use the same
+   pill for Live and Paused. These six are the order lifecycle only. */
+.status-pending {
+    background: var(--cream-dark);
+    border-color: var(--border);
+    color: var(--ink-soft);
+}
+
+/* Amber: the buyer has to do something. */
+.status-accepted {
+    background: var(--gold-light);
+    border-color: var(--gold-border);
+    color: var(--gold-dark);
+}
+
+.status-progress,
+.status-delivered {
+    background: var(--forest-light);
+    border-color: var(--forest-border);
+    color: var(--forest-dark);
+}
+
+.status-completed {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: #fff;
+}
+
+.status-cancelled {
+    background: var(--danger-light);
+    border-color: var(--danger-border);
+    color: var(--danger);
+}
+
+/* --- COUNT INSIDE A FILTER TAB --- */
+.tab-count {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 5px;
+    margin-left: 4px;
+    border-radius: 999px;
+    background: var(--cream-dark);
+    color: var(--ink-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.category-tab.is-active .tab-count {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+}
+
+/* --- THE LIST --- */
+.order-list {
+    padding: 26px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.order-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+}
+
+.order-row:hover {
+    border-color: var(--forest-border);
+}
+
+.order-main {
+    min-width: 0;
+}
+
+.order-title {
+    font-size: 0.98rem;
+    font-weight: 600;
+}
+
+.order-title a {
+    color: inherit;
+}
+
+.order-title a:hover {
+    color: var(--forest);
+    text-decoration: none;
+}
+
+/* Whole row clickable, one link for a screen reader. */
+.order-title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.order-meta {
+    margin-top: 3px;
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+
+.order-side {
+    flex-shrink: 0;
+    text-align: right;
+}
+
+.order-amount {
+    margin-top: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--forest);
+}
+
+.order-qty {
+    font-size: 0.76rem;
+    font-weight: 400;
+    color: var(--ink-muted);
+}
+
+/* --- DETAIL HEADER --- */
+.order-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px 16px;
+}
+
+.order-head h1 {
+    margin-top: 4px;
+    font-size: 1.3rem;
+}
+
+/* --- TIMELINE --- */
+.order-progress {
+    padding: 4px 24px 8px;
+}
+
+.timeline {
+    list-style: none;
+}
+
+.timeline-step {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 0 7px 2px;
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+}
+
+/* The connecting line, drawn behind each dot except the first. */
+.timeline-step + .timeline-step::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: -8px;
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+}
+
+.timeline-dot {
+    flex-shrink: 0;
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    background: #fff;
+}
+
+.timeline-step.is-done {
+    color: var(--ink-soft);
+}
+
+.timeline-step.is-done .timeline-dot {
+    background: var(--forest-border);
+    border-color: var(--forest-border);
+}
+
+.timeline-step.is-current {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.timeline-step.is-current .timeline-dot {
+    background: var(--forest);
+    border-color: var(--forest);
+    box-shadow: 0 0 0 3px var(--forest-light);
+}
+
+.cancelled-note {
+    padding: 10px 0 14px;
+    font-size: 0.88rem;
+    color: var(--danger);
+}
+
+/* --- WHAT TO DO NEXT --- */
+.next-step {
+    margin: 8px 24px 24px;
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--cream);
+    border: 1px solid var(--border);
+    font-size: 0.87rem;
+    color: var(--ink-soft);
+    line-height: 1.55;
+}
+
+/* --- SUMMARY LIST --- */
+.summary-list {
+    font-size: 0.85rem;
+}
+
+.summary-list > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0;
+}
+
+.summary-list dt {
+    color: var(--ink-muted);
+}
+
+.summary-list dd {
+    font-weight: 500;
+    text-align: right;
+}
+
+.summary-total {
+    margin-top: 4px;
+    padding-top: 9px !important;
+    border-top: 1px solid var(--cream-dark);
+}
+
+.summary-total dd {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--forest);
+}
+
+/* --- THE BUYER'S NOTE --- */
+.order-notes {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--cream-dark);
+}
+
+.order-notes p {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    line-height: 1.55;
+}
