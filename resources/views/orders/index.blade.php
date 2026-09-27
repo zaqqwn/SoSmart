@@ -3,7 +3,7 @@
 @section('title', 'My orders')
 
 @section('styles')
-    <link rel="stylesheet" href="{{ asset('css/orders.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/orders.css') }}?v={{ filemtime(public_path('css/orders.css')) }}">
 @endsection
 
 @section('content')
@@ -20,7 +20,7 @@
     <nav class="category-tabs" aria-label="Filter orders">
         <a href="{{ route('orders.index', ['filter' => 'open']) }}"
            class="category-tab @if ($filter === 'open') is-active @endif">
-            In progress <span class="tab-count">{{ $counts['open'] }}</span>
+            Open orders <span class="tab-count">{{ $counts['open'] }}</span>
         </a>
         <a href="{{ route('orders.index', ['filter' => 'completed']) }}"
            class="category-tab @if ($filter === 'completed') is-active @endif">
@@ -56,6 +56,20 @@
         <div class="order-list">
             @foreach ($orders as $order)
                 <article class="order-row">
+
+                    {{-- Listing photo where one exists; broadcasts and
+                         photo-less listings use their category symbol. --}}
+                    @php
+                        $sourceCategory = $order->listing?->category ?? $order->broadcast?->category;
+                    @endphp
+                    <div class="order-thumb @if (! $order->listing?->image_path) order-thumb-fallback order-thumb-{{ $sourceCategory?->type ?? 'service' }} @endif">
+                        @if ($order->listing?->image_path)
+                            <img src="{{ asset('storage/'.$order->listing->image_path) }}"
+                                 alt="{{ $order->sourceLabel() }}">
+                        @else
+                            @include('partials.category-icon', ['icon' => $sourceCategory?->icon])
+                        @endif
+                    </div>
 
                     <div class="order-main">
                         <h2 class="order-title">

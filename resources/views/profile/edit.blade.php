@@ -3,7 +3,7 @@
 @section('title', 'Profile')
 
 @section('styles')
-    <link rel="stylesheet" href="{{ asset('css/profile.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/profile.css') }}?v={{ filemtime(public_path('css/profile.css')) }}">
 @endsection
 
 @section('content')
@@ -17,7 +17,7 @@
 
     {{-- ================= YOUR DETAILS ================= --}}
     <section class="panel">
-        <h2>Your details</h2>
+        <h2>@include('partials.ui-icon', ['name' => 'user']) Your details</h2>
 
         <form method="POST" action="{{ route('profile.details') }}">
             @csrf
@@ -86,7 +86,7 @@
 
     {{-- ================= SELLING ================= --}}
     <section class="panel">
-        <h2>Selling</h2>
+        <h2>@include('partials.ui-icon', ['name' => 'store']) Selling</h2>
 
         @if ($seller?->qr_code_path)
             <div class="qr-current">
@@ -232,6 +232,6 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('js/password-toggle.js') }}"></script>
-    <script src="{{ asset('js/modal.js') }}"></script>
+    <script src="{{ asset('js/password-toggle.js') }}?v={{ filemtime(public_path('js/password-toggle.js')) }}"></script>
+    <script src="{{ asset('js/modal.js') }}?v={{ filemtime(public_path('js/modal.js')) }}"></script>
 @endsection

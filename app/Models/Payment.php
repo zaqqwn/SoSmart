@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Proof of a DuitNow transfer the system never sees.
@@ -56,17 +57,9 @@ class Payment extends Model
      * one. Both writes happen in a transaction so an order can never be left
      * marked in progress against an unverified payment, or the reverse.
      */
-    public function verify(): void
+    public function verify(?string $receiptVersion = null): void
     {
-        DB::transaction(function () {
-            $this->status      = 'verified';
-            $this->verified_at = now();
-            $this->save();
-
-            if ($this->order->canTransitionTo('in_progress')) {
-                $this->order->startWork();
-            }
-        });
+        $this->reviewReceipt(true, $receiptVersion);
     }
 
     /**
@@ -74,9 +67,69 @@ class Payment extends Model
      * again, overwriting this row — the unique key on order_id means there is
      * only ever one payment record per order.
      */
-    public function reject(): void
+    public function reject(?string $receiptVersion = null): void
     {
-        $this->status = 'rejected';
+        $this->reviewReceipt(false, $receiptVersion);
+    }
+
+    // --- REVIEW THE LATEST RECEIPT ---
+    private function reviewReceipt(bool $approve, ?string $receiptVersion): void
+    {
+        DB::transaction(function () use ($approve, $receiptVersion) {
+            // Always lock the order first. Cancellation and receipt uploads
+            // use the same lock, so they cannot slip between this check and save.
+            $order = Order::whereKey($this->order_id)->lockForUpdate()->firstOrFail();
+            $payment = $order->payment()->lockForUpdate()->firstOrFail();
+
+            if ($order->status !== 'accepted' || ! $payment->isPending()) {
+                throw new RuntimeException('Only a pending receipt on an accepted order can be reviewed.');
+            }
+
+            // A seller with an old tab must not approve a replacement they
+            // have never seen. The fingerprint changes when the file changes.
+            if ($receiptVersion !== null && ! hash_equals($payment->receiptVersion(), $receiptVersion)) {
+                throw new RuntimeException('The receipt has changed. Reload this order and check the latest receipt.');
+            }
+
+            $payment->status = $approve ? 'verified' : 'rejected';
+            $payment->verified_at = $approve ? now() : null;
+            $payment->save();
+
+            if ($approve) {
+                $order->startWork();
+            }
+        });
+
+        $this->refresh();
+    }
+
+    public function receiptVersion(): string
+    {
+        return hash('sha256', $this->receipt_path);
+    }
+
+    /**
+     * A receipt may only be swapped after the seller has rejected it.
+     *
+     * While it is pending the seller is still looking at it, and once verified
+     * the money has arrived — replacing it in either state would let a buyer
+     * substitute the evidence after the fact.
+     */
+    public function canBeReplaced(): bool
+    {
+        return $this->isRejected();
+    }
+
+    /**
+     * Upload again after a rejection. `status` is not fillable, so it is set
+     * here rather than mass assigned — a request can never post its own
+     * payment status.
+     */
+    public function replaceReceipt(string $path): void
+    {
+        $this->receipt_path = $path;
+        $this->status       = 'pending';
+        $this->verified_at  = null;
         $this->save();
     }
 

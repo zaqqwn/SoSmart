@@ -85,7 +85,7 @@ class Seller extends Model
             'order_id',      // FK on reviews pointing at the order
             'seller_id',     // local key on this model
             'id'             // local key on orders
-        );
+        )->where('reviews.moderation_status', 'visible');
     }
 
     /**

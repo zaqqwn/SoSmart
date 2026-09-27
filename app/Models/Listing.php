@@ -73,7 +73,9 @@ class Listing extends Model
 
     public function scopeAvailable(Builder $query): Builder
     {
-        return $query->where('availability_status', 'available');
+        return $query->where('availability_status', 'available')
+            ->where('moderation_status', 'visible')
+            ->whereHas('seller.user', fn (Builder $user) => $user->where('account_status', 'verified'));
     }
 
     public function scopeInCategory(Builder $query, int $categoryId): Builder
@@ -117,6 +119,33 @@ class Listing extends Model
         return $this->availability_status === 'available';
     }
 
+    /** Account suspension blocks new sales; broadcast opt-out does not. */
+    public function isOrderable(): bool
+    {
+        return $this->isAvailable()
+            && ! $this->isRemovedByAdmin()
+            && $this->seller->user->isVerified();
+    }
+
+    public function isRemovedByAdmin(): bool
+    {
+        return $this->moderation_status === 'removed';
+    }
+
+    /** Hide prohibited content without destroying transaction history. */
+    public function removeByAdmin(): void
+    {
+        $this->moderation_status = 'removed';
+        $this->save();
+    }
+
+    /** Undo a moderation mistake; the seller's own availability is preserved. */
+    public function restoreByAdmin(): void
+    {
+        $this->moderation_status = 'visible';
+        $this->save();
+    }
+
     /**
      * Whether this listing belongs to the given user.
      *
@@ -141,6 +170,10 @@ class Listing extends Model
 
     public function markAvailable(): void
     {
+        if ($this->isRemovedByAdmin()) {
+            throw new \RuntimeException('An administrator removed this listing. It cannot be republished.');
+        }
+
         $this->update(['availability_status' => 'available']);
     }
 

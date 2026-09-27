@@ -40,24 +40,7 @@
     color: var(--danger);
 }
 
-/* --- COUNT INSIDE A FILTER TAB --- */
-.tab-count {
-    display: inline-block;
-    min-width: 18px;
-    padding: 0 5px;
-    margin-left: 4px;
-    border-radius: 999px;
-    background: var(--cream-dark);
-    color: var(--ink-muted);
-    font-size: 0.72rem;
-    font-weight: 600;
-    text-align: center;
-}
-
-.category-tab.is-active .tab-count {
-    background: rgba(255, 255, 255, 0.22);
-    color: #fff;
-}
+/* .tab-count moved to components.css — the selling screens use it too. */
 
 /* --- THE LIST --- */
 .order-list {
@@ -83,7 +66,37 @@
     border-color: var(--forest-border);
 }
 
+.order-thumb {
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 68px;
+    flex: 0 0 76px;
+    overflow: hidden;
+    border: 1px solid var(--cream-dark);
+    border-radius: var(--radius-sm);
+    background: var(--forest-light);
+    color: var(--forest);
+}
+
+.order-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.order-thumb svg {
+    width: 29px;
+    height: 29px;
+}
+
+.order-thumb-product {
+    background: var(--gold-light);
+    color: var(--gold-dark);
+}
+
 .order-main {
+    flex: 1;
     min-width: 0;
 }
 
@@ -174,6 +187,12 @@
     width: 1px;
     height: 16px;
     background: var(--border);
+}
+
+/* A flex child will not wrap below its longest word unless min-width is 0, so
+   a long step name would push the dot out of line instead of wrapping. */
+.timeline-label {
+    min-width: 0;
 }
 
 .timeline-dot {
@@ -267,4 +286,210 @@
     font-size: 0.85rem;
     color: var(--ink-soft);
     line-height: 1.55;
+}
+
+/* --- UC10 REVIEW FORM AND RESULT --- */
+.review-panel,
+.order-review-card {
+    margin: 0 24px 24px;
+    padding: 20px;
+    border: 1px solid var(--gold-border);
+    border-radius: var(--radius);
+    background: linear-gradient(120deg, var(--gold-light), #fff 62%);
+}
+
+.review-panel-heading,
+.order-review-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.review-panel-heading h2,
+.order-review-heading h2 {
+    margin-top: 3px;
+    font-size: 1rem;
+}
+
+.order-review-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: #4e340a;
+}
+
+.order-review-icon .ui-icon {
+    width: 20px;
+    height: 20px;
+}
+
+.review-rating-group {
+    margin: 0 0 18px;
+    padding: 0;
+    border: 0;
+}
+
+.review-rating-group legend {
+    margin-bottom: 9px;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.review-rating-options {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.review-rating-choice {
+    cursor: pointer;
+}
+
+.review-rating-choice input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.review-rating-choice > span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 78px;
+    padding: 9px 5px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: var(--ink-soft);
+    transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+
+.review-rating-choice:hover > span {
+    border-color: var(--gold);
+    transform: translateY(-1px);
+}
+
+.review-rating-choice b {
+    color: var(--gold);
+    font-size: 1.05rem;
+}
+
+.review-rating-choice strong {
+    font-size: 0.8rem;
+}
+
+.review-rating-choice small {
+    color: var(--ink-muted);
+    font-size: 0.61rem;
+    text-align: center;
+}
+
+.review-rating-choice input:checked + span {
+    border-color: var(--gold);
+    background: var(--gold-light);
+    color: var(--gold-dark);
+    box-shadow: 0 0 0 2px rgba(252, 171, 40, 0.17);
+}
+
+.review-rating-choice input:focus-visible + span {
+    outline: 2px solid var(--forest);
+    outline-offset: 2px;
+}
+
+.review-panel .btn .ui-icon {
+    width: 17px;
+    height: 17px;
+}
+
+.review-stars {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--gold-dark);
+    font-size: 1.15rem;
+    letter-spacing: 0.05em;
+}
+
+.review-stars strong {
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    letter-spacing: normal;
+}
+
+.review-copy {
+    margin-top: 11px;
+    color: var(--ink-soft);
+    font-size: 0.86rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+
+.order-review-card time {
+    display: block;
+    margin-top: 10px;
+    color: var(--ink-muted);
+    font-size: 0.69rem;
+}
+.order-row {
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(22, 33, 15, 0.025);
+}
+.order-row:focus-within {
+    outline: 3px solid var(--forest);
+    outline-offset: 3px;
+}
+.order-head {
+    background: linear-gradient(110deg, #f7faf4, #fff);
+    border-bottom: 1px solid var(--cream-dark);
+    margin-bottom: 18px;
+}
+.summary-total {
+    background: var(--forest-light);
+    padding: 12px !important;
+    border-radius: var(--radius-sm);
+}
+.timeline-step {
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+.timeline-step + .timeline-step::before {
+    height: 25px;
+    top: -12px;
+}
+@media (max-width: 560px) {
+    .order-row, .order-head {
+        flex-wrap: wrap;
+    }
+    .order-side {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-align: left;
+        flex-wrap: wrap;
+    }
+    .order-amount {
+        margin-top: 0;
+    }
+    .order-thumb {
+        width: 60px;
+        height: 60px;
+        flex-basis: 60px;
+    }
+
+    .review-panel,
+    .order-review-card {
+        margin-right: 16px;
+        margin-left: 16px;
+        padding: 16px;
+    }
+
+    .review-rating-options {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }

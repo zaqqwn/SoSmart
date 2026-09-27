@@ -138,9 +138,9 @@ class BroadcastResponse extends Model
 
         $this->proposed_price = $price;
 
-        if ($message !== null) {
-            $this->message = $message;
-        }
+        // Assign even when null so a seller can remove an earlier optional
+        // message while editing their one response.
+        $this->message = $message;
 
         $this->save();
     }
@@ -164,25 +164,57 @@ class BroadcastResponse extends Model
      */
     public function accept(int $quantity = 1, ?string $notes = null): Order
     {
-        if (! $this->isPending()) {
-            throw new RuntimeException('Only a pending offer can be accepted.');
-        }
-
         return DB::transaction(function () use ($quantity, $notes) {
-            $broadcast = $this->broadcast;
+            // The broadcast row is the shared lock for every competing offer.
+            // Two acceptance clicks for different responses therefore queue
+            // behind one another instead of both seeing a pending winner.
+            $broadcast = Broadcast::query()
+                ->whereKey($this->broadcast_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $response = self::query()
+                ->whereKey($this->id)
+                ->where('broadcast_id', $broadcast->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($broadcast->status === 'closed' || $broadcast->order()->exists()) {
+                throw new RuntimeException('An offer has already been accepted for this request.');
+            }
+
+            if (! $response->isPending()) {
+                throw new RuntimeException('Only a pending offer can be accepted.');
+            }
+
+            $response->load('seller.user');
+            if (! $response->seller->user->isVerified()) {
+                throw new RuntimeException('This seller is no longer available for new orders.');
+            }
 
             // Everyone else loses. A query-builder update, so it does not pass
             // through mass-assignment rules.
             $broadcast->responses()
-                      ->where('id', '!=', $this->id)
+                      ->where('id', '!=', $response->id)
+                      ->where('status', 'pending')
                       ->update(['status' => 'declined']);
 
-            $this->status = 'accepted';
-            $this->save();
+            $response->status = 'accepted';
+            $response->save();
 
             $broadcast->close();
 
-            return Order::fromBroadcastResponse($this, $quantity, $notes);
+            // Use the locked broadcast instance when taking the buyer and
+            // source snapshot for the order.
+            $response->setRelation('broadcast', $broadcast);
+            $order = Order::fromBroadcastResponse($response, $quantity, $notes);
+
+            // Keep the caller's model in sync for notification/UI code after
+            // this transaction returns.
+            $this->setRawAttributes($response->getAttributes(), true);
+            $this->setRelation('broadcast', $broadcast);
+
+            return $order;
         });
     }
 

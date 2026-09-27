@@ -9,15 +9,13 @@
     <div class="wrapper-wide">
 
         {{--
-            The logo and the navigation are wrapped together so the header bar
-            has exactly TWO flex children: this group on the left, and the user
-            box on the right. Left as three separate children, space-between
-            would push the navigation into the middle of the bar.
+            Three groups keep the header readable: logo, main navigation,
+            and account controls. The header stylesheet wraps them when needed.
         --}}
         <div class="header-left">
 
             {{-- --- LOGO, BACK TO THE MARKETPLACE --- --}}
-            <a href="{{ route('home') }}" class="site-logo">
+            <a href="{{ route('browse') }}" class="site-logo">
                 <span class="logo-mark">SM</span>
                 <span>Student Marketplace</span>
             </a>
@@ -30,23 +28,61 @@
                 aria-current tells a screen reader the same thing the colour
                 tells everybody else.
             --}}
-            <nav class="main-nav">
+            <nav class="main-nav" aria-label="Main navigation">
                 <a href="{{ route('browse') }}"
-                   class="main-nav-link @if (request()->routeIs('browse')) is-active @endif"
-                   @if (request()->routeIs('browse')) aria-current="page" @endif>
-                    Marketplace
+                   class="main-nav-link @if (request()->routeIs('browse', 'listings.*')) is-active @endif"
+                   @if (request()->routeIs('browse', 'listings.*')) aria-current="page" @endif>
+                    @include('partials.ui-icon', ['name' => 'bag'])
+                    Home
                 </a>
 
                 <a href="{{ route('orders.index') }}"
-                   class="main-nav-link @if (request()->routeIs('orders.*')) is-active @endif"
-                   @if (request()->routeIs('orders.*')) aria-current="page" @endif>
+                   class="main-nav-link @if (request()->routeIs('orders.*', 'payments.*')) is-active @endif"
+                   @if (request()->routeIs('orders.*', 'payments.*')) aria-current="page" @endif>
+                    @include('partials.ui-icon', ['name' => 'orders'])
                     My orders
+                    @if ($buyerOpenOrderCount > 0)
+                        <span class="nav-count"
+                              aria-label="{{ $buyerOpenOrderCount }} open order{{ $buyerOpenOrderCount === 1 ? '' : 's' }}">
+                            {{ $buyerOpenOrderCount }}
+                        </span>
+                    @endif
+                </a>
+
+                <a href="{{ route('broadcasts.index') }}"
+                   class="main-nav-link broadcast-link @if (request()->routeIs('broadcasts.*')) is-active @endif"
+                   @if (request()->routeIs('broadcasts.*')) aria-current="page" @endif>
+                    @include('partials.ui-icon', ['name' => 'broadcast'])
+                    Broadcast
+                    @if ($broadcastOpportunityCount > 0)
+                        <span class="nav-count"
+                              aria-label="{{ $broadcastOpportunityCount }} unanswered matching broadcast{{ $broadcastOpportunityCount === 1 ? '' : 's' }}">
+                            {{ $broadcastOpportunityCount }}
+                        </span>
+                    @endif
                 </a>
 
                 <a href="{{ route('selling.index') }}"
                    class="main-nav-link @if (request()->routeIs('selling.*')) is-active @endif"
                    @if (request()->routeIs('selling.*')) aria-current="page" @endif>
+                    @include('partials.ui-icon', ['name' => 'store'])
                     Selling
+                    @if ($sellingActionCount > 0)
+                        <span class="nav-count" aria-label="{{ $sellingActionCount }} orders need your attention">{{ $sellingActionCount }}</span>
+                    @endif
+                </a>
+
+                <a href="{{ route('notifications.index') }}"
+                   class="main-nav-link @if (request()->routeIs('notifications.*')) is-active @endif"
+                   @if (request()->routeIs('notifications.*')) aria-current="page" @endif>
+                    @include('partials.ui-icon', ['name' => 'bell'])
+                    Notifications
+                    @if ($unreadNotificationCount > 0)
+                        <span class="nav-count"
+                              aria-label="{{ $unreadNotificationCount }} unread notification{{ $unreadNotificationCount === 1 ? '' : 's' }}">
+                            {{ $unreadNotificationCount }}
+                        </span>
+                    @endif
                 </a>
             </nav>
 
@@ -54,7 +90,9 @@
         <div class="user-box">
             {{-- Your name is the way into your profile, the usual convention. --}}
             <a href="{{ route('profile.edit') }}"
-               class="user-name @if (request()->routeIs('profile.*')) is-active @endif">
+               class="user-name @if (request()->routeIs('profile.*')) is-active @endif"
+               @if (request()->routeIs('profile.*')) aria-current="page" @endif>
+                @include('partials.ui-icon', ['name' => 'user'])
                 {{ auth()->user()->name }}
             </a>
 

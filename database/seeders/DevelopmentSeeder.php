@@ -7,6 +7,7 @@ use App\Models\BroadcastResponse;
 use App\Models\Category;
 use App\Models\Listing;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Seller;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -183,12 +184,35 @@ class DevelopmentSeeder extends Seeder
             'review_text' => 'Answered within a minute and printed immediately. Saved my submission.',
         ]);
 
+        $this->drawPlaceholderMedia();
         $this->report();
     }
 
     // ----------------------------------------------------------------------
     // Helpers
     // ----------------------------------------------------------------------
+
+    /**
+     * Every qr_code_path and receipt_path written above names a file that does
+     * not exist yet. Draw one for each, so no screen renders a broken image.
+     *
+     * Done in one pass at the end rather than beside each path, so adding a
+     * seller or a payment later needs no extra call.
+     */
+    private function drawPlaceholderMedia(): void
+    {
+        foreach (Seller::with('user')->whereNotNull('qr_code_path')->get() as $seller) {
+            PlaceholderMedia::qr($seller->qr_code_path, $seller->user->name);
+        }
+
+        foreach (Payment::with('order.buyer.user')->get() as $payment) {
+            PlaceholderMedia::receipt(
+                $payment->receipt_path,
+                $payment->order->buyer->user->name,
+                $payment->order->total()
+            );
+        }
+    }
 
     private function admin(string $name, string $email, string $staffId): User
     {

@@ -15,7 +15,7 @@
         @break
 
     @case('accepted')
-        <span class="status-badge status-accepted">Payment needed</span>
+        <span class="status-badge status-accepted">Accepted</span>
         @break
 
     @case('in_progress')

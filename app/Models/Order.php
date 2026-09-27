@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -171,6 +172,22 @@ class Order extends Model
     |--------------------------------------------------------------------------
     */
 
+    /**
+     * Whether this user is one of the two parties on the order.
+     *
+     * buyer_id and seller_id hold the same value as users.id — the identifier
+     * is shared all the way down the hierarchy — so no join is needed.
+     *
+     * Used to decide who may look at the payment receipt, which is a private
+     * financial document rather than something served from the public disk.
+     */
+    public function involves(?User $user): bool
+    {
+        return $user !== null
+            && ((int) $this->buyer_id === (int) $user->id
+                || (int) $this->seller_id === (int) $user->id);
+    }
+
     public function isFromListing(): bool
     {
         return $this->listing_id !== null;
@@ -203,19 +220,32 @@ class Order extends Model
      * The single gate every status change passes through, so an invalid move
      * fails loudly instead of corrupting the record.
      */
-    public function transitionTo(string $status): void
+    public function transitionTo(string $status, ?string $requiredCurrentStatus = null): void
     {
-        if (! $this->canTransitionTo($status)) {
-            throw new RuntimeException("Cannot move an order from {$this->status} to {$status}.");
-        }
+        DB::transaction(function () use ($status, $requiredCurrentStatus) {
+            $order = self::whereKey($this->id)->lockForUpdate()->firstOrFail();
 
-        $this->status = $status;
+            if (! $order->canTransitionTo($status)
+                || ($requiredCurrentStatus !== null && $order->status !== $requiredCurrentStatus)) {
+                throw new RuntimeException("Cannot move an order from {$order->status} to {$status}.");
+            }
 
-        if ($status === 'delivered') {
-            $this->delivered_at = now();
-        }
+            if ($status === 'cancelled' && $order->payment?->isVerified()) {
+                throw new RuntimeException('A paid order cannot be cancelled.');
+            }
 
-        $this->save();
+            if ($status === 'in_progress' && ! $order->payment?->isVerified()) {
+                throw new RuntimeException('Payment must be verified before work starts.');
+            }
+
+            $order->status = $status;
+            if ($status === 'delivered') {
+                $order->delivered_at = now();
+            }
+            $order->save();
+        });
+
+        $this->refresh();
     }
 
     public function accept(): void
@@ -262,6 +292,54 @@ class Order extends Model
         $this->transitionTo('cancelled');
     }
 
+    /**
+     * The seller turning an order down.
+     *
+     * Lands on the same status as a buyer cancelling, but the precondition is
+     * different and narrower: only while the order is still pending. Once the
+     * seller has accepted, the buyer may already have paid, and a seller
+     * walking away at that point is deliberately not supported.
+     */
+    public function canBeDeclined(): bool
+    {
+        return $this->status === 'pending';
+    }
+
+    public function decline(): void
+    {
+        if (! $this->canBeDeclined()) {
+            throw new RuntimeException('Only an order still waiting to be accepted can be declined.');
+        }
+
+        $this->transitionTo('cancelled', 'pending');
+    }
+
+    /**
+     * Whether the seller is the one holding this order up.
+     *
+     * pending     - they have not accepted or declined it yet.
+     * in_progress - payment cleared, so the work is theirs to deliver.
+     *
+     * accepted with a pending receipt also needs the seller to verify payment.
+     */
+    public function needsSellerAction(): bool
+    {
+        return in_array($this->status, ['pending', 'in_progress'], true)
+            || ($this->status === 'accepted' && $this->payment?->isPending());
+    }
+
+    /** Same rule for counts and filters, without loading every order. */
+    public function scopeNeedsSellerAction(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query) {
+            $query->whereIn('status', ['pending', 'in_progress'])
+                ->orWhere(function (Builder $query) {
+                    $query->where('status', 'accepted')
+                        ->whereHas('payment', fn (Builder $payment) => $payment->where('status', 'pending'));
+                });
+        });
+    }
+
     public function isComplete(): bool
     {
         return $this->status === 'completed';
@@ -271,6 +349,33 @@ class Order extends Model
     public function canBeReviewed(): bool
     {
         return $this->isComplete() && ! $this->review()->exists();
+    }
+
+    /**
+     * Record the buyer's one final review.
+     *
+     * Locking the order makes two stale/double-clicked forms serialize. The
+     * second request then sees the first review and is refused before the
+     * database UNIQUE(order_id) constraint needs to intervene.
+     */
+    public function leaveReview(int $rating, ?string $reviewText = null): Review
+    {
+        return DB::transaction(function () use ($rating, $reviewText) {
+            $order = self::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
+
+            if (! $order->isComplete()) {
+                throw new RuntimeException('Only a completed order can be reviewed.');
+            }
+
+            if ($order->review()->exists()) {
+                throw new RuntimeException('This order already has a review.');
+            }
+
+            return $order->review()->create([
+                'rating'      => $rating,
+                'review_text' => $reviewText,
+            ]);
+        });
     }
 
     /*

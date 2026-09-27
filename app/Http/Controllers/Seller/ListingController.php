@@ -7,10 +7,12 @@ use App\Models\Category;
 use App\Models\Listing;
 use App\Models\Seller;
 use App\Models\Student;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Throwable;
 
 /**
  * UC11 Manage Listing — create, edit, delete and toggle availability.
@@ -45,6 +47,10 @@ class ListingController extends Controller
         return view('selling.index', [
             'seller'   => $seller,
             'listings' => $listings,
+            // For the badge on the Incoming orders tab.
+            'actionCount' => $seller === null
+                ? 0
+                : $seller->orders()->needsSellerAction()->count(),
         ]);
     }
 
@@ -93,30 +99,46 @@ class ListingController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function edit(Request $request, int $listing): View
+    public function edit(Request $request, int $listing): View|RedirectResponse
     {
+        $listing = $this->ownListing($request, $listing);
+
+        if ($listing->isRemovedByAdmin()) {
+            return redirect()->route('selling.index')
+                ->with('problem', 'An administrator removed this listing, so it cannot be edited.');
+        }
+
         return view('selling.edit', [
-            'listing'    => $this->ownListing($request, $listing),
+            'listing'    => $listing,
             'categories' => Category::orderBy('name')->get(),
         ]);
     }
 
     public function update(Request $request, int $listing): RedirectResponse
     {
-        $listing   = $this->ownListing($request, $listing);
+        $listing = $this->ownListing($request, $listing);
+
+        if ($listing->isRemovedByAdmin()) {
+            return redirect()->route('selling.index')
+                ->with('problem', 'An administrator removed this listing, so it cannot be edited.');
+        }
+
         $validated = $this->validateListing($request);
 
         $attributes = $this->attributes($validated, $request);
 
-        // No new file uploaded means keep the existing photo, rather than
-        // wiping it because the file input came back empty.
-        if (! array_key_exists('image_path', $attributes)) {
-            unset($attributes['image_path']);
-        } elseif ($listing->image_path) {
-            Storage::disk('public')->delete($listing->image_path);
+        $oldPath = $listing->image_path;
+        try {
+            $listing->update($attributes);
+        } catch (Throwable $e) {
+            if (isset($attributes['image_path'])) {
+                Storage::disk('public')->delete($attributes['image_path']);
+            }
+            throw $e;
         }
-
-        $listing->update($attributes);
+        if (isset($attributes['image_path']) && $oldPath) {
+            Storage::disk('public')->delete($oldPath);
+        }
 
         return redirect()
             ->route('selling.index')
@@ -138,6 +160,10 @@ class ListingController extends Controller
     {
         $listing = $this->ownListing($request, $listing);
 
+        if ($listing->isRemovedByAdmin()) {
+            return back()->with('problem', 'An administrator removed this listing. You cannot republish it.');
+        }
+
         $listing->isAvailable() ? $listing->markUnavailable() : $listing->markAvailable();
 
         return back()->with('status', $listing->isAvailable()
@@ -148,6 +174,10 @@ class ListingController extends Controller
     public function destroy(Request $request, int $listing): RedirectResponse
     {
         $listing = $this->ownListing($request, $listing);
+
+        if ($listing->isRemovedByAdmin()) {
+            return back()->with('problem', 'An administrator removed this listing. It is retained for moderation and order history.');
+        }
 
         /*
          | orders.listing_id is a RESTRICT foreign key, so the database would
@@ -163,11 +193,18 @@ class ListingController extends Controller
 
         $title = $listing->title;
 
+        try {
+            $listing->delete();
+        } catch (QueryException $e) {
+            // An order may have been placed since the exists() check above.
+            if ((int) ($e->errorInfo[1] ?? 0) !== 1451) {
+                throw $e;
+            }
+            return back()->with('problem', 'That listing now has an order. Pause it instead.');
+        }
         if ($listing->image_path) {
             Storage::disk('public')->delete($listing->image_path);
         }
-
-        $listing->delete();
 
         return back()->with('status', '"'.$title.'" has been deleted.');
     }

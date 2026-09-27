@@ -40,6 +40,25 @@
 }
 
 /*
+ | An image never escapes its frame, whatever its pixel size.
+ |
+ | Grid and flex items default to min-width/min-height: auto, and for a
+ | replaced element like <img> that resolves to the image's INTRINSIC size. So
+ | a 2000px tall photo refuses to shrink into a 116px thumbnail: height:100%
+ | is overruled by that automatic minimum, and the picture spills over the
+ | text beneath it. Setting both to 0 lets the declared size win.
+ |
+ | display:block also removes the few pixels of baseline gap an inline image
+ | leaves under itself.
+ */
+img {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 0;
+}
+
+/*
  | Undo the reset for <dialog>.
  |
  | The browser centres a modal dialog with its own `margin: auto` on a fixed
@@ -142,7 +161,10 @@ h2 {
 
 /* --- BUTTONS --- */
 .btn {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     padding: 12px 20px;
     border: 1px solid transparent;
     border-radius: var(--radius);
@@ -177,7 +199,7 @@ h2 {
 }
 
 .btn-block {
-    display: block;
+    display: flex;
     width: 100%;
 }
 
@@ -355,4 +377,52 @@ h2 {
 
 .btn-danger:hover {
     background: var(--danger-light);
+}
+
+/* --- SHARED ICONS AND KEYBOARD NAVIGATION --- */
+.ui-icon {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    vertical-align: -4px;
+}
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid var(--forest);
+    outline-offset: 3px;
+}
+.skip-link {
+    position: fixed;
+    top: -100px;
+    left: 16px;
+    z-index: 100;
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    color: #fff;
+    background: var(--forest);
+}
+.skip-link:focus {
+    top: 12px;
+}
+h1, h2, p, .readonly-field {
+    overflow-wrap: anywhere;
+}
+textarea.input-field {
+    resize: vertical;
+}
+input[type="file"].input-field::file-selector-button {
+    padding: 7px 10px;
+    margin-right: 10px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--forest-light);
+    color: var(--forest-dark);
+    font: inherit;
+    cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
 }

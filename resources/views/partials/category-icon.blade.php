@@ -3,7 +3,8 @@
 
     Expects: $icon - the categories.icon column ('food', 'print', 'car', 'box').
 
-    Icons are from Lucide (https://lucide.dev), MIT licence, pasted in as SVG
+    Icons are from Lucide (https://lucide.dev), ISC / Feather MIT licences,
+    retained in public/licenses/lucide.txt, pasted in as SVG
     rather than loaded from a CDN or icon font. Three reasons:
       1. Five icons cost about 2KB of markup here, against roughly 100KB of CSS
          and font files for something like Font Awesome.

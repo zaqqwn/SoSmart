@@ -3,7 +3,9 @@
 @section('title', 'Order #'.$order->id)
 
 @section('styles')
-    <link rel="stylesheet" href="{{ asset('css/orders.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/orders.css') }}?v={{ filemtime(public_path('css/orders.css')) }}">
+    {{-- For the payment status badge colours. --}}
+    <link rel="stylesheet" href="{{ asset('css/payments.css') }}?v={{ filemtime(public_path('css/payments.css')) }}">
 @endsection
 
 @section('content')
@@ -70,10 +72,22 @@
                         <p>Waiting for {{ $order->seller->user->name }} to accept. You will be able to pay once they do.</p>
                         @break
                     @case('accepted')
-                        <p>
-                            {{ $order->seller->user->name }} accepted your order. Pay
-                            {{ $order->displayTotal() }} by DuitNow QR and upload the receipt so they can start.
-                        </p>
+                        @if ($order->payment?->isPending())
+                            <p>
+                                Your receipt is with {{ $order->seller->user->name }}. The work starts
+                                as soon as they confirm the transfer arrived.
+                            </p>
+                        @elseif ($order->payment?->isRejected())
+                            <p>
+                                {{ $order->seller->user->name }} could not match your receipt to a
+                                transfer. Check the amount and upload it again.
+                            </p>
+                        @else
+                            <p>
+                                {{ $order->seller->user->name }} accepted your order. Pay
+                                {{ $order->displayTotal() }} by DuitNow QR and upload the receipt so they can start.
+                            </p>
+                        @endif
                         @break
                     @case('in_progress')
                         <p>Your payment was verified and {{ $order->seller->user->name }} is working on it now.</p>
@@ -81,18 +95,71 @@
                     @case('delivered')
                         <p>
                             {{ $order->seller->user->name }} marked this delivered. Confirm you received it.
-                            If you do not, the system closes the order automatically after
-                            {{ \App\Models\Order::AUTO_COMPLETE_AFTER_MINUTES }} minutes.
+                            The order is completed when you confirm receipt.
                         </p>
                         @break
                     @case('completed')
-                        <p>This order is complete.</p>
+                        <p>
+                            This order is complete.
+                            {{ $order->review ? 'Your review has been submitted.' : 'Share your experience to help other students choose.' }}
+                        </p>
                         @break
                     @case('cancelled')
-                        <p>You cancelled this order before payment was verified.</p>
+                        <p>This order was cancelled before payment was verified.</p>
                         @break
                 @endswitch
             </div>
+
+            {{-- --- UC10 LEAVE REVIEW --- --}}
+            @if ($order->canBeReviewed())
+                <section class="review-panel" aria-labelledby="review-form-heading">
+                    <div class="review-panel-heading">
+                        <span class="order-review-icon">@include('partials.ui-icon', ['name' => 'star'])</span>
+                        <div>
+                            <span class="eyebrow-label">One review per completed order</span>
+                            <h2 id="review-form-heading">How was {{ $order->seller->user->name }}?</h2>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ route('reviews.store', $order) }}">
+                        @csrf
+
+                        <fieldset class="review-rating-group">
+                            <legend>Your rating <span aria-hidden="true">*</span></legend>
+                            <div class="review-rating-options">
+                                @foreach ([1 => 'Poor', 2 => 'Fair', 3 => 'Good', 4 => 'Very good', 5 => 'Excellent'] as $value => $label)
+                                    <label class="review-rating-choice">
+                                        <input type="radio" name="rating" value="{{ $value }}"
+                                               @checked((string) old('rating') === (string) $value)>
+                                        <span>
+                                            <b aria-hidden="true">&#9733;</b>
+                                            <strong>{{ $value }}</strong>
+                                            <small>{{ $label }}</small>
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('rating')<span class="error-msg show">{{ $message }}</span>@enderror
+                        </fieldset>
+
+                        <div class="form-group">
+                            <label for="review_text">Written review <span class="label-hint">(optional)</span></label>
+                            <textarea id="review_text" name="review_text"
+                                      class="input-field @error('review_text') input-error @enderror"
+                                      rows="4" maxlength="1000"
+                                      placeholder="What went well? What should another student know?">{{ old('review_text') }}</textarea>
+                            <span class="field-hint">Keep it honest and relevant to this order. Your review is final after submission.</span>
+                            @error('review_text')<span class="error-msg show">{{ $message }}</span>@enderror
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            @include('partials.ui-icon', ['name' => 'star']) Submit review
+                        </button>
+                    </form>
+                </section>
+            @elseif ($order->review)
+                @include('partials.order-review', ['review' => $order->review, 'heading' => 'Your review'])
+            @endif
 
         </article>
 
@@ -139,6 +206,23 @@
                 legal. The controller checks again on submit, because the
                 seller may have changed the order since this page loaded.
             --}}
+            {{-- UC08. Payment is only possible while the order is accepted,
+                 and only until a receipt is with the seller or verified. --}}
+            @if ($order->status === 'accepted' && ! $order->payment?->isPending())
+                <a href="{{ route('payments.create', $order) }}" class="btn btn-primary btn-block">
+                    {{ $order->payment?->isRejected() ? 'Upload a new receipt' : 'Pay '.$order->displayTotal() }}
+                </a>
+            @endif
+
+            @if ($order->payment)
+                <div class="seller-card">
+                    <h2>Payment</h2>
+                    @include('partials.payment-status', ['payment' => $order->payment])
+                    <a href="{{ route('payments.receipt', $order) }}" target="_blank"
+                       class="receipt-link-inline">View your receipt</a>
+                </div>
+            @endif
+
             @if ($order->status === 'delivered')
                 <form method="POST" action="{{ route('orders.received', $order) }}">
                     @csrf

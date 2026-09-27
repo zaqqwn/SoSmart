@@ -1,0 +1,173 @@
+@extends('layouts.admin')
+
+@section('title', $managedUser->name)
+
+@section('content')
+
+<div class="admin-back-link">
+    <a href="{{ route('admin.users.index') }}">&larr; Back to user accounts</a>
+</div>
+
+@php
+    $initials = collect(preg_split('/\s+/', trim($managedUser->name)))
+        ->filter()
+        ->take(2)
+        ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+        ->implode('');
+@endphp
+
+<section class="admin-profile-head">
+    <span class="admin-profile-avatar">{{ $initials }}</span>
+    <div class="admin-profile-title">
+        <span class="eyebrow-label">{{ $managedUser->isAdmin() ? 'Administrator account' : 'Student account' }}</span>
+        <h1>{{ $managedUser->name }}</h1>
+        <p>{{ $managedUser->email }}</p>
+        @include('partials.account-status', ['status' => $managedUser->account_status])
+    </div>
+
+    @if ($managedUser->isStudent())
+        <div class="admin-profile-action">
+            @if ($managedUser->account_status === 'unverified')
+                <button type="button" class="btn btn-primary" data-dialog="verifyUserDialog">
+                    @include('partials.ui-icon', ['name' => 'check']) Verify account
+                </button>
+            @elseif ($managedUser->account_status === 'verified')
+                <button type="button" class="btn btn-danger" data-dialog="suspendUserDialog">
+                    @include('partials.ui-icon', ['name' => 'warning']) Suspend account
+                </button>
+            @elseif ($managedUser->account_status === 'suspended')
+                <button type="button" class="btn btn-primary" data-dialog="reinstateUserDialog">
+                    @include('partials.ui-icon', ['name' => 'shield']) Reinstate account
+                </button>
+            @endif
+        </div>
+    @endif
+</section>
+
+<div class="admin-profile-grid">
+    <section class="admin-panel">
+        <div class="admin-panel-head">
+            @include('partials.ui-icon', ['name' => 'user'])
+            <h2>Identity</h2>
+        </div>
+        <dl class="admin-detail-list">
+            <div><dt>Full name</dt><dd>{{ $managedUser->name }}</dd></div>
+            <div><dt>Email address</dt><dd>{{ $managedUser->email }}</dd></div>
+            @if ($student)
+                <div><dt>Matric number</dt><dd>{{ $student->matric_no }}</dd></div>
+            @elseif ($managedUser->admin)
+                <div><dt>Staff ID</dt><dd>{{ $managedUser->admin->staff_id }}</dd></div>
+            @endif
+            <div><dt>Account type</dt><dd>{{ ucfirst($managedUser->role) }}</dd></div>
+            <div>
+                <dt>Email verified</dt>
+                <dd>{{ $managedUser->email_verified_at?->format('j M Y, g:ia') ?? 'Not yet verified' }}</dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="admin-panel">
+        <div class="admin-panel-head">
+            @include('partials.ui-icon', ['name' => 'shield'])
+            <h2>Access and roles</h2>
+        </div>
+        <div class="admin-role-summary">
+            @if ($managedUser->isAdmin())
+                <span class="role-card is-active">Administrator</span>
+                <p>Administrator accounts are protected from UC17 student status actions.</p>
+            @else
+                <span class="role-card @if ($buyer) is-active @endif">Buyer {{ $buyer ? 'enabled' : 'not enabled' }}</span>
+                <span class="role-card @if ($seller) is-active @endif">Seller {{ $seller ? 'enabled' : 'not enabled' }}</span>
+                @if ($seller)
+                    <p>Emergency broadcasts: <strong>{{ $seller->is_available ? 'accepting matching requests' : 'opted out' }}</strong></p>
+                @endif
+            @endif
+        </div>
+    </section>
+</div>
+
+@if ($managedUser->isStudent())
+    <section class="admin-panel admin-activity-panel">
+        <div class="admin-panel-head">
+            @include('partials.ui-icon', ['name' => 'grid'])
+            <h2>Marketplace activity</h2>
+        </div>
+        <div class="admin-stat-grid">
+            <div><strong>{{ $stats['orders_placed'] }}</strong><span>Orders placed</span></div>
+            <div><strong>{{ $stats['broadcasts'] }}</strong><span>Broadcasts posted</span></div>
+            <div><strong>{{ $stats['listings'] }}</strong><span>Listings</span></div>
+            <div><strong>{{ $stats['orders_received'] }}</strong><span>Orders received</span></div>
+            <div>
+                <strong>{{ $stats['rating'] === null ? '—' : number_format($stats['rating'], 1) }}</strong>
+                <span>Seller rating ({{ $stats['reviews'] }} reviews)</span>
+            </div>
+        </div>
+
+        @if ($buyer?->default_delivery_location || $buyer?->delivery_notes)
+            <div class="admin-delivery-summary">
+                <strong>Saved buyer delivery details</strong>
+                <p>{{ $buyer->default_delivery_location ?: 'No default location' }}</p>
+                @if ($buyer->delivery_notes)<p>{{ $buyer->delivery_notes }}</p>@endif
+            </div>
+        @endif
+    </section>
+@endif
+
+{{-- ================= STATUS CONFIRMATION ================= --}}
+@if ($managedUser->isStudent() && $managedUser->account_status === 'unverified')
+    <dialog id="verifyUserDialog" class="modal confirm-modal" aria-labelledby="verify-user-title">
+        <div class="modal-head confirm-modal-head">
+            <span class="confirm-modal-symbol">@include('partials.ui-icon', ['name' => 'check'])</span>
+            <div><span class="eyebrow-label">Administrative verification</span><h2 id="verify-user-title">Verify this account?</h2></div>
+            <button type="button" class="modal-close" data-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body confirm-modal-body">
+            <p>This confirms that <strong>{{ $managedUser->name }}</strong> is allowed to use the student marketplace without completing OTP verification.</p>
+            <div class="confirm-modal-note">@include('partials.ui-icon', ['name' => 'shield']) Use this only after checking the student's UiTM identity.</div>
+            <form method="POST" action="{{ route('admin.users.verify', $managedUser) }}" class="modal-actions">
+                @csrf
+                <button type="button" class="btn btn-secondary" data-close>Cancel</button>
+                <button type="submit" class="btn btn-primary">Verify account</button>
+            </form>
+        </div>
+    </dialog>
+@elseif ($managedUser->isStudent() && $managedUser->account_status === 'verified')
+    <dialog id="suspendUserDialog" class="modal confirm-modal confirm-modal-danger" aria-labelledby="suspend-user-title">
+        <div class="modal-head confirm-modal-head">
+            <span class="confirm-modal-symbol">@include('partials.ui-icon', ['name' => 'warning'])</span>
+            <div><span class="eyebrow-label">Remove marketplace access</span><h2 id="suspend-user-title">Suspend this account?</h2></div>
+            <button type="button" class="modal-close" data-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body confirm-modal-body">
+            <p><strong>{{ $managedUser->name }}</strong> will be unable to log in. An existing session ends on its next protected request.</p>
+            <div class="confirm-modal-note">@include('partials.ui-icon', ['name' => 'warning']) Existing marketplace records remain for transaction history and can be restored by reinstating the account.</div>
+            <form method="POST" action="{{ route('admin.users.suspend', $managedUser) }}" class="modal-actions">
+                @csrf
+                <button type="button" class="btn btn-secondary" data-close>Keep active</button>
+                <button type="submit" class="btn btn-danger">Suspend account</button>
+            </form>
+        </div>
+    </dialog>
+@elseif ($managedUser->isStudent() && $managedUser->account_status === 'suspended')
+    <dialog id="reinstateUserDialog" class="modal confirm-modal" aria-labelledby="reinstate-user-title">
+        <div class="modal-head confirm-modal-head">
+            <span class="confirm-modal-symbol">@include('partials.ui-icon', ['name' => 'shield'])</span>
+            <div><span class="eyebrow-label">Restore marketplace access</span><h2 id="reinstate-user-title">Reinstate this account?</h2></div>
+            <button type="button" class="modal-close" data-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body confirm-modal-body">
+            <p><strong>{{ $managedUser->name }}</strong> will return to Verified status and may log in again.</p>
+            <form method="POST" action="{{ route('admin.users.reinstate', $managedUser) }}" class="modal-actions">
+                @csrf
+                <button type="button" class="btn btn-secondary" data-close>Cancel</button>
+                <button type="submit" class="btn btn-primary">Reinstate account</button>
+            </form>
+        </div>
+    </dialog>
+@endif
+
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/modal.js') }}?v={{ filemtime(public_path('js/modal.js')) }}"></script>
+@endsection

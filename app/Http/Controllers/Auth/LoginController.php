@@ -67,6 +67,14 @@ class LoginController extends Controller
         // login stops being valid the moment the user authenticates.
         $request->session()->regenerate();
 
+        // Students enter the marketplace; administrators enter their own
+        // protected workspace. The two roles are disjoint in the database.
+        if ($user->isAdmin()) {
+            // Do not honour an old intended student URL for an administrator.
+            // Role separation is more important than returning to /browse.
+            return redirect()->route('admin.dashboard');
+        }
+
         return redirect()->intended(route('browse'));
     }
 

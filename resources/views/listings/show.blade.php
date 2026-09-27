@@ -3,7 +3,7 @@
 @section('title', $listing->title)
 
 @section('styles')
-    <link rel="stylesheet" href="{{ asset('css/listings.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/listings.css') }}?v={{ filemtime(public_path('css/listings.css')) }}">
 @endsection
 
 @section('content')
@@ -81,6 +81,8 @@
                     The seller has paused this listing, so it cannot be ordered right now.
                 </div>
 
+            @elseif (! $listing->isOrderable())
+                <div class="alert alert-warning">This seller is not currently accepting orders.</div>
             @else
 
                 <form method="POST" action="{{ route('orders.store', $listing) }}" class="order-form">
@@ -140,5 +142,5 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('js/order-total.js') }}"></script>
+    <script src="{{ asset('js/order-total.js') }}?v={{ filemtime(public_path('js/order-total.js')) }}"></script>
 @endsection

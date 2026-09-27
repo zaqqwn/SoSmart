@@ -88,6 +88,13 @@ class BrowseListingsTest extends TestCase
         $this->actingAs($this->buyer())
             ->get('/browse')
             ->assertOk()
+            ->assertSee('Available now')
+            ->assertSee('Categories')
+            ->assertSee('All listings')
+            ->assertSee('href="'.route('browse').'" class="site-logo"', false)
+            ->assertSee('Search services, goods, descriptions, or seller names...')
+            ->assertSee('Broadcast now')
+            ->assertSee('href="'.route('broadcasts.create').'"', false)
             ->assertSee('Cheap Printing')
             ->assertSee('Danish Haikal');
     }
@@ -221,6 +228,16 @@ class BrowseListingsTest extends TestCase
             ->assertOk()
             ->assertSee('Nothing matches that yet')
             ->assertDontSee('Cheap Printing');
+    }
+
+    public function test_an_empty_marketplace_has_a_clear_message_without_a_category_gap(): void
+    {
+        $this->actingAs($this->buyer())
+            ->get('/browse')
+            ->assertOk()
+            ->assertSee('There are no available listings')
+            ->assertSee('right now.')
+            ->assertDontSee('listings in right now');
     }
 
     public function test_an_unknown_category_slug_shows_everything_rather_than_a_404(): void

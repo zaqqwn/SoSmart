@@ -88,6 +88,10 @@ class OrderController extends Controller
             return back()->with('problem', 'That listing was withdrawn while you were ordering. Nothing has been charged.');
         }
 
+        if (! $listing->isOrderable()) {
+            return back()->with('problem', 'This seller is not currently accepting orders.');
+        }
+
         $order = Order::fromListing(
             $buyer,
             $listing,
@@ -116,7 +120,10 @@ class OrderController extends Controller
 
         // 'open' is the default view: an order that is finished or called off
         // needs no attention.
-        $filter = (string) $request->query('filter', 'open');
+        $filter = $request->query('filter', 'open');
+        if (! in_array($filter, ['open', 'completed', 'cancelled', 'all'], true)) {
+            $filter = 'open';
+        }
 
         if ($buyer === null) {
             return view('orders.index', [
@@ -133,7 +140,7 @@ class OrderController extends Controller
              | the payment, so all four are loaded up front rather than one
              | query per row.
              */
-            ->with(['listing', 'broadcast.category', 'seller.user', 'payment'])
+            ->with(['listing.category', 'broadcast.category', 'seller.user', 'payment'])
             ->when($filter === 'open', fn ($query) => $query->open())
             ->when(
                 in_array($filter, ['completed', 'cancelled'], true),

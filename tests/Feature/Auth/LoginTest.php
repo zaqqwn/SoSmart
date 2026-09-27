@@ -47,6 +47,30 @@ class LoginTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_a_verified_admin_is_sent_to_the_admin_workspace(): void
+    {
+        $admin = User::create([
+            'name' => 'Encik Rahman',
+            'email' => 'rahman@uitm.edu.my',
+            'password' => 'secret1234',
+        ]);
+        $admin->role = 'admin';
+        $admin->account_status = 'verified';
+        $admin->email_verified_at = now();
+        $admin->save();
+        $admin->admin()->create(['staff_id' => 'STAFF001']);
+
+        // Even an intended student URL must not override the admin workspace.
+        $this->get('/browse')->assertRedirect('/login');
+
+        $this->post('/login', [
+            'email' => 'rahman@uitm.edu.my',
+            'password' => 'secret1234',
+        ])->assertRedirect('/admin');
+
+        $this->assertAuthenticatedAs($admin);
+    }
+
     public function test_a_wrong_password_is_refused(): void
     {
         $this->student();

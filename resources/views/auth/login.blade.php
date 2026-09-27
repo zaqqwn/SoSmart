@@ -3,7 +3,7 @@
 @section('title', 'Log in')
 
 @section('styles')
-    <link rel="stylesheet" href="{{ asset('css/auth.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/auth.css') }}?v={{ filemtime(public_path('css/auth.css')) }}">
 @endsection
 
 @section('nav')
@@ -54,5 +54,5 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('js/password-toggle.js') }}"></script>
+    <script src="{{ asset('js/password-toggle.js') }}?v={{ filemtime(public_path('js/password-toggle.js')) }}"></script>
 @endsection

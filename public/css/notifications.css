@@ -1,0 +1,196 @@
+/* ========================================================================== 
+   SMEB - notifications.css
+   UC05 inbox. The pale blue context separates information from green
+   marketplace work and amber emergency-broadcast work without changing the
+   project's forest, cream and gold identity.
+   ========================================================================== */
+
+.area-notifications {
+    background: linear-gradient(180deg, #eef4f2 0, var(--cream) 420px);
+}
+
+.notification-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 26px 0 24px;
+}
+
+.notification-header h1 {
+    margin-top: 5px;
+    font-size: 1.85rem;
+}
+
+.notification-header .btn .ui-icon {
+    width: 17px;
+    height: 17px;
+}
+
+.notification-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 22px 0 34px;
+}
+
+.notification-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.82);
+    box-shadow: 0 3px 15px rgba(22, 33, 15, 0.025);
+    overflow: hidden;
+}
+
+.notification-card.is-unread {
+    border-color: var(--forest-border);
+    background: #fff;
+    box-shadow: inset 4px 0 0 var(--forest), 0 4px 18px rgba(22, 33, 15, 0.045);
+}
+
+.notification-open {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    padding: 17px 19px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.notification-open:hover {
+    background: rgba(235, 243, 231, 0.52);
+}
+
+.notification-open:focus-visible {
+    outline: 2px solid var(--forest);
+    outline-offset: -3px;
+}
+
+.notification-symbol {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: var(--forest-light);
+    color: var(--forest);
+}
+
+.notification-symbol .ui-icon {
+    width: 22px;
+    height: 22px;
+}
+
+.notification-symbol-broadcast {
+    background: var(--gold-light);
+    color: var(--gold-dark);
+}
+
+.notification-symbol-response {
+    background: #e8f1ef;
+    color: #246458;
+}
+
+.notification-symbol-accepted {
+    background: var(--forest-light);
+    color: var(--forest);
+}
+
+.notification-content {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.notification-title-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.notification-title-row strong {
+    font-size: 0.96rem;
+}
+
+.notification-state {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--forest);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.notification-state-read {
+    background: var(--cream-dark);
+    color: var(--ink-muted);
+}
+
+.notification-body {
+    color: var(--ink-soft);
+    font-size: 0.86rem;
+    line-height: 1.5;
+}
+
+.notification-time {
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+}
+
+.notification-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--forest);
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.notification-empty .empty-state-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 13px;
+    border-radius: 50%;
+    background: var(--forest-light);
+    color: var(--forest);
+}
+
+.notification-empty .ui-icon {
+    width: 22px;
+    height: 22px;
+}
+
+@media (max-width: 700px) {
+    .notification-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .notification-open {
+        grid-template-columns: 42px minmax(0, 1fr);
+        padding: 15px;
+    }
+
+    .notification-symbol {
+        width: 42px;
+        height: 42px;
+    }
+
+    .notification-action {
+        grid-column: 2;
+    }
+}

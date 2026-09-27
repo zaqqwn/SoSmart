@@ -17,6 +17,13 @@
     margin-bottom: 18px;
     border-bottom: 1px solid var(--cream-dark);
     font-size: 1rem;
+    color: var(--forest-dark);
+}
+.panel {
+    box-shadow: 0 3px 16px rgba(22, 33, 15, 0.025);
+}
+.panel > h2 .ui-icon {
+    margin-right: 7px;
 }
 
 .subheading {
@@ -209,74 +216,4 @@ input[type="file"].input-field::file-selector-button:hover {
     color: var(--forest);
 }
 
-/* --- THE DIALOG --- */
-/* Centring comes from `dialog { margin: auto }` in main.css. */
-.modal {
-    width: min(440px, calc(100vw - 32px));
-
-    /* On a short window the box scrolls inside itself rather than running off
-       the top and bottom of the screen. */
-    max-height: calc(100vh - 48px);
-    overflow-y: auto;
-
-    padding: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: #fff;
-    color: var(--ink);
-}
-
-/* The dimmed area behind the box. A browser built-in, not an element we draw. */
-.modal::backdrop {
-    background: rgba(22, 33, 15, 0.45);
-}
-
-.modal-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 18px 22px;
-    border-bottom: 1px solid var(--cream-dark);
-}
-
-.modal-head h2 {
-    font-size: 1rem;
-}
-
-.modal-close {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: none;
-    font-size: 1.4rem;
-    line-height: 1;
-    color: var(--ink-muted);
-    cursor: pointer;
-}
-
-.modal-close:hover {
-    background: var(--cream-dark);
-    color: var(--ink);
-}
-
-.modal-body {
-    padding: 20px 22px 22px;
-}
-
-/* --- LABEL FOR SCREEN READERS ONLY --- */
-/* Visually gone, still announced. Not display:none, which would remove it
-   from the accessibility tree as well. */
-.visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
+/* The password popup uses the shared modal component in components.css. */

@@ -51,6 +51,23 @@ class Review extends Model
         return $this->order?->buyer;
     }
 
+    public function isRemovedByAdmin(): bool
+    {
+        return $this->moderation_status === 'removed';
+    }
+
+    public function removeByAdmin(): void
+    {
+        $this->moderation_status = 'removed';
+        $this->save();
+    }
+
+    public function restoreByAdmin(): void
+    {
+        $this->moderation_status = 'visible';
+        $this->save();
+    }
+
     /** "★★★★☆" for display. */
     public function stars(): string
     {

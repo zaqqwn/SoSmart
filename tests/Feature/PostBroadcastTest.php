@@ -1,0 +1,258 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Broadcast;
+use App\Models\Category;
+use App\Models\Listing;
+use App\Models\User;
+use App\Notifications\BroadcastPosted;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** UC14 Post Emergency Broadcast. */
+class PostBroadcastTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Category $printing;
+
+    private Category $transport;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->printing = Category::create([
+            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+        ]);
+        $this->transport = Category::create([
+            'name' => 'Transport', 'slug' => 'transport', 'icon' => 'car', 'type' => 'service',
+        ]);
+    }
+
+    // --- FIXTURES ---
+    private function student(
+        string $name,
+        string $matric,
+        bool $buyer = true,
+        bool $seller = false,
+        bool $verified = true,
+        bool $available = true
+    ): User {
+        $email = strtolower(str_replace(' ', '', $name)).'@student.uitm.edu.my';
+        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'password123']);
+        $user->account_status = $verified ? 'verified' : 'suspended';
+        $user->email_verified_at = $verified ? now() : null;
+        $user->save();
+
+        $student = $user->student()->create(['matric_no' => $matric]);
+        if ($buyer) {
+            $student->buyer()->create([]);
+        }
+        if ($seller) {
+            $student->seller()->create(['is_available' => $available]);
+        }
+
+        return $user->refresh();
+    }
+
+    private function listing(User $user, Category $category, string $status = 'available'): Listing
+    {
+        return $user->student->seller->listings()->create([
+            'category_id'        => $category->id,
+            'title'              => $category->name.' help',
+            'description'        => 'Available around campus.',
+            'price'              => '5.00',
+            'availability_status' => $status,
+        ]);
+    }
+
+    // --- ACCESS AND FORM ---
+    public function test_a_guest_is_sent_to_login_for_every_broadcast_action(): void
+    {
+        $this->get('/broadcasts')->assertRedirect('/login');
+        $this->get('/broadcasts/create')->assertRedirect('/login');
+        $this->post('/broadcasts')->assertRedirect('/login');
+        $this->get('/broadcasts/1')->assertRedirect('/login');
+    }
+
+    public function test_an_admin_cannot_use_the_student_broadcast_area(): void
+    {
+        $admin = User::create(['name' => 'Admin', 'email' => 'admin@uitm.edu.my', 'password' => 'password123']);
+        $admin->role = 'admin';
+        $admin->account_status = 'verified';
+        $admin->email_verified_at = now();
+        $admin->save();
+
+        $this->actingAs($admin)->get('/broadcasts')->assertForbidden();
+        $this->actingAs($admin)->get('/broadcasts/create')->assertForbidden();
+        $this->actingAs($admin)->post('/broadcasts', ['category_id' => $this->printing->id])->assertForbidden();
+    }
+
+    public function test_the_form_shows_categories_but_no_expiry_control(): void
+    {
+        $buyer = $this->student('Arif Iskandar', '2021000001');
+
+        $this->actingAs($buyer)->get('/broadcasts/create')
+            ->assertOk()
+            ->assertSee('Printing')
+            ->assertSee('Transport')
+            ->assertSee('Automatically expires after five minutes')
+            ->assertDontSee('name="expires_at"', false);
+    }
+
+    public function test_category_is_the_only_required_input(): void
+    {
+        $buyer = $this->student('Arif Iskandar', '2021000001');
+
+        $this->actingAs($buyer)->post('/broadcasts', [])
+            ->assertSessionHasErrors('category_id');
+
+        $this->actingAs($buyer)->post('/broadcasts', ['category_id' => $this->printing->id])
+            ->assertRedirect();
+
+        $broadcast = Broadcast::firstOrFail();
+        $this->assertNull($broadcast->description);
+        $this->assertNull($broadcast->compensation);
+    }
+
+    public function test_invalid_input_is_rejected_without_creating_a_broadcast(): void
+    {
+        $buyer = $this->student('Arif Iskandar', '2021000001');
+
+        $this->actingAs($buyer)->post('/broadcasts', [
+            'category_id' => ['not', 'an', 'id'],
+            'description' => str_repeat('x', 1001),
+            'compensation' => '1.999',
+        ])->assertSessionHasErrors(['category_id', 'description', 'compensation']);
+
+        $this->assertDatabaseCount('broadcasts', 0);
+    }
+
+    // --- POSTING AND ROUTING ---
+    public function test_posting_sets_owner_status_and_five_minute_expiry_on_the_server(): void
+    {
+        $buyer = $this->student('Arif Iskandar', '2021000001');
+        $other = $this->student('Mei Ling', '2021000002');
+
+        $response = $this->actingAs($buyer)->post('/broadcasts', [
+            'category_id' => $this->transport->id,
+            'description' => 'Need a ride to KTM now.',
+            'compensation' => '12.50',
+            // These are deliberately ignored: the client owns none of them.
+            'buyer_id' => $other->id,
+            'status' => 'closed',
+            'expires_at' => now()->addDay()->toDateTimeString(),
+        ]);
+
+        $broadcast = Broadcast::firstOrFail();
+        $response->assertRedirect(route('broadcasts.show', $broadcast));
+        $this->assertSame($buyer->id, $broadcast->buyer_id);
+        $this->assertSame('active', $broadcast->status);
+        $this->assertSame('12.50', $broadcast->compensation);
+        $this->assertGreaterThanOrEqual(295, now()->diffInSeconds($broadcast->expires_at, false));
+        $this->assertLessThanOrEqual(300, now()->diffInSeconds($broadcast->expires_at, false));
+    }
+
+    public function test_posting_creates_a_missing_buyer_subtype_but_viewing_does_not(): void
+    {
+        $student = $this->student('Farah Nadia', '2021000003', buyer: false);
+
+        $this->actingAs($student)->get('/broadcasts')->assertOk();
+        $this->assertFalse($student->student->isBuyer());
+
+        $this->actingAs($student)->post('/broadcasts', ['category_id' => $this->printing->id])
+            ->assertRedirect();
+        $this->assertTrue($student->student->refresh()->isBuyer());
+    }
+
+    // --- MATCHING SELLER NOTIFICATIONS ---
+    public function test_only_matching_available_verified_sellers_are_notified(): void
+    {
+        $buyer = $this->student('Arif Iskandar', '2021000001', seller: true);
+        $this->listing($buyer, $this->printing); // Self must be excluded.
+
+        $matching = $this->student('Aina Sofea', '2021000002', seller: true);
+        $this->listing($matching, $this->printing);
+
+        $optedOut = $this->student('Farah Nadia', '2021000003', seller: true, available: false);
+        $this->listing($optedOut, $this->printing);
+
+        $suspended = $this->student('Suspended Seller', '2021000004', seller: true, verified: false);
+        $this->listing($suspended, $this->printing);
+
+        $wrongCategory = $this->student('Mei Ling', '2021000005', seller: true);
+        $this->listing($wrongCategory, $this->transport);
+
+        $pausedListing = $this->student('Danish Haikal', '2021000006', seller: true);
+        $this->listing($pausedListing, $this->printing, 'unavailable');
+
+        $this->actingAs($buyer)->post('/broadcasts', [
+            'category_id' => $this->printing->id,
+            'description' => 'Need 20 pages printed.',
+            'compensation' => '5.00',
+        ])->assertSessionHas('status', 'Emergency request posted for five minutes. 1 matching seller was notified.');
+
+        $this->assertCount(1, $matching->notifications);
+        $notification = $matching->notifications->first();
+        $this->assertSame(BroadcastPosted::class, $notification->type);
+        $this->assertSame('Printing', $notification->data['category']);
+        $this->assertSame('5.00', $notification->data['compensation']);
+
+        foreach ([$buyer, $optedOut, $suspended, $wrongCategory, $pausedListing] as $notNotified) {
+            $this->assertCount(0, $notNotified->notifications);
+        }
+    }
+
+    // --- OWNERSHIP AND STATUS VIEWS ---
+    public function test_the_list_contains_only_the_buyers_own_requests_and_filters_by_real_expiry(): void
+    {
+        $arif = $this->student('Arif Iskandar', '2021000001');
+        $mei  = $this->student('Mei Ling', '2021000002');
+
+        $active = Broadcast::raise($arif->student->buyer, $this->printing->id, 'My active request');
+        $expired = Broadcast::raise($arif->student->buyer, $this->printing->id, 'My expired request');
+        $expired->forceFill(['expires_at' => now()->subMinute()])->save();
+        $closed = Broadcast::raise($arif->student->buyer, $this->transport->id, 'My closed request');
+        $closed->close();
+        Broadcast::raise($mei->student->buyer, $this->printing->id, 'Someone else request');
+
+        $this->actingAs($arif)->get('/broadcasts')
+            ->assertOk()
+            ->assertSee('My active request')
+            ->assertDontSee('My expired request')
+            ->assertDontSee('My closed request')
+            ->assertDontSee('Someone else request');
+
+        $this->actingAs($arif)->get('/broadcasts?filter=expired')
+            ->assertSee('My expired request')
+            ->assertDontSee('My active request');
+
+        $this->actingAs($arif)->get('/broadcasts?filter=closed')
+            ->assertSee('My closed request')
+            ->assertDontSee('My active request');
+
+        $this->assertSame('active', $active->effectiveStatus());
+        $this->assertSame('expired', $expired->refresh()->effectiveStatus());
+    }
+
+    public function test_a_buyer_cannot_open_another_buyers_request(): void
+    {
+        $arif = $this->student('Arif Iskandar', '2021000001');
+        $mei  = $this->student('Mei Ling', '2021000002');
+        $broadcast = Broadcast::raise($mei->student->buyer, $this->printing->id);
+
+        $this->actingAs($arif)->get("/broadcasts/{$broadcast->id}")->assertNotFound();
+        $this->actingAs($mei)->get("/broadcasts/{$broadcast->id}")
+            ->assertOk()
+            ->assertSee('Deadline')
+            ->assertSee('data-expires-at=', false);
+    }
+
+    public function test_a_malformed_broadcast_identifier_returns_not_found(): void
+    {
+        $buyer = $this->student('Arif Iskandar', '2021000001');
+        $this->actingAs($buyer)->get('/broadcasts/not-a-number')->assertNotFound();
+    }
+}

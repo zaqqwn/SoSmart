@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // 'auth' and 'guest' are already used there.
         $middleware->alias([
             'active' => \App\Http\Middleware\EnsureAccountIsActive::class,
+            'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

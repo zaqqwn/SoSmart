@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Superclass of the user hierarchy.
@@ -101,5 +103,59 @@ class User extends Authenticatable
     public function isSuspended(): bool
     {
         return $this->account_status === 'suspended';
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | UC17 account administration
+    |--------------------------------------------------------------------------
+    | Only Student accounts are managed here. Administrators cannot suspend
+    | themselves or one another through the student-account use case.
+    */
+
+    public function verifyByAdmin(): void
+    {
+        $this->changeStudentStatus('unverified', 'verified', function (self $user) {
+            // Administrative verification replaces the OTP decision, so both
+            // representations of verified email state must change together.
+            $user->email_verified_at = $user->email_verified_at ?? now();
+        });
+    }
+
+    public function suspendByAdmin(): void
+    {
+        $this->changeStudentStatus('verified', 'suspended');
+    }
+
+    public function reinstateByAdmin(): void
+    {
+        $this->changeStudentStatus('suspended', 'verified', function (self $user) {
+            // Keeps an older/imported suspended record internally consistent.
+            $user->email_verified_at = $user->email_verified_at ?? now();
+        });
+    }
+
+    private function changeStudentStatus(string $from, string $to, ?callable $beforeSave = null): void
+    {
+        DB::transaction(function () use ($from, $to, $beforeSave) {
+            $user = self::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
+
+            if (! $user->isStudent()) {
+                throw new RuntimeException('Administrator accounts cannot be changed here.');
+            }
+
+            if ($user->account_status !== $from) {
+                throw new RuntimeException('This account changed after the page was opened. Reload and try again.');
+            }
+
+            if ($beforeSave !== null) {
+                $beforeSave($user);
+            }
+
+            $user->account_status = $to;
+            $user->save();
+        });
+
+        $this->refresh();
     }
 }

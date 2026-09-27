@@ -1,119 +1,120 @@
 @extends('layouts.app')
 
-@section('title', 'Browse')
+@section('title', 'Available now')
 
 @section('styles')
-    <link rel="stylesheet" href="{{ asset('css/listings.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/listings.css') }}?v={{ filemtime(public_path('css/listings.css')) }}">
 @endsection
 
 @section('content')
 
-<div class="wrapper">
+<div class="marketplace-shell">
 
-    {{-- ================= HEADING ================= --}}
-    <div class="browse-header">
-        <h1>Browse the marketplace</h1>
-        {{--
-            Each @if starts on its own line. Blade only treats @if as a
-            directive when the @ is NOT preceded by a letter or digit - that
-            rule is what stops an email address like ali@if.com being compiled.
-            Writing "available@if (...)" would leave the @if as plain text and
-            then fail on the unmatched @endif.
-        --}}
-        <p class="page-intro">
-            {{ $listings->total() }} listing{{ $listings->total() === 1 ? '' : 's' }} available
-            @if ($activeCategory)
-                in {{ $activeCategory->name }}
-            @endif
-            @if ($term !== '')
-                matching &ldquo;{{ $term }}&rdquo;
-            @endif
-        </p>
-    </div>
-
-    {{-- ================= SEARCH ================= --}}
+    {{-- ================= CATEGORY RAIL ================= --}}
     {{--
-        GET, not POST. A search only reads, so the terms belong in the url:
-        the result is bookmarkable, shareable, and safe to reload. POST would
-        make the browser warn about resubmitting on every refresh.
-        No @csrf for the same reason - nothing is being changed.
+        On desktop this stays beside the feed, matching the prototype. On a
+        smaller screen CSS turns it back into a horizontal, scrollable row.
+        These are links because every filtered result has its own URL and can
+        be bookmarked or refreshed safely.
     --}}
-    <form method="GET" action="{{ route('browse') }}" class="search-form">
-
-        {{-- Searching inside Printing must stay inside Printing. --}}
-        @if ($activeCategory)
-            <input type="hidden" name="category" value="{{ $activeCategory->slug }}">
-        @endif
-
-        <input type="search" name="q" value="{{ $term }}" class="input-field"
-               placeholder="Search a listing, a description, or a seller's name..."
-               aria-label="Search listings and sellers">
-
-        <button type="submit" class="btn btn-primary">Search</button>
-
-        @if ($term !== '')
-            <a href="{{ route('browse', ['category' => $activeCategory?->slug]) }}"
-               class="btn btn-secondary">Clear</a>
-        @endif
-    </form>
-
-    {{-- ================= CATEGORY TABS ================= --}}
-    {{--
-        Links, not buttons: each one is a real url a student can bookmark.
-        The current search term is carried across so switching category does
-        not silently throw the search away.
-    --}}
-    <nav class="category-tabs" aria-label="Filter by category">
-
-        <a href="{{ route('browse', ['q' => $term ?: null]) }}"
-           class="category-tab @unless ($activeCategory) is-active @endunless">
-            All
-        </a>
-
-        @foreach ($categories as $category)
-            <a href="{{ route('browse', ['category' => $category->slug, 'q' => $term ?: null]) }}"
-               class="category-tab @if ($activeCategory?->id === $category->id) is-active @endif">
-                <span class="tab-icon">@include('partials.category-icon', ['icon' => $category->icon])</span>
-                {{ $category->name }}
+    <aside class="category-rail">
+        <h2>Categories</h2>
+        <nav class="category-list" aria-label="Filter listings by category">
+            <a href="{{ route('browse', ['q' => $term ?: null]) }}"
+               class="category-rail-link @unless ($activeCategory) is-active @endunless"
+               @unless ($activeCategory) aria-current="page" @endunless>
+                <span class="category-rail-icon">@include('partials.ui-icon', ['name' => 'grid'])</span>
+                All listings
             </a>
-        @endforeach
 
-    </nav>
+            @foreach ($categories as $category)
+                <a href="{{ route('browse', ['category' => $category->slug, 'q' => $term ?: null]) }}"
+                   class="category-rail-link @if ($activeCategory?->id === $category->id) is-active @endif"
+                   @if ($activeCategory?->id === $category->id) aria-current="page" @endif>
+                    <span class="category-rail-icon">@include('partials.category-icon', ['icon' => $category->icon])</span>
+                    {{ $category->name }}
+                </a>
+            @endforeach
+        </nav>
 
-    {{-- ================= RESULTS ================= --}}
-    @if ($listings->isEmpty())
+        <div class="broadcast-preview">
+            <span class="broadcast-preview-icon">@include('partials.ui-icon', ['name' => 'broadcast'])</span>
+            <h3>Need it urgently?</h3>
+            <p>Alert matching available sellers for five minutes when an ordinary listing does not fit.</p>
+            <a href="{{ route('broadcasts.create') }}" class="broadcast-preview-link">
+                Broadcast now @include('partials.ui-icon', ['name' => 'arrow'])
+            </a>
+        </div>
+    </aside>
 
-        <div class="empty-state">
-            <h2>Nothing matches that yet</h2>
-            <p>
-                @if ($term !== '')
-                    No listing or seller matches &ldquo;{{ $term }}&rdquo;
+    {{-- ================= SERVICE FEED ================= --}}
+    <section class="marketplace-feed" aria-labelledby="feed-title">
+        <header class="feed-heading">
+            <div>
+                <h1 id="feed-title">Available now</h1>
+                <p>
+                    {{ $listings->total() }} active listing{{ $listings->total() === 1 ? '' : 's' }}
+                    from verified UiTM students
                     @if ($activeCategory)
                         in {{ $activeCategory->name }}
                     @endif
-                @else
-                    There are no available listings in {{ $activeCategory?->name }} right now.
-                @endif
+                </p>
+            </div>
+        </header>
+
+        {{-- A search only reads, so GET keeps the result bookmarkable. --}}
+        <form method="GET" action="{{ route('browse') }}" class="feed-search">
+            @if ($activeCategory)
+                <input type="hidden" name="category" value="{{ $activeCategory->slug }}">
+            @endif
+
+            <span class="feed-search-icon">@include('partials.ui-icon', ['name' => 'search'])</span>
+            <input type="search" name="q" value="{{ $term }}"
+                   placeholder="Search services, goods, descriptions, or seller names..."
+                   aria-label="Search listings and sellers">
+            <button type="submit" class="btn btn-primary">Search</button>
+
+            @if ($term !== '')
+                <a href="{{ route('browse', ['category' => $activeCategory?->slug]) }}"
+                   class="btn btn-secondary">Clear</a>
+            @endif
+        </form>
+
+        @if ($term !== '')
+            <p class="search-summary">
+                Showing results for <strong>&ldquo;{{ $term }}&rdquo;</strong>
             </p>
-            <a href="{{ route('browse') }}" class="btn btn-secondary">Show everything</a>
-        </div>
+        @endif
 
-    @else
+        @if ($listings->isEmpty())
+            <div class="empty-state">
+                <h2>Nothing matches that yet</h2>
+                <p>
+                    @if ($term !== '')
+                        No listing or seller matches &ldquo;{{ $term }}&rdquo;
+                        @if ($activeCategory)
+                            in {{ $activeCategory->name }}
+                        @endif
+                    @else
+                        There are no available listings
+                        @if ($activeCategory)
+                            in {{ $activeCategory->name }}
+                        @endif
+                        right now.
+                    @endif
+                </p>
+                <a href="{{ route('browse') }}" class="btn btn-secondary">Show everything</a>
+            </div>
+        @else
+            <div class="listing-grid">
+                @foreach ($listings as $listing)
+                    @include('partials.listing-card', ['listing' => $listing])
+                @endforeach
+            </div>
 
-        <div class="listing-grid">
-            {{--
-                The listing is passed explicitly. @include would inherit it
-                from this loop anyway, but a partial that states what it needs
-                keeps working when it is included from somewhere else.
-            --}}
-            @foreach ($listings as $listing)
-                @include('partials.listing-card', ['listing' => $listing])
-            @endforeach
-        </div>
-
-        @include('partials.pagination', ['paginator' => $listings])
-
-    @endif
+            @include('partials.pagination', ['paginator' => $listings])
+        @endif
+    </section>
 
 </div>
 

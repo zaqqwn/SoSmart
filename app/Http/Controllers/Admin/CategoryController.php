@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Category;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+/** UC18 category administration. */
+class CategoryController extends Controller
+{
+    private const ICONS = ['food', 'print', 'car', 'box', 'tag'];
+
+    public function index(): View
+    {
+        return view('admin.categories.index', [
+            'categories' => Category::query()
+                ->withCount(['listings', 'broadcasts'])
+                ->orderBy('name')
+                ->get(),
+            'icons' => self::ICONS,
+        ]);
+    }
+
+    // --- CREATE A NEW MARKETPLACE CATEGORY ---
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $this->validateCategory($request);
+        $slug = Str::slug($validated['name']);
+
+        if ($slug === '') {
+            throw ValidationException::withMessages([
+                'name' => 'Enter a category name containing letters or numbers.',
+            ]);
+        }
+
+        if (Category::where('slug', $slug)->exists()) {
+            throw ValidationException::withMessages([
+                'name' => 'A category with this URL name already exists.',
+            ]);
+        }
+
+        Category::create([
+            'name' => $validated['name'],
+            'slug' => $slug,
+            'icon' => $validated['icon'],
+            'type' => $validated['type'],
+        ]);
+
+        return redirect()->route('admin.categories.index')->with('status', 'Category created.');
+    }
+
+    // --- EDIT DISPLAY DETAILS WITHOUT BREAKING OLD URLS ---
+    public function update(Request $request, Category $category): RedirectResponse
+    {
+        $validated = $this->validateCategory($request, $category, 'category'.$category->id);
+
+        $category->update([
+            'name' => $validated['name'],
+            'icon' => $validated['icon'],
+            'type' => $validated['type'],
+        ]);
+
+        return redirect()->route('admin.categories.index')->with('status', 'Category updated. Its URL stayed the same.');
+    }
+
+    // --- DELETE ONLY A CATEGORY THAT HAS NEVER BEEN USED ---
+    public function destroy(Category $category): RedirectResponse
+    {
+        $deleted = false;
+
+        try {
+            $deleted = DB::transaction(function () use ($category) {
+                $locked = Category::query()->lockForUpdate()->findOrFail($category->id);
+
+                if ($locked->listings()->exists() || $locked->broadcasts()->exists()) {
+                    return false;
+                }
+
+                return (bool) $locked->delete();
+            });
+        } catch (QueryException $exception) {
+            // A listing/broadcast may have been created after the check but
+            // before DELETE. The foreign key is the final source of truth.
+            if ((int) ($exception->errorInfo[1] ?? 0) !== 1451) {
+                throw $exception;
+            }
+        }
+
+        if (! $deleted) {
+            return redirect()->route('admin.categories.index')->with(
+                'problem',
+                'This category is already used by a listing or broadcast, so it cannot be deleted.'
+            );
+        }
+
+        return redirect()->route('admin.categories.index')->with('status', 'Unused category deleted.');
+    }
+
+    private function validateCategory(
+        Request $request,
+        ?Category $category = null,
+        ?string $errorBag = null
+    ): array
+    {
+        $rules = [
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('categories', 'name')->ignore($category?->id),
+            ],
+            'type' => ['required', Rule::in(['service', 'product'])],
+            'icon' => ['required', Rule::in(self::ICONS)],
+        ];
+
+        $messages = [
+            'name.required' => 'Enter a category name.',
+            'name.unique' => 'That category name is already in use.',
+            'type.in' => 'Choose service or product.',
+            'icon.in' => 'Choose one of the available category icons.',
+        ];
+
+        return $errorBag === null
+            ? $request->validate($rules, $messages)
+            : $request->validateWithBag($errorBag, $rules, $messages);
+    }
+}

@@ -39,7 +39,7 @@ class AccountStatusTest extends TestCase
         $this->actingAs($this->student())
             ->get('/browse')
             ->assertOk()
-            ->assertSee('Browse the marketplace');
+            ->assertSee('Available now');
     }
 
     public function test_a_visitor_who_is_not_logged_in_is_sent_to_the_login_page(): void

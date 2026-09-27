@@ -29,8 +29,10 @@ class ListingController extends Controller
         // one query serves both the tabs and the lookup below.
         $categories = Category::orderBy('name')->get();
 
-        $term = mb_substr(trim((string) $request->query('q', '')), 0, self::MAX_TERM_LENGTH);
-        $slug = trim((string) $request->query('category', ''));
+        $searchInput = $request->query('q', '');
+        $categoryInput = $request->query('category', '');
+        $term = is_string($searchInput) ? mb_substr(trim($searchInput), 0, self::MAX_TERM_LENGTH) : '';
+        $slug = is_string($categoryInput) ? trim($categoryInput) : '';
 
         // An unknown slug means no filter rather than a 404. A stale bookmark
         // or a mistyped url should land on the marketplace, not an error page.
@@ -84,6 +86,10 @@ class ListingController extends Controller
     // --- ONE LISTING IN FULL ---
     public function show(Listing $listing): View
     {
+        // Administrative removal means the content is no longer public even
+        // when somebody still has its old URL. Historical orders keep the row.
+        abort_if($listing->isRemovedByAdmin(), 404);
+
         /*
          | A withdrawn listing is still shown, with the order form replaced by
          | a notice. Returning 404 would claim the listing does not exist, when

@@ -32,6 +32,7 @@
     flex-direction: column;
     gap: 10px;
     padding-bottom: 44px;
+    padding-top: 10px;
 }
 
 .selling-row {
@@ -52,6 +53,21 @@
 .selling-row.is-paused .selling-thumb,
 .selling-row.is-paused .selling-main {
     opacity: 0.55;
+}
+
+.selling-row.is-removed {
+    border-color: #efd0d0;
+    background: #fffafa;
+}
+
+.selling-row.is-removed .selling-thumb,
+.selling-row.is-removed .selling-main {
+    opacity: 0.65;
+}
+
+.status-removed {
+    background: var(--danger-light);
+    color: var(--danger);
 }
 
 /* --- THUMBNAIL --- */
@@ -160,4 +176,138 @@
 /* The browser draws its own arrow; only the box is ours. */
 select.input-field {
     cursor: pointer;
+}
+
+/* ==========================================================================
+   UC12 Manage Incoming Order
+   ========================================================================== */
+
+/* --- SUB NAVIGATION --- */
+/* The Selling sub-nav sits directly under the page heading, and the status
+   filters sit under that, so the second row needs its own top spacing. */
+.filter-tabs {
+    margin-top: 10px;
+}
+
+/* --- A COUNT THAT WANTS ATTENTION --- */
+/* Amber rather than grey: this is work the seller has not done yet. */
+.tab-count-alert {
+    background: var(--gold);
+    color: var(--gold-dark);
+}
+
+.category-tab.is-active .tab-count-alert {
+    background: rgba(255, 255, 255, 0.28);
+    color: #fff;
+}
+
+/* --- A ROW WAITING ON THE SELLER --- */
+.order-row.needs-action {
+    border-color: var(--gold-border);
+    background: var(--gold-light);
+}
+
+.order-row.needs-action:hover {
+    border-color: var(--gold);
+}
+
+/* --- WHOSE MOVE IT IS --- */
+/* .next-step is the neutral panel from orders.css. When the move is the
+   seller's it takes the broadcast amber, so a glance is enough. */
+.next-step.is-yours {
+    background: var(--gold-light);
+    border-color: var(--gold-border);
+    color: var(--gold-dark);
+}
+
+/* --- THE BUYER'S NOTE --- */
+.buyer-note {
+    margin: 0 24px 24px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--cream);
+}
+
+.buyer-note h2 {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+}
+
+/* --- SELLER ATTENTION SUMMARY --- */
+.attention-banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 20px;
+    margin: 18px 0;
+    border: 1px solid var(--gold-border);
+    border-radius: var(--radius);
+    background: var(--gold-light);
+    color: var(--ink);
+    box-shadow: 0 3px 12px rgba(138, 83, 10, 0.04);
+}
+.attention-banner:hover {
+    border-color: var(--gold);
+    text-decoration: none;
+    background: #fff4d9;
+}
+.attention-banner > .ui-icon:last-child {
+    margin-left: auto;
+}
+.attention-banner strong {
+    display: block;
+    font-size: 0.9rem;
+}
+.attention-detail {
+    display: block;
+    color: var(--gold-dark);
+    font-size: 0.8rem;
+    margin-top: 3px;
+}
+.selling-tabs {
+    padding: 6px;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+}
+.selling-tabs .category-tab {
+    border: 0;
+    border-radius: var(--radius-sm);
+}
+.selling-header {
+    padding-top: 26px;
+}
+.selling-header h1 {
+    font-size: 1.85rem;
+}
+.order-action-label {
+    color: var(--gold-dark);
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-top: 4px;
+}
+.selling-row {
+    box-shadow: 0 2px 9px rgba(22, 33, 15, 0.025);
+}
+.selling-thumb {
+    width: 60px;
+    height: 60px;
+}
+@media (max-width: 560px) {
+    .selling-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .attention-banner {
+        padding: 15px;
+        gap: 10px;
+    }
 }

@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 
-    <link rel="stylesheet" href="{{ asset('css/main.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/header.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/main.css') }}?v={{ filemtime(public_path('css/main.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/header.css') }}?v={{ filemtime(public_path('css/header.css')) }}">
 
     {{-- Page specific stylesheets go here --}}
     @yield('styles')
@@ -20,6 +20,9 @@
 <div class="page">
 
     {{-- ================= HEADER ================= --}}
+    @auth
+        @include('partials.app-nav')
+    @else
     <header class="site-header">
         <div class="wrapper-wide">
 
@@ -28,43 +31,14 @@
                 <span>Student Marketplace</span>
             </a>
 
-            {{--
-                The two states need a different NUMBER of children, not just
-                different links, because .site-header .wrapper is laid out with
-                space-between:
-
-                  signed out - two children, so logo left and buttons right.
-                  signed in  - three children, so the middle one is centred,
-                               matching partials/app-nav.blade.php exactly.
-
-                That is why the @auth branch is not simply different contents
-                inside one <nav>.
-            --}}
-            @auth
-
-                <nav class="main-nav">
-                    <a href="{{ route('browse') }}" class="main-nav-link">Marketplace</a>
-                </nav>
-
-                <div class="user-box">
-                    <span class="user-name">{{ auth()->user()->name }}</span>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="btn btn-secondary btn-small">Log out</button>
-                    </form>
-                </div>
-
-            @else
-
-                {{-- Signed out: Log in / Register, supplied by the page. --}}
-                <nav class="site-nav">
-                    @yield('nav')
-                </nav>
-
-            @endauth
+            {{-- Signed out: Log in / Register, supplied by the page. --}}
+            <nav class="site-nav">
+                @yield('nav')
+            </nav>
 
         </div>
     </header>
+    @endauth
 
     {{-- ================= PAGE CONTENT ================= --}}
     <div class="page-body">

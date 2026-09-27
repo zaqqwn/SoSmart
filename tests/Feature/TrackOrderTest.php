@@ -120,6 +120,43 @@ class TrackOrderTest extends TestCase
             ->assertDontSee('Order #'.$open->id);
     }
 
+    public function test_order_rows_show_the_listing_photo_or_category_fallback(): void
+    {
+        $arif = $this->arif();
+
+        $withPhoto = $this->listing('Photo Printing');
+        $withPhoto->image_path = 'listings/printing-service.jpg';
+        $withPhoto->save();
+        Order::fromListing($arif->student->buyer, $withPhoto, 1);
+
+        // This second order has no uploaded image, so its category icon fills
+        // the same thumbnail position rather than leaving a blank row.
+        Order::fromListing($arif->student->buyer, $this->listing('Plain Printing'), 1);
+
+        $this->actingAs($arif)->get('/orders?filter=all')
+            ->assertOk()
+            ->assertSee('class="order-thumb', false)
+            ->assertSee('storage/listings/printing-service.jpg', false)
+            ->assertSee('order-thumb-fallback', false);
+    }
+
+    public function test_my_orders_navigation_count_includes_only_open_orders(): void
+    {
+        $arif = $this->arif();
+
+        foreach (['pending', 'accepted', 'in_progress', 'delivered', 'completed', 'cancelled'] as $status) {
+            $this->orderFor($arif->student->buyer, $status);
+        }
+
+        // Another buyer's order must never increase Arif's navigation count.
+        $mei = $this->student('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
+        $this->orderFor($mei->student->buyer, 'pending');
+
+        $this->actingAs($arif)->get('/browse')
+            ->assertOk()
+            ->assertSee('aria-label="4 open orders"', false);
+    }
+
     public function test_a_buyer_with_no_orders_sees_the_empty_state(): void
     {
         $this->actingAs($this->arif())

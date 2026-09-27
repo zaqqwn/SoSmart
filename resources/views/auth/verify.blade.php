@@ -3,7 +3,7 @@
 @section('title', 'Verify your email')
 
 @section('styles')
-    <link rel="stylesheet" href="{{ asset('css/auth.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/auth.css') }}?v={{ filemtime(public_path('css/auth.css')) }}">
 @endsection
 
 @section('content')

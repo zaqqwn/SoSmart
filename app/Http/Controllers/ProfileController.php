@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Throwable;
 
 /**
  * UC04 Manage Profile.
@@ -144,11 +145,7 @@ class ProfileController extends Controller
 
         $seller = $this->studentOrFail($request)->asSeller();
 
-        // Replacing leaves the old file behind otherwise, and every change
-        // would leak another orphan onto the disk.
-        if ($seller->qr_code_path) {
-            Storage::disk('public')->delete($seller->qr_code_path);
-        }
+        $oldPath = $seller->qr_code_path;
 
         /*
          | store() generates a random file name and ignores the one the browser
@@ -162,7 +159,21 @@ class ProfileController extends Controller
          */
         $path = $request->file('qr_code')->store('qr', 'public');
 
-        $seller->update(['qr_code_path' => $path]);
+        if (! $path) {
+            return back()->with('problem', 'Your QR could not be saved. Please try again.');
+        }
+
+        try {
+            $seller->update(['qr_code_path' => $path]);
+        } catch (Throwable $e) {
+            Storage::disk('public')->delete($path);
+            throw $e;
+        }
+
+        // Keep the working QR until its replacement is safely recorded.
+        if ($oldPath) {
+            Storage::disk('public')->delete($oldPath);
+        }
 
         return back()->with('status', 'Your DuitNow QR has been saved. You can publish listings now.');
     }

@@ -127,6 +127,18 @@ class Broadcast extends Model
                      ->where('expires_at', '<=', now());
     }
 
+    /** Expired in meaning, even before the scheduled cleanup updates status. */
+    public function scopeEffectivelyExpired(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query) {
+            $query->where('status', 'expired')
+                ->orWhere(function (Builder $query) {
+                    $query->where('status', 'active')
+                        ->where('expires_at', '<=', now());
+                });
+        });
+    }
+
     public function isLive(): bool
     {
         return $this->status === 'active' && $this->expires_at->isFuture();
@@ -140,6 +152,16 @@ class Broadcast extends Model
     public function secondsRemaining(): int
     {
         return max(0, (int) now()->diffInSeconds($this->expires_at, false));
+    }
+
+    /** Status shown to users; the deadline outranks a stale active column. */
+    public function effectiveStatus(): string
+    {
+        if ($this->status === 'closed') {
+            return 'closed';
+        }
+
+        return ($this->status === 'expired' || $this->hasLapsed()) ? 'expired' : 'active';
     }
 
     /**
@@ -179,7 +201,8 @@ class Broadcast extends Model
             ->where('seller_id', '!=', $this->buyer_id)
             ->whereHas('listings', function (Builder $q) {
                 $q->where('category_id', $this->category_id)
-                  ->where('availability_status', 'available');
+                  ->where('availability_status', 'available')
+                  ->where('moderation_status', 'visible');
             })
             ->whereHas('user', function (Builder $q) {
                 $q->where('account_status', 'verified');

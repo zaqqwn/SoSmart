@@ -8,18 +8,18 @@
 <article class="listing-card">
 
     {{-- --- THUMBNAIL --- --}}
-    <div class="listing-thumb">
+    <div class="listing-thumb listing-thumb-{{ $listing->category->type }}">
         @if ($listing->image_path)
             <img src="{{ asset('storage/'.$listing->image_path) }}" alt="{{ $listing->title }}">
         @else
             {{-- No photo uploaded, so fall back to the category symbol. --}}
             @include('partials.category-icon', ['icon' => $listing->category->icon])
         @endif
+
+        <span class="listing-category">{{ $listing->category->name }}</span>
     </div>
 
     <div class="listing-body">
-
-        <span class="eyebrow-label">{{ $listing->category->name }}</span>
 
         {{--
             Only the title is a link, but listings.css stretches its clickable
@@ -33,9 +33,7 @@
         <p class="listing-description">{{ $listing->description }}</p>
 
         {{-- --- WHO IS SELLING, AND HOW THEY RATE --- --}}
-        <div class="listing-meta">
-            <span class="listing-seller">{{ $listing->seller->user->name }}</span>
-
+        <div class="listing-review-row">
             @if ($listing->seller->reviews_count > 0)
                 {{--
                     reviews_avg_rating comes from withAvg() in the controller.
@@ -51,13 +49,27 @@
             @endif
         </div>
 
-        {{-- --- PRICE --- --}}
-        {{-- price_unit is a label, never a number. It is only ever printed. --}}
-        <div class="listing-price">
-            <strong>RM{{ $listing->price }}</strong>
-            @if ($listing->price_unit)
-                <span class="price-unit">{{ $listing->price_unit }}</span>
-            @endif
+        {{-- --- PRICE AND SELLER --- --}}
+        @php
+            // Turn "Aina Sofea" into "AS" for the small seller avatar.
+            $sellerInitials = collect(preg_split('/\s+/', trim($listing->seller->user->name)))
+                ->filter()
+                ->take(2)
+                ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+                ->implode('');
+        @endphp
+        <div class="listing-footer">
+            <div class="listing-price">
+                <strong>RM{{ $listing->price }}</strong>
+                @if ($listing->price_unit)
+                    <span class="price-unit">{{ $listing->price_unit }}</span>
+                @endif
+            </div>
+
+            <div class="listing-seller">
+                <span class="seller-avatar" aria-hidden="true">{{ $sellerInitials }}</span>
+                <span>{{ $listing->seller->user->name }}</span>
+            </div>
         </div>
 
     </div>

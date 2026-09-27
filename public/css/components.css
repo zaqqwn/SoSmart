@@ -36,7 +36,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    padding-bottom: 24px;
+    padding-bottom: 10px;
     border-bottom: 1px solid var(--border);
 }
 
@@ -210,4 +210,282 @@
     font-weight: 600;
     letter-spacing: 0.01em;
     white-space: nowrap;
+}
+
+/* --- COUNT INSIDE A TAB --- */
+/* The round pill holding a number, as in "Incoming orders (1)".
+   Lives here, not in orders.css, because both the order filter tabs and the
+   Selling sub-navigation use it — and the Selling pages do not load
+   orders.css. When only the colour rules were shared the badge rendered as a
+   flat highlight instead of a circle. */
+.tab-count {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 5px;
+    margin-left: 4px;
+    border-radius: 999px;
+    background: var(--cream-dark);
+    color: var(--ink-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.55;
+    text-align: center;
+}
+
+.category-tab.is-active .tab-count {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+}
+
+/* --- SHARED MODAL DIALOG --- */
+/* Profile password and seller payment confirmation use one component. The
+   browser supplies focus trapping, Escape handling and the backdrop layer. */
+.modal {
+    width: min(440px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 24px 70px rgba(22, 33, 15, 0.22);
+}
+
+.modal::backdrop {
+    background: rgba(22, 33, 15, 0.52);
+    backdrop-filter: blur(2px);
+}
+
+.modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--cream-dark);
+    background: linear-gradient(110deg, var(--forest-light), #fff);
+}
+
+.modal-head h2 {
+    font-size: 1rem;
+}
+
+.modal-close {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    font-size: 1.4rem;
+    line-height: 1;
+    color: var(--ink-muted);
+    cursor: pointer;
+}
+
+.modal-close:hover {
+    background: var(--cream-dark);
+    color: var(--ink);
+}
+
+.modal-body {
+    padding: 20px 22px 22px;
+}
+
+.confirm-modal {
+    width: min(500px, calc(100vw - 32px));
+}
+
+.confirm-modal-head {
+    justify-content: flex-start;
+}
+
+.confirm-modal-head .modal-close {
+    margin-left: auto;
+}
+
+.confirm-modal-symbol {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--forest);
+    color: #fff;
+}
+
+.confirm-modal-symbol .ui-icon {
+    width: 21px;
+    height: 21px;
+}
+
+.confirm-modal-body > p {
+    color: var(--ink-soft);
+}
+
+.confirm-modal-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 13px 14px;
+    border: 1px solid var(--forest-border);
+    border-radius: var(--radius-sm);
+    background: var(--forest-light);
+    color: var(--forest-dark);
+    font-size: 0.84rem;
+}
+
+.confirm-modal-note .ui-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.confirm-modal-danger .modal-head {
+    background: linear-gradient(110deg, var(--danger-light), #fff);
+}
+
+.confirm-modal-danger .confirm-modal-symbol {
+    background: var(--danger);
+}
+
+.confirm-modal-danger .confirm-modal-note {
+    border-color: var(--danger-border);
+    background: var(--danger-light);
+    color: var(--danger);
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+/* Visually hidden, but still announced by assistive technology. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* --- SECTION CONTEXT: SAME THEME, DIFFERENT TASK --- */
+.app-page {
+    background: linear-gradient(180deg, #f0f5ed 0, var(--cream) 400px);
+}
+.area-selling {
+    background: linear-gradient(180deg, #faf0d9 0, var(--cream) 430px);
+}
+.area-broadcasts {
+    background: linear-gradient(180deg, #fff1cc 0, var(--cream) 430px);
+}
+.area-orders {
+    background: linear-gradient(180deg, #edf3ec 0, var(--cream) 400px);
+}
+.area-profile {
+    background: linear-gradient(180deg, #f3eee3 0, var(--cream) 400px);
+}
+.section-context {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 25px;
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+}
+.section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--forest-dark);
+    font-weight: 600;
+}
+.area-selling .section-label {
+    color: var(--gold-dark);
+}
+.area-broadcasts .section-label {
+    color: var(--gold-dark);
+}
+.section-label .ui-icon {
+    width: 17px;
+    height: 17px;
+}
+.browse-header {
+    padding-top: 26px;
+    padding-bottom: 24px;
+}
+.browse-header h1 {
+    font-size: 1.85rem;
+}
+.detail-main, .seller-card {
+    box-shadow: 0 3px 16px rgba(22, 33, 15, 0.025);
+}
+.detail-grid > * {
+    min-width: 0;
+}
+.empty-state {
+    background: rgba(255, 255, 255, 0.72);
+    border-color: #cccdbd;
+}
+.category-tabs {
+    gap: 8px;
+    padding-bottom: 14px;
+}
+.category-tab {
+    transition: background 0.15s, border-color 0.15s;
+}
+.category-tab .ui-icon {
+    width: 17px;
+    height: 17px;
+}
+.back-link a {
+    display: inline-block;
+    padding: 5px 0;
+}
+.attention-symbol {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background: #ffe5ad;
+    color: var(--gold-dark);
+}
+@media (max-width: 640px) {
+    .section-caption {
+        display: none;
+    }
+    .wrapper, .wrapper-medium {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+    .browse-header h1 {
+        font-size: 1.55rem;
+    }
+    .category-tabs {
+        gap: 6px;
+    }
+    .category-tab {
+        padding: 7px 11px;
+        font-size: 0.8rem;
+    }
+    .modal-actions {
+        flex-direction: column-reverse;
+    }
+    .modal-actions .btn {
+        width: 100%;
+    }
 }

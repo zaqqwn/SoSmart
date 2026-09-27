@@ -6,6 +6,7 @@
 .site-header {
     background: #fff;
     border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 14px rgba(22, 33, 15, 0.035);
 }
 
 .site-header .wrapper-wide {
@@ -98,7 +99,9 @@
 }
 
 .main-nav-link {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 7px;
     padding: 8px 14px;
     border-radius: var(--radius-sm);
     color: var(--ink-soft);
@@ -114,8 +117,8 @@
 
 /* The page you are currently on. */
 .main-nav-link.is-active {
-    background: var(--forest-light);
-    color: var(--forest);
+    background: var(--forest);
+    color: #fff;
     font-weight: 600;
 }
 
@@ -145,6 +148,9 @@
 
 /* The name is a link to the profile once signed in. */
 a.user-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     padding: 8px 10px;
     border-radius: var(--radius-sm);
     color: var(--ink-soft);
@@ -160,4 +166,85 @@ a.user-name.is-active {
     background: var(--forest-light);
     color: var(--forest);
     font-weight: 600;
+}
+
+/* Count also appears on the signed-in public homepage. */
+.nav-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #4e340a;
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.main-nav-link.broadcast-link {
+    color: var(--gold-dark);
+}
+
+.main-nav-link.broadcast-link:hover {
+    background: var(--gold-light);
+    color: var(--gold-dark);
+}
+
+.main-nav-link.broadcast-link.is-active {
+    background: var(--gold);
+    color: #4e340a;
+}
+.header-left {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+.main-nav .ui-icon {
+    width: 17px;
+    height: 17px;
+}
+.site-header .wrapper-wide {
+    gap: 20px;
+}
+@media (max-width: 1100px) {
+    .site-header .wrapper-wide {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .main-nav {
+        order: 3;
+        flex-basis: 100%;
+        justify-content: center;
+        padding-top: 8px;
+        border-top: 1px solid var(--cream-dark);
+    }
+}
+@media (max-width: 520px) {
+    .site-header .wrapper-wide {
+        padding: 12px 16px;
+    }
+    .site-logo {
+        font-size: 0.85rem;
+        gap: 7px;
+    }
+    .user-box {
+        gap: 4px;
+    }
+    a.user-name {
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        padding: 6px;
+    }
+    .main-nav {
+        gap: 2px;
+    }
+    .main-nav-link {
+        padding: 9px 7px;
+        font-size: 0.8rem;
+        gap: 5px;
+    }
 }
