@@ -82,7 +82,11 @@ class DevelopmentSeeder extends Seeder
             'Comb binding with clear front cover. Same-day if before 4pm.', '3.50', 'per book');
 
         $campusRide = $this->listing($mei, $category['transport'], 'Campus Ride',
-            'Motorcycle pillion within campus grounds.', '8.00', 'per trip');
+            'Car transport from UiTM to nearby destinations.', '10.00', 'per trip');
+        $rideOptions = $campusRide->options()->createMany([
+            ['name' => 'UiTM to Merlimau', 'price' => '10.00'],
+            ['name' => 'UiTM to Melaka Sentral', 'price' => '40.00'],
+        ]);
 
         $ktmRun = $this->listing($mei, $category['transport'], 'KTM Station Drop-off',
             'Car ride to the KTM station. Boot space for one large bag.', '12.00', 'per trip');
@@ -124,7 +128,13 @@ class DevelopmentSeeder extends Seeder
         $working->payment()->create(['receipt_path' => 'receipts/meiling-nasilemak.jpg'])->verify();
 
         // delivered, waiting on the buyer to confirm
-        $justDelivered = $this->paidOrder($arif->student->buyer, $campusRide, 1, 'Main gate to Blok D');
+        $justDelivered = $this->paidOrder(
+            $arif->student->buyer,
+            $campusRide,
+            1,
+            'Pick up at the main gate',
+            $rideOptions[0]->id
+        );
         $justDelivered->markDelivered();
 
         // delivered over an hour ago — the auto-completion job should catch this
@@ -141,7 +151,14 @@ class DevelopmentSeeder extends Seeder
         $this->completedOrder($mei->student->buyer, $nasiLemak, 2, 4, 'Good but arrived 15 minutes late.');
         $this->completedOrder($arif->student->buyer, $printing, 25, 5, 'Cheapest on campus and no queue.');
         $this->completedOrder($aina->student->buyer, $binding, 1, 3, 'Binding was fine, cover was scratched.');
-        $this->completedOrder($aina->student->buyer, $campusRide, 1, 5, 'Quick and safe rider.');
+        $this->completedOrder(
+            $aina->student->buyer,
+            $campusRide,
+            1,
+            5,
+            'Quick and safe driver.',
+            $rideOptions[1]->id
+        );
 
         // ------------------------------------------------------------------
         // Broadcasts
@@ -273,9 +290,15 @@ class DevelopmentSeeder extends Seeder
     }
 
     /** Placed, accepted, paid and verified — so the order is in progress. */
-    private function paidOrder($buyer, Listing $listing, int $quantity, ?string $notes = null): Order
+    private function paidOrder(
+        $buyer,
+        Listing $listing,
+        int $quantity,
+        ?string $notes = null,
+        ?int $listingOptionId = null
+    ): Order
     {
-        $order = Order::fromListing($buyer, $listing, $quantity, $notes);
+        $order = Order::fromListing($buyer, $listing, $quantity, $notes, $listingOptionId);
         $order->accept();
         $order->payment()->create(['receipt_path' => 'receipts/seed-'.uniqid().'.jpg'])->verify();
 
@@ -283,9 +306,16 @@ class DevelopmentSeeder extends Seeder
     }
 
     /** The whole happy path, ending in a review. */
-    private function completedOrder($buyer, Listing $listing, int $quantity, int $rating, string $text): Order
+    private function completedOrder(
+        $buyer,
+        Listing $listing,
+        int $quantity,
+        int $rating,
+        string $text,
+        ?int $listingOptionId = null
+    ): Order
     {
-        $order = $this->paidOrder($buyer, $listing, $quantity);
+        $order = $this->paidOrder($buyer, $listing, $quantity, listingOptionId: $listingOptionId);
         $order->markDelivered();
         $order->markReceived();
         $order->review()->create(['rating' => $rating, 'review_text' => $text]);

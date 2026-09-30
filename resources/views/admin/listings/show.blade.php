@@ -44,6 +44,7 @@
         <dl class="admin-detail-list">
             <div><dt>Listing ID</dt><dd>#{{ $listing->id }}</dd></div>
             <div><dt>Price</dt><dd>{{ $listing->displayPrice() }}</dd></div>
+            <div><dt>Pricing type</dt><dd>{{ $listing->hasOptions() ? $listing->options->count().' buyer choices' : 'One price' }}</dd></div>
             <div><dt>Seller setting</dt><dd>{{ $listing->isAvailable() ? 'Available' : 'Unavailable' }}</dd></div>
             <div><dt>Admin setting</dt><dd>{{ $listing->isRemovedByAdmin() ? 'Removed' : 'Visible' }}</dd></div>
         </dl>
@@ -59,6 +60,17 @@
     </section>
 </div>
 
+@if ($listing->hasOptions())
+    <section class="admin-panel admin-description-panel">
+        <div class="admin-panel-head">@include('partials.ui-icon', ['name' => 'orders'])<h2>Buyer choices</h2></div>
+        <dl class="admin-detail-list">
+            @foreach ($listing->options as $option)
+                <div><dt>{{ $option->name }}</dt><dd>RM{{ $option->price }}</dd></div>
+            @endforeach
+        </dl>
+    </section>
+@endif
+
 <section class="admin-panel admin-description-panel">
     <div class="admin-panel-head">@include('partials.ui-icon', ['name' => 'orders'])<h2>Description</h2></div>
     <p>{{ $listing->description }}</p>
@@ -72,7 +84,7 @@
 @else
     <dialog id="removeListingDialog" class="modal confirm-modal confirm-modal-danger" aria-labelledby="remove-listing-title">
         <div class="modal-head confirm-modal-head"><span class="confirm-modal-symbol">@include('partials.ui-icon', ['name' => 'warning'])</span><div><span class="eyebrow-label">Marketplace moderation</span><h2 id="remove-listing-title">Remove this listing?</h2></div><button type="button" class="modal-close" data-close aria-label="Close">&times;</button></div>
-        <div class="modal-body confirm-modal-body"><p><strong>{{ $listing->title }}</strong> will disappear from Browse and cannot receive new orders. Existing orders remain intact.</p><div class="confirm-modal-note">@include('partials.ui-icon', ['name' => 'shield']) The seller cannot republish an admin-removed listing.</div><form method="POST" action="{{ route('admin.listings.remove', $listing) }}" class="modal-actions">@csrf<button type="button" class="btn btn-secondary" data-close>Keep listing</button><button type="submit" class="btn btn-danger">Remove listing</button></form></div>
+        <div class="modal-body confirm-modal-body"><p><strong>{{ $listing->title }}</strong> will disappear from Marketplace and cannot receive new orders. Existing orders remain intact.</p><div class="confirm-modal-note">@include('partials.ui-icon', ['name' => 'shield']) The seller cannot republish an admin-removed listing.</div><form method="POST" action="{{ route('admin.listings.remove', $listing) }}" class="modal-actions">@csrf<button type="button" class="btn btn-secondary" data-close>Keep listing</button><button type="submit" class="btn btn-danger">Remove listing</button></form></div>
     </dialog>
 @endif
 

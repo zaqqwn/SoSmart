@@ -60,7 +60,7 @@
         @endphp
         <div class="listing-footer">
             <div class="listing-price">
-                <strong>RM{{ $listing->price }}</strong>
+                <strong>@if ($listing->hasOptions())From @endif RM{{ $listing->price }}</strong>
                 @if ($listing->price_unit)
                     <span class="price-unit">{{ $listing->price_unit }}</span>
                 @endif

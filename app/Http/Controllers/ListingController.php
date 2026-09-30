@@ -58,6 +58,7 @@ class ListingController extends Controller
                     ->withCount('reviews'),
                 'seller.user',
             ])
+            ->withCount('options')
 
             // when() only applies the scope if the condition holds, so the
             // unfiltered marketplace and a filtered one are the same code path.
@@ -105,6 +106,15 @@ class ListingController extends Controller
                 ->withAvg('reviews', 'rating')
                 ->withCount('reviews'),
             'seller.user',
+            'options',
+            // The prototype treats reputation as part of the buying decision.
+            // These are the latest visible reviews across this seller's
+            // completed orders. Admin-removed reviews are already excluded by
+            // Seller::reviews(), and the buyer is eager loaded for each name.
+            'seller.reviews' => fn ($query) => $query
+                ->with('order.buyer.user')
+                ->orderByDesc('review_date')
+                ->limit(3),
         ]);
 
         return view('listings.show', ['listing' => $listing]);

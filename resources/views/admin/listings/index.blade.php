@@ -6,7 +6,6 @@
 
 <div class="admin-page-head">
     <div>
-        <span class="eyebrow-label">UC18 &middot; Marketplace moderation</span>
         <h1>Listings</h1>
         <p class="page-intro">Review marketplace content and remove a listing without erasing its order history.</p>
     </div>
@@ -68,7 +67,7 @@
                     </td>
                     <td>{{ $listing->seller->user->name }}</td>
                     <td><span class="role-pill">{{ $listing->category->name }}</span></td>
-                    <td><strong>RM{{ $listing->price }}</strong></td>
+                    <td><strong>@if ($listing->hasOptions())From @endif RM{{ $listing->price }}</strong></td>
                     <td>{{ $listing->orders_count }}</td>
                     <td>
                         @if ($listing->isRemovedByAdmin())

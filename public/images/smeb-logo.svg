@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
+    <title id="title">SMEB marketplace broadcast logo</title>
+    <desc id="description">A market stall integrated into a megaphone with broadcast waves.</desc>
+
+    <!-- The amber megaphone doubles as the market-stall awning. -->
+    <path
+        fill="#fcab28"
+        d="M84 204 207 150c60 0 112-22 158-60 17-14 43-2 43 20v174c0 23-27 34-44 18l-25-24c-7 26-30 44-58 44-31 0-57-24-59-54-2 30-28 54-59 54-33 0-60-27-60-60v-17l-19-9c-14-7-14-25 0-32Z"
+    />
+
+    <!-- A compact stall frame anchors the marketplace meaning. -->
+    <path
+        fill="none"
+        stroke="#0d631b"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="28"
+        d="M137 316v78m190-78v78M112 394h240"
+    />
+
+    <!-- Two waves distinguish the five-minute emergency broadcast. -->
+    <path
+        fill="none"
+        stroke="#fcab28"
+        stroke-linecap="round"
+        stroke-width="24"
+        d="M433 169c24 25 24 63 0 88m28-119c42 42 42 108 0 150"
+    />
+</svg>

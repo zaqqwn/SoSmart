@@ -107,6 +107,7 @@ class ViewNotificationsTest extends TestCase
         $this->actingAs($user)->get('/notifications')
             ->assertOk()
             ->assertSee('You are all caught up')
+            ->assertSee('Always stored in your inbox.')
             ->assertSee('Unread')
             ->assertSee('All');
     }
@@ -124,6 +125,7 @@ class ViewNotificationsTest extends TestCase
 
         $this->actingAs($seller)->get('/notifications')
             ->assertOk()
+            ->assertSee('1</strong> unread update', false)
             ->assertSee('Fresh unread request')
             ->assertDontSee('Already opened request');
 

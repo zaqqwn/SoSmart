@@ -6,9 +6,8 @@
 
 <div class="admin-page-head">
     <div>
-        <span class="eyebrow-label">UC19 &middot; System oversight</span>
         <h1>Dashboard</h1>
-        <p class="page-intro">A read-only view of marketplace activity, payments and the emergency broadcast flow.</p>
+        <p class="page-intro">An overview of marketplace activity, payments and the emergency broadcast flow.</p>
     </div>
     <div class="admin-readonly-note">@include('partials.ui-icon', ['name' => 'eye']) Monitoring only</div>
 </div>

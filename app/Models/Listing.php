@@ -65,6 +65,25 @@ class Listing extends Model
         return $this->hasMany(Order::class, 'listing_id', 'id');
     }
 
+    public function options(): HasMany
+    {
+        return $this->hasMany(ListingOption::class)->orderBy('id');
+    }
+
+    /** Uses an eager-loaded count/collection when available to avoid N+1 queries. */
+    public function hasOptions(): bool
+    {
+        if (array_key_exists('options_count', $this->attributes)) {
+            return (int) $this->attributes['options_count'] > 0;
+        }
+
+        if ($this->relationLoaded('options')) {
+            return $this->options->isNotEmpty();
+        }
+
+        return $this->options()->exists();
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Scopes — the browse screen (UC06) is built from these
@@ -183,6 +202,8 @@ class Listing extends Model
      */
     public function displayPrice(): string
     {
-        return 'RM'.$this->price.($this->price_unit ? ' '.$this->price_unit : '');
+        return ($this->hasOptions() ? 'From ' : '')
+            .'RM'.$this->price
+            .($this->price_unit ? ' '.$this->price_unit : '');
     }
 }

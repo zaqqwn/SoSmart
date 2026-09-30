@@ -90,6 +90,64 @@ class PlaceOrderTest extends TestCase
             ->assertSee('Place order');
     }
 
+    public function test_the_detail_page_shows_named_options_and_from_price(): void
+    {
+        $listing = $this->listing($this->sellerUser()->student->seller, '10.00');
+        $listing->options()->createMany([
+            ['name' => 'UiTM to Merlimau', 'price' => '10.00'],
+            ['name' => 'UiTM to Melaka Sentral', 'price' => '40.00'],
+        ]);
+
+        $this->actingAs($this->buyer())
+            ->get("/listings/{$listing->id}")
+            ->assertOk()
+            ->assertSee('From')
+            ->assertSee('UiTM to Merlimau')
+            ->assertSee('UiTM to Melaka Sentral')
+            ->assertSee('name="listing_option_id"', false);
+    }
+
+    public function test_the_detail_page_shows_only_visible_seller_reviews(): void
+    {
+        $seller = $this->sellerUser();
+        $listing = $this->listing($seller->student->seller);
+        $visibleBuyer = $this->buyer();
+        $hiddenBuyer = $this->student(
+            'Mei Ling',
+            'meiling@student.uitm.edu.my',
+            '2022556677'
+        );
+
+        $visibleOrder = Order::fromListing($visibleBuyer->student->buyer, $listing);
+        $visibleOrder->status = 'completed';
+        $visibleOrder->save();
+        $visibleOrder->review()->create([
+            'rating' => 5,
+            'review_text' => '<script>alert("review")</script> Clear printing and ready on time.',
+        ]);
+
+        $hiddenOrder = Order::fromListing($hiddenBuyer->student->buyer, $listing);
+        $hiddenOrder->status = 'completed';
+        $hiddenOrder->save();
+        $hiddenReview = $hiddenOrder->review()->create([
+            'rating' => 1,
+            'review_text' => 'This moderated text must stay hidden.',
+        ]);
+        $hiddenReview->removeByAdmin();
+
+        $this->actingAs($visibleBuyer)
+            ->get("/listings/{$listing->id}")
+            ->assertOk()
+            ->assertSee('Seller reviews (1)')
+            ->assertSee('Arif Iskandar')
+            ->assertSee('Clear printing and ready on time.')
+            ->assertSee('&lt;script&gt;alert(&quot;review&quot;)&lt;/script&gt;', false)
+            ->assertDontSee('<script>alert("review")</script>', false)
+            ->assertSee('5 out of 5 stars')
+            ->assertDontSee('This moderated text must stay hidden.')
+            ->assertDontSee('Mei Ling');
+    }
+
     public function test_a_listing_that_does_not_exist_is_a_404(): void
     {
         $this->actingAs($this->buyer())
@@ -157,6 +215,62 @@ class PlaceOrderTest extends TestCase
         $this->assertSame(20, (int) $order->quantity);
         $this->assertSame('pending', $order->status);
         $this->assertSame('Collect at Blok B after 4pm.', $order->notes);
+    }
+
+    public function test_a_buyer_option_is_validated_and_snapshotted_with_its_database_price(): void
+    {
+        $seller = $this->sellerUser();
+        $listing = $this->listing($seller->student->seller, '10.00');
+        $options = $listing->options()->createMany([
+            ['name' => 'UiTM to Merlimau', 'price' => '10.00'],
+            ['name' => 'UiTM to Melaka Sentral', 'price' => '40.00'],
+        ]);
+        $buyer = $this->buyer();
+
+        $this->actingAs($buyer)->post("/listings/{$listing->id}/order", [
+            'listing_option_id' => $options[1]->id,
+            'quantity' => 2,
+            'agreed_price' => '1.00',
+        ])->assertRedirect();
+
+        $order = Order::firstOrFail();
+        $this->assertSame('UiTM to Melaka Sentral', $order->selected_option);
+        $this->assertSame('40.00', $order->agreed_price);
+        $this->assertSame('80.00', $order->total());
+
+        $options[1]->update(['name' => 'Renamed later', 'price' => '99.00']);
+        $order->refresh();
+        $this->assertSame('UiTM to Melaka Sentral', $order->selected_option);
+        $this->assertSame('40.00', $order->agreed_price);
+
+        $this->actingAs($buyer)->get("/orders/{$order->id}")
+            ->assertOk()
+            ->assertSee('Selected option')
+            ->assertSee('UiTM to Melaka Sentral');
+    }
+
+    public function test_an_option_is_required_and_must_belong_to_the_ordered_listing(): void
+    {
+        $seller = $this->sellerUser();
+        $listing = $this->listing($seller->student->seller, '10.00');
+        $listing->options()->createMany([
+            ['name' => 'Route A', 'price' => '10.00'],
+            ['name' => 'Route B', 'price' => '20.00'],
+        ]);
+        $otherListing = $this->listing($seller->student->seller, '5.00');
+        $otherOption = $otherListing->options()->create(['name' => 'Other route', 'price' => '5.00']);
+        $buyer = $this->buyer();
+
+        $this->actingAs($buyer)
+            ->post("/listings/{$listing->id}/order", ['quantity' => 1])
+            ->assertSessionHasErrors('listing_option_id');
+
+        $this->actingAs($buyer)->post("/listings/{$listing->id}/order", [
+            'quantity' => 1,
+            'listing_option_id' => $otherOption->id,
+        ])->assertSessionHasErrors('listing_option_id');
+
+        $this->assertDatabaseCount('orders', 0);
     }
 
     /**

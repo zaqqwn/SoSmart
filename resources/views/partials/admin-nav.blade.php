@@ -1,8 +1,7 @@
 <header class="admin-topbar">
-    <a href="{{ route('admin.dashboard') }}" class="admin-brand">
-        <span class="admin-brand-mark">SM</span>
+    <a href="{{ route('admin.dashboard') }}" class="admin-brand" aria-label="SMEB administration dashboard">
+        @include('partials.brand-logo', ['class' => 'admin-brand-logo'])
         <span>
-            <strong>Student Marketplace</strong>
             <small>Administrator workspace</small>
         </span>
     </a>

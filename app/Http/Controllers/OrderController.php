@@ -46,12 +46,14 @@ class OrderController extends Controller
             [
                 'quantity' => ['required', 'integer', 'min:1', 'max:'.self::MAX_QUANTITY],
                 'notes'    => ['nullable', 'string', 'max:500'],
+                'listing_option_id' => ['nullable', 'integer'],
             ],
             [
                 'quantity.integer' => 'Enter how many you want as a whole number.',
                 'quantity.min'     => 'You have to order at least one.',
                 'quantity.max'     => 'That is more than a student seller can take in one order.',
                 'notes.max'        => 'Keep your note under 500 characters.',
+                'listing_option_id.integer' => 'Choose one of the options offered by this seller.',
             ]
         );
 
@@ -92,12 +94,23 @@ class OrderController extends Controller
             return back()->with('problem', 'This seller is not currently accepting orders.');
         }
 
-        $order = Order::fromListing(
-            $buyer,
-            $listing,
-            (int) $validated['quantity'],
-            $validated['notes'] ?? null
-        );
+        $optionId = isset($validated['listing_option_id'])
+            ? (int) $validated['listing_option_id']
+            : null;
+
+        try {
+            $order = Order::fromListing(
+                $buyer,
+                $listing,
+                (int) $validated['quantity'],
+                $validated['notes'] ?? null,
+                $optionId
+            );
+        } catch (RuntimeException $exception) {
+            return back()
+                ->withErrors(['listing_option_id' => 'That option is no longer available. Choose again.'])
+                ->withInput();
+        }
 
         return redirect()
             ->route('orders.show', $order)

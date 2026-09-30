@@ -5,7 +5,7 @@
 @section('content')
 
 <div class="admin-page-head">
-    <div><span class="eyebrow-label">UC19 &middot; Flagship feature oversight</span><h1>Emergency broadcasts</h1><p class="page-intro">Monitor request activity, response volume and conversion into ordinary orders.</p></div>
+    <div><h1>Emergency broadcasts</h1><p class="page-intro">Monitor request activity, response volume and conversion into ordinary orders.</p></div>
     <div class="admin-total"><strong>{{ $summary['all'] }}</strong><span>Total requests</span></div>
 </div>
 

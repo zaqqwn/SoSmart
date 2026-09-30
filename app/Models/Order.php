@@ -106,19 +106,39 @@ class Order extends Model
     | request input. Both are read from the source record.
     */
 
-    public static function fromListing(Buyer $buyer, Listing $listing, int $quantity = 1, ?string $notes = null): self
+    public static function fromListing(
+        Buyer $buyer,
+        Listing $listing,
+        int $quantity = 1,
+        ?string $notes = null,
+        ?int $listingOptionId = null
+    ): self
     {
-        $order = new self(['quantity' => $quantity, 'notes' => $notes]);
+        return DB::transaction(function () use ($buyer, $listing, $quantity, $notes, $listingOptionId) {
+            // Serialises buyer checkout with seller option edits. The selected
+            // price is always resolved from the current database state.
+            $lockedListing = Listing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
+            $optionQuery = $lockedListing->options();
+            $hasOptions = $optionQuery->exists();
+            $option = $listingOptionId === null ? null : $optionQuery->whereKey($listingOptionId)->first();
 
-        $order->buyer_id     = $buyer->buyer_id;
-        $order->seller_id    = $listing->seller_id;      // taken from the listing itself
-        $order->listing_id   = $listing->id;
-        $order->agreed_price = $listing->price;          // snapshot, not a live read
-        $order->status       = 'pending';
-        $order->save();
+            if (($hasOptions && $option === null) || (! $hasOptions && $listingOptionId !== null)) {
+                throw new RuntimeException('Choose a valid option for this listing.');
+            }
 
-        // order_date is a database default, so it is absent until reloaded.
-        return $order->refresh();
+            $order = new self(['quantity' => $quantity, 'notes' => $notes]);
+
+            $order->buyer_id        = $buyer->buyer_id;
+            $order->seller_id       = $lockedListing->seller_id;
+            $order->listing_id      = $lockedListing->id;
+            $order->agreed_price    = $option?->price ?? $lockedListing->price;
+            $order->selected_option = $option?->name;
+            $order->status          = 'pending';
+            $order->save();
+
+            // order_date is a database default, so it is absent until reloaded.
+            return $order->refresh();
+        });
     }
 
     /**

@@ -7,6 +7,10 @@
     <link rel="stylesheet" href="{{ asset('css/selling.css') }}?v={{ filemtime(public_path('css/selling.css')) }}">
 @endsection
 
+@section('scripts')
+    <script src="{{ asset('js/listing-options.js') }}?v={{ filemtime(public_path('js/listing-options.js')) }}"></script>
+@endsection
+
 @section('content')
 
 <div class="wrapper-medium">

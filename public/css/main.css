@@ -122,6 +122,14 @@ a:hover {
     padding: 0 24px;
 }
 
+/* Signed-in marketplace screens follow the prototype's wider 1200px shell.
+   Guest pages keep the calmer 1000px reading width above. */
+.app-page .wrapper {
+    max-width: 1200px;
+    padding-left: 32px;
+    padding-right: 32px;
+}
+
 .wrapper-narrow {
     max-width: 460px;
     margin: 0 auto;
@@ -365,6 +373,14 @@ h2 {
     max-width: 720px;
     margin: 0 auto;
     padding: 0 24px 48px;
+}
+
+/* Forms still need a readable line length, but 720px left excessive empty
+   space on desktop seller and broadcast pages. */
+.app-page .wrapper-medium {
+    max-width: 900px;
+    padding-left: 32px;
+    padding-right: 32px;
 }
 
 /* A destructive action. Outlined rather than solid red, so Delete does not

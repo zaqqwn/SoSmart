@@ -74,6 +74,7 @@ class ManageListingTest extends TestCase
             'category_id' => $this->printing->id,
             'title'       => 'Report Binding',
             'description' => 'Comb binding with a clear cover.',
+            'pricing_mode' => 'single',
             'price'       => '3.50',
             'price_unit'  => 'per book',
         ], $overrides);
@@ -141,6 +142,52 @@ class ManageListingTest extends TestCase
         $this->assertSame($user->id, (int) $listing->seller_id);
         // The database default: a new listing is live immediately.
         $this->assertTrue($listing->isAvailable());
+    }
+
+    public function test_a_seller_can_publish_named_price_options(): void
+    {
+        $user = $this->seller();
+
+        $this->actingAs($user)->post('/selling', $this->validPayload([
+            'title' => 'Transport service',
+            'pricing_mode' => 'options',
+            'price' => null,
+            'price_unit' => 'per trip',
+            'options' => [
+                ['name' => 'UiTM to Melaka Sentral', 'price' => '40.00'],
+                ['name' => 'UiTM to Merlimau', 'price' => '10.00'],
+            ],
+        ]))->assertRedirect('/selling');
+
+        $listing = Listing::with('options')->firstOrFail();
+
+        $this->assertSame('10.00', $listing->price);
+        $this->assertSame(
+            ['UiTM to Melaka Sentral', 'UiTM to Merlimau'],
+            $listing->options->pluck('name')->all()
+        );
+        $this->assertSame(['40.00', '10.00'], $listing->options->pluck('price')->all());
+    }
+
+    public function test_multiple_pricing_needs_two_distinct_valid_choices(): void
+    {
+        $user = $this->seller();
+
+        $this->actingAs($user)->post('/selling', $this->validPayload([
+            'pricing_mode' => 'options',
+            'options' => [['name' => 'Only choice', 'price' => '5.00']],
+        ]))->assertSessionHasErrors('options');
+
+        $this->actingAs($user)->post('/selling', $this->validPayload([
+            'pricing_mode' => 'options',
+            'options' => [
+                ['name' => 'Same route', 'price' => '5.00'],
+                ['name' => 'same route', 'price' => '6.00'],
+            ],
+        ]))->assertSessionHasErrors('options.1.name');
+
+        $this->assertDatabaseCount('listings', 0);
+        $this->assertDatabaseCount('listing_options', 0);
     }
 
     /**
@@ -231,6 +278,35 @@ class ManageListingTest extends TestCase
 
         $this->assertSame('Cheaper Printing', $listing->title);
         $this->assertSame('0.08', $listing->price);
+    }
+
+    public function test_editing_replaces_options_and_can_return_to_one_price(): void
+    {
+        $user = $this->seller();
+        $listing = $this->listing($user->student->seller);
+        $listing->options()->createMany([
+            ['name' => 'Old A', 'price' => '5.00'],
+            ['name' => 'Old B', 'price' => '8.00'],
+        ]);
+
+        $this->actingAs($user)->post("/selling/{$listing->id}", $this->validPayload([
+            'pricing_mode' => 'options',
+            'options' => [
+                ['name' => 'New A', 'price' => '12.00'],
+                ['name' => 'New B', 'price' => '9.00'],
+            ],
+        ]));
+
+        $this->assertSame('9.00', $listing->fresh()->price);
+        $this->assertSame(['New A', 'New B'], $listing->options()->pluck('name')->all());
+
+        $this->actingAs($user)->post("/selling/{$listing->id}", $this->validPayload([
+            'pricing_mode' => 'single',
+            'price' => '7.50',
+        ]));
+
+        $this->assertSame('7.50', $listing->fresh()->price);
+        $this->assertDatabaseCount('listing_options', 0);
     }
 
     /** Editing without choosing a new file must not wipe the existing photo. */

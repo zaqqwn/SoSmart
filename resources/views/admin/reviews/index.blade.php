@@ -5,7 +5,7 @@
 @section('content')
 
 <div class="admin-page-head">
-    <div><span class="eyebrow-label">UC18 &middot; Marketplace moderation</span><h1>Reviews</h1><p class="page-intro">Remove abusive feedback while retaining the one-review-per-order audit trail.</p></div>
+    <div><h1>Reviews</h1><p class="page-intro">Remove abusive feedback while retaining the one-review-per-order audit trail.</p></div>
     <div class="admin-total"><strong>{{ $summary['average'] === null ? '—' : number_format((float) $summary['average'], 1) }}</strong><span>Visible average</span></div>
 </div>
 

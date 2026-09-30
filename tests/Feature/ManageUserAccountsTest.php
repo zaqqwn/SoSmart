@@ -118,6 +118,26 @@ class ManageUserAccountsTest extends TestCase
             ->assertSee('Aina Sofea');
     }
 
+    public function test_user_directory_paginates_every_ten_accounts_and_keeps_filters(): void
+    {
+        $admin = $this->admin();
+
+        foreach (range('A', 'J') as $index => $letter) {
+            $this->student('Student '.$letter, (string) (2021000001 + $index));
+        }
+
+        $firstPage = $this->actingAs($admin)->get('/admin/users?status=verified');
+        $firstPage->assertOk()
+            ->assertViewHas('users', fn ($users) => $users->perPage() === 10 && $users->count() === 10)
+            ->assertDontSee('Student J')
+            ->assertSee('status=verified', false)
+            ->assertSee('page=2', false);
+
+        $this->actingAs($admin)->get('/admin/users?status=verified&page=2')
+            ->assertOk()
+            ->assertSee('Student J');
+    }
+
     public function test_admin_profile_shows_identity_roles_activity_and_themed_action(): void
     {
         $admin = $this->admin();

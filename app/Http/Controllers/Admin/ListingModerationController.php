@@ -14,7 +14,7 @@ use Illuminate\View\View;
 /** UC18 marketplace listing moderation. */
 class ListingModerationController extends Controller
 {
-    private const PER_PAGE = 12;
+    private const PER_PAGE = 10;
 
     private const MAX_SEARCH_LENGTH = 100;
 
@@ -41,7 +41,7 @@ class ListingModerationController extends Controller
 
         $listings = Listing::query()
             ->with(['category', 'seller.user'])
-            ->withCount('orders')
+            ->withCount(['orders', 'options'])
             ->when($status === 'available', fn (Builder $query) => $query
                 ->where('moderation_status', 'visible')
                 ->where('availability_status', 'available'))
@@ -84,7 +84,7 @@ class ListingModerationController extends Controller
     // --- ONE LISTING WITH ITS OWNER AND ORDER HISTORY ---
     public function show(Listing $listing): View
     {
-        $listing->load(['category', 'seller.user'])->loadCount('orders');
+        $listing->load(['category', 'seller.user', 'options'])->loadCount('orders');
 
         return view('admin.listings.show', ['listing' => $listing]);
     }

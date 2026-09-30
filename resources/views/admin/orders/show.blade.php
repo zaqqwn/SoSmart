@@ -20,6 +20,11 @@
     <div class="admin-transaction-total"><span>Expected total</span><strong>{{ $order->displayTotal() }}</strong><small>{{ $order->quantity }} &times; RM{{ $order->agreed_price }}</small></div>
 </section>
 
+<p class="admin-evidence-note">
+    @include('partials.ui-icon', ['name' => 'shield'])
+    UC19 is read-only. Administrators can inspect this evidence but cannot change the order, payment or review.
+</p>
+
 <div class="admin-profile-grid">
     <section class="admin-panel">
         <div class="admin-panel-head">@include('partials.ui-icon', ['name' => 'user'])<h2>Buyer</h2></div>
@@ -64,6 +69,9 @@
             @if ($order->listing)
                 <div><dt>Listing</dt><dd><a href="{{ route('admin.listings.show', $order->listing) }}">{{ $order->listing->title }}</a></dd></div>
                 <div><dt>Category</dt><dd>{{ $order->listing->category->name }}</dd></div>
+                @if ($order->selected_option)
+                    <div><dt>Selected option</dt><dd>{{ $order->selected_option }}</dd></div>
+                @endif
             @else
                 <div><dt>Broadcast</dt><dd><a href="{{ route('admin.broadcasts.show', $order->broadcast) }}">Request #{{ $order->broadcast->id }}</a></dd></div>
                 <div><dt>Category</dt><dd>{{ $order->broadcast->category->name }}</dd></div>
@@ -89,7 +97,5 @@
         </div>
     </section>
 @endif
-
-<p class="admin-readonly-footer">@include('partials.ui-icon', ['name' => 'eye']) UC19 is read-only. Buyer and seller lifecycle actions remain with the transaction parties.</p>
 
 @endsection

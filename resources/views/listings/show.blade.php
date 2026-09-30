@@ -8,131 +8,260 @@
 
 @section('content')
 
-<div class="wrapper">
+@php
+    // The same simple initials used on the browse cards, now at a larger size.
+    $sellerInitials = collect(preg_split('/\s+/', trim($listing->seller->user->name)))
+        ->filter()
+        ->take(2)
+        ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+        ->implode('');
 
-    <p class="back-link">
-        <a href="{{ url()->previous() === url()->current() ? route('browse') : url()->previous() }}">&larr; Back to browse</a>
-    </p>
+    $canOrder = ! $listing->isOwnedBy(auth()->user())
+        && $listing->isAvailable()
+        && $listing->isOrderable();
+    $selectedOption = $listing->hasOptions()
+        ? ($listing->options->firstWhere('id', (int) old('listing_option_id')) ?? $listing->options->first())
+        : null;
+    $initialUnitPrice = $selectedOption?->price ?? $listing->price;
+@endphp
 
-    <div class="detail-grid">
+<div class="wrapper listing-detail-shell">
 
-        {{-- ================= THE LISTING ================= --}}
-        <article class="detail-main">
+    {{-- ================= BREADCRUMB ================= --}}
+    <nav class="listing-breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ route('browse') }}">Home</a>
+        <span aria-hidden="true">|</span>
+        <a href="{{ route('browse', ['category' => $listing->category->slug]) }}">
+            {{ $listing->category->name }}
+        </a>
+        <span aria-hidden="true">|</span>
+        <span aria-current="page">{{ $listing->title }}</span>
+    </nav>
 
-            <div class="detail-thumb">
+    <div class="listing-detail-layout">
+
+        {{-- ================= LISTING INFORMATION ================= --}}
+        <main class="listing-detail-content">
+
+            <div class="listing-detail-media listing-detail-media-{{ $listing->category->type }}">
                 @if ($listing->image_path)
                     <img src="{{ asset('storage/'.$listing->image_path) }}" alt="{{ $listing->title }}">
                 @else
                     @include('partials.category-icon', ['icon' => $listing->category->icon])
                 @endif
+                <span class="listing-detail-category">{{ $listing->category->name }}</span>
             </div>
 
-            <div class="detail-body">
-
-                <span class="eyebrow-label">{{ $listing->category->name }}</span>
+            <header class="listing-detail-heading">
                 <h1>{{ $listing->title }}</h1>
 
-                <p class="detail-price">
-                    <strong>RM{{ $listing->price }}</strong>
-                    @if ($listing->price_unit)
-                        <span class="price-unit">{{ $listing->price_unit }}</span>
+                <div class="listing-detail-facts" aria-label="Listing status and seller rating">
+                    @if ($listing->isAvailable() && $listing->isOrderable())
+                        <span class="listing-state listing-state-available">
+                            <span aria-hidden="true"></span> Available
+                        </span>
+                    @elseif (! $listing->isAvailable())
+                        <span class="listing-state listing-state-paused">Paused by seller</span>
+                    @else
+                        <span class="listing-state listing-state-paused">Seller unavailable</span>
                     @endif
-                </p>
 
-                {{-- nl2br keeps the seller's line breaks. e() escapes first, so
-                     the description still cannot inject HTML. --}}
-                <div class="detail-description">{!! nl2br(e($listing->description)) !!}</div>
-
-            </div>
-
-        </article>
-
-        {{-- ================= SELLER AND ORDERING ================= --}}
-        <aside class="detail-side">
-
-            {{-- --- WHO YOU WOULD BE BUYING FROM --- --}}
-            <div class="seller-card">
-                <h2>Sold by</h2>
-                <p class="seller-name">{{ $listing->seller->user->name }}</p>
-
-                @if ($listing->seller->reviews_count > 0)
-                    <p class="seller-rating">
-                        &#9733; {{ number_format((float) $listing->seller->reviews_avg_rating, 1) }}
-                        <span class="rating-count">
-                            from {{ $listing->seller->reviews_count }}
+                    @if ($listing->seller->reviews_count > 0)
+                        <span class="listing-detail-rating">
+                            <span aria-hidden="true">&#9733;</span>
+                            {{ number_format((float) $listing->seller->reviews_avg_rating, 1) }}
+                            &middot; {{ $listing->seller->reviews_count }}
                             review{{ $listing->seller->reviews_count === 1 ? '' : 's' }}
                         </span>
-                    </p>
+                    @else
+                        <span class="listing-detail-rating listing-detail-rating-empty">No reviews yet</span>
+                    @endif
+                </div>
+            </header>
+
+            <section class="listing-detail-section" aria-labelledby="listing-description-title">
+                <h2 id="listing-description-title">Description</h2>
+                {{-- nl2br preserves intentional lines; e() still escapes HTML. --}}
+                <div class="listing-detail-description">{!! nl2br(e($listing->description)) !!}</div>
+            </section>
+
+            {{-- ================= SELLER REVIEWS ================= --}}
+            <section class="listing-detail-section listing-review-section" aria-labelledby="seller-reviews-title">
+                <div class="listing-section-heading">
+                    <div>
+                        <h2 id="seller-reviews-title">Seller reviews ({{ $listing->seller->reviews_count }})</h2>
+                        <p>Feedback from completed orders with this seller.</p>
+                    </div>
+                    @if ($listing->seller->reviews_count > $listing->seller->reviews->count())
+                        <span>Latest {{ $listing->seller->reviews->count() }}</span>
+                    @endif
+                </div>
+
+                @if ($listing->seller->reviews->isEmpty())
+                    <div class="listing-reviews-empty">
+                        <span>@include('partials.ui-icon', ['name' => 'star'])</span>
+                        <div>
+                            <strong>No seller reviews yet</strong>
+                            <p>Completed buyers can leave feedback after receiving their order.</p>
+                        </div>
+                    </div>
                 @else
-                    <p class="seller-rating rating-none">No reviews yet</p>
+                    <div class="listing-review-list">
+                        @foreach ($listing->seller->reviews as $review)
+                            @php
+                                $reviewerName = $review->order?->buyer?->user?->name ?? 'Verified buyer';
+                                $reviewerInitials = collect(preg_split('/\s+/', trim($reviewerName)))
+                                    ->filter()
+                                    ->take(2)
+                                    ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+                                    ->implode('');
+                            @endphp
+                            <article class="listing-review-card">
+                                <span class="listing-review-avatar" aria-hidden="true">{{ $reviewerInitials }}</span>
+                                <div class="listing-review-content">
+                                    <header>
+                                        <div>
+                                            <strong>{{ $reviewerName }}</strong>
+                                            <span class="listing-review-stars"
+                                                  aria-label="{{ $review->rating }} out of 5 stars">
+                                                <span aria-hidden="true">{{ $review->stars() }}</span>
+                                            </span>
+                                        </div>
+                                        <time datetime="{{ $review->review_date?->toDateString() }}">
+                                            {{ $review->review_date?->format('j M Y') }}
+                                        </time>
+                                    </header>
+                                    <p>{{ $review->review_text ?: 'No written comment was added.' }}</p>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+
+        </main>
+
+        {{-- ================= PRICE, SELLER AND ORDER ================= --}}
+        <aside class="listing-order-column" aria-label="Order this listing">
+            <div class="listing-order-panel">
+                <div class="listing-order-price">@if ($listing->hasOptions())From @endif RM{{ $listing->price }}</div>
+                <p class="listing-order-unit">
+                    {{ $listing->price_unit ?: 'per order' }}
+                    <span aria-hidden="true">&middot;</span>
+                    Pay after seller accepts
+                </p>
+
+                <div class="listing-seller-summary">
+                    <span class="listing-seller-avatar" aria-hidden="true">{{ $sellerInitials }}</span>
+                    <div>
+                        <strong>{{ $listing->seller->user->name }}</strong>
+                        <p>
+                            @if ($listing->seller->user->isVerified())
+                                @include('partials.ui-icon', ['name' => 'check']) Verified student
+                            @else
+                                Seller account unavailable
+                            @endif
+                            @if ($listing->seller->reviews_count > 0)
+                                <span aria-hidden="true">&middot;</span>
+                                <span aria-label="Average rating {{ number_format((float) $listing->seller->reviews_avg_rating, 1) }} out of 5">
+                                    &#9733; {{ number_format((float) $listing->seller->reviews_avg_rating, 1) }}
+                                </span>
+                            @endif
+                        </p>
+                    </div>
+                </div>
+
+                {{-- --- ORDER FORM, OR AN ACCURATE REASON IT IS HIDDEN --- --}}
+                @if ($listing->isOwnedBy(auth()->user()))
+                    <div class="listing-order-notice">
+                        <span>@include('partials.ui-icon', ['name' => 'store'])</span>
+                        <div>
+                            <strong>This is your own listing</strong>
+                            <p>Buyers see the order form in this space.</p>
+                        </div>
+                    </div>
+                    <a href="{{ route('selling.edit', $listing) }}" class="btn btn-secondary btn-block">
+                        Manage this listing
+                    </a>
+                @elseif (! $listing->isAvailable())
+                    <div class="listing-order-notice listing-order-notice-warning">
+                        <span>@include('partials.ui-icon', ['name' => 'clock'])</span>
+                        <div>
+                            <strong>Ordering is paused</strong>
+                            <p>The seller has paused this listing, so it cannot be ordered right now.</p>
+                        </div>
+                    </div>
+                @elseif (! $listing->isOrderable())
+                    <div class="listing-order-notice listing-order-notice-warning">
+                        <span>@include('partials.ui-icon', ['name' => 'warning'])</span>
+                        <div>
+                            <strong>Seller unavailable</strong>
+                            <p>This seller is not currently accepting orders.</p>
+                        </div>
+                    </div>
+                @else
+                    <form method="POST" action="{{ route('orders.store', $listing) }}" class="order-form">
+                        @csrf
+
+                        <h2>Order details</h2>
+
+                        @if ($listing->hasOptions())
+                            <div class="form-group">
+                                <label for="listing_option_id">Choose an option</label>
+                                <select id="listing_option_id" name="listing_option_id"
+                                        class="input-field @error('listing_option_id') input-error @enderror" required>
+                                    @foreach ($listing->options as $option)
+                                        <option value="{{ $option->id }}" data-price="{{ $option->price }}"
+                                            @selected((int) old('listing_option_id', $selectedOption?->id) === $option->id)>
+                                            {{ $option->name }} &mdash; RM{{ $option->price }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <p class="field-hint">The selected price is saved with your order.</p>
+                                @error('listing_option_id')<span class="error-msg show">{{ $message }}</span>@enderror
+                            </div>
+                        @endif
+
+                        <div class="form-group">
+                            <label for="quantity">Quantity</label>
+                            <input type="number" id="quantity" name="quantity"
+                                   class="input-field @error('quantity') input-error @enderror"
+                                   value="{{ old('quantity', 1) }}" min="1" max="999" required
+                                   data-unit-price="{{ $initialUnitPrice }}">
+                            <span class="error-msg @error('quantity') show @enderror">
+                                @error('quantity'){{ $message }}@enderror
+                            </span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="notes">
+                                Notes for seller <span class="label-hint">&mdash; optional</span>
+                            </label>
+                            <textarea id="notes" name="notes" rows="3"
+                                      class="input-field @error('notes') input-error @enderror"
+                                      placeholder="Meeting point, preferences, or anything the seller should know.">{{ old('notes') }}</textarea>
+                            <span class="error-msg @error('notes') show @enderror">
+                                @error('notes'){{ $message }}@enderror
+                            </span>
+                        </div>
+
+                        {{-- Display only. Order::fromListing() reads the real
+                             price from the database when the form is sent. --}}
+                        <p class="order-total">
+                            Total <strong id="orderTotal">RM{{ $initialUnitPrice }}</strong>
+                        </p>
+
+                        <button type="submit" class="btn btn-primary btn-block">
+                            @include('partials.ui-icon', ['name' => 'bag'])
+                            Place order
+                        </button>
+
+                        <p class="form-footnote">
+                            Seller confirms before you pay by DuitNow QR.
+                        </p>
+                    </form>
                 @endif
             </div>
-
-            {{-- --- ORDER FORM, OR WHY THERE ISN'T ONE --- --}}
-            @if ($listing->isOwnedBy(auth()->user()))
-
-                <div class="alert alert-warning">
-                    This is your own listing. Manage it from your selling page.
-                </div>
-
-            @elseif (! $listing->isAvailable())
-
-                <div class="alert alert-warning">
-                    The seller has paused this listing, so it cannot be ordered right now.
-                </div>
-
-            @elseif (! $listing->isOrderable())
-                <div class="alert alert-warning">This seller is not currently accepting orders.</div>
-            @else
-
-                <form method="POST" action="{{ route('orders.store', $listing) }}" class="order-form">
-                    @csrf
-
-                    <h2>Place an order</h2>
-
-                    {{-- --- QUANTITY --- --}}
-                    <div class="form-group">
-                        <label for="quantity">How many</label>
-                        <input type="number" id="quantity" name="quantity"
-                               class="input-field @error('quantity') input-error @enderror"
-                               value="{{ old('quantity', 1) }}" min="1" max="999" required
-                               data-unit-price="{{ $listing->price }}">
-                        <span class="error-msg @error('quantity') show @enderror">
-                            @error('quantity'){{ $message }}@enderror
-                        </span>
-                    </div>
-
-                    {{-- --- NOTE TO THE SELLER --- --}}
-                    <div class="form-group">
-                        <label for="notes">
-                            Note for the seller <span class="label-hint">&mdash; optional</span>
-                        </label>
-                        <textarea id="notes" name="notes" rows="3"
-                                  class="input-field @error('notes') input-error @enderror"
-                                  placeholder="Where to meet, what to buy, anything they need to know.">{{ old('notes') }}</textarea>
-                        <span class="error-msg @error('notes') show @enderror">
-                            @error('notes'){{ $message }}@enderror
-                        </span>
-                    </div>
-
-                    {{--
-                        The running total is a convenience for the buyer only.
-                        Nothing here is submitted: the order's agreed_price is
-                        copied from the listing inside Order::fromListing().
-                    --}}
-                    <p class="order-total">
-                        Total <strong id="orderTotal">RM{{ $listing->price }}</strong>
-                    </p>
-
-                    <button type="submit" class="btn btn-primary btn-block">Place order</button>
-
-                    <p class="form-footnote">
-                        The seller confirms first. You pay by DuitNow QR after that.
-                    </p>
-                </form>
-
-            @endif
-
         </aside>
 
     </div>
@@ -142,5 +271,7 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('js/order-total.js') }}?v={{ filemtime(public_path('js/order-total.js')) }}"></script>
+    @if ($canOrder)
+        <script src="{{ asset('js/order-total.js') }}?v={{ filemtime(public_path('js/order-total.js')) }}"></script>
+    @endif
 @endsection

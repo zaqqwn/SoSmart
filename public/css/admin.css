@@ -37,16 +37,11 @@
     text-decoration: none;
 }
 
-.admin-brand-mark {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: var(--forest);
-    color: #fff;
-    font-size: 0.78rem;
-    font-weight: 700;
+.admin-brand-logo {
+    display: block;
+    width: 54px;
+    height: 46px;
+    object-fit: contain;
 }
 
 .admin-brand span:last-child,
@@ -56,7 +51,6 @@
     line-height: 1.35;
 }
 
-.admin-brand strong,
 .admin-account strong {
     font-size: 0.88rem;
 }
@@ -94,7 +88,7 @@
     grid-template-columns: 245px minmax(0, 1fr);
     flex: 1;
     width: 100%;
-    max-width: 1500px;
+    max-width: none;
     margin: 0;
 }
 
@@ -198,8 +192,9 @@ a.admin-menu-link:hover {
 
 .admin-content {
     min-width: 0;
-    padding: 34px clamp(24px, 4vw, 54px) 60px;
-    margin-left: 30%;
+    width: 100%;
+    padding: 34px clamp(24px, 2.6vw, 48px) 60px;
+    margin-left: 0;
 }
 
 .admin-content > .alert {
@@ -1501,6 +1496,22 @@ a.admin-menu-link:hover {
 
 .admin-delivery-summary p {
     color: var(--ink-soft);
+}
+
+/* The prototype lets the administration workspace use all space remaining
+   after the sidebar. Individual tables and dashboards previously stopped at
+   1120px, leaving a second artificial right margin on large screens. */
+@media (min-width: 951px) {
+    /* Dialogs keep their own compact modal width. Everything else is page
+       content and can use the workspace left beside the sidebar. */
+    .admin-content > :not(dialog) {
+        max-width: none;
+    }
+
+    .admin-content > .alert,
+    .admin-content > .pagination {
+        max-width: none;
+    }
 }
 
 @media (max-width: 950px) {

@@ -146,6 +146,30 @@ class ModerateMarketplaceContentTest extends TestCase
             ->assertOk();
     }
 
+    public function test_listing_directory_paginates_every_ten_listings_and_keeps_filters(): void
+    {
+        $admin = $this->admin();
+        $seller = $this->student('Aina Sofea', '2021000001', true);
+        $category = $this->category();
+
+        foreach (range(1, 11) as $number) {
+            $this->listing($seller, $category, 'Paginated listing '.str_pad((string) $number, 2, '0', STR_PAD_LEFT));
+        }
+
+        $url = '/admin/listings?status=available&category='.$category->id;
+        $firstPage = $this->actingAs($admin)->get($url);
+        $firstPage->assertOk()
+            ->assertViewHas('listings', fn ($listings) => $listings->perPage() === 10 && $listings->count() === 10)
+            ->assertDontSee('Paginated listing 01')
+            ->assertSee('status=available', false)
+            ->assertSee('category='.$category->id, false)
+            ->assertSee('page=2', false);
+
+        $this->actingAs($admin)->get($url.'&page=2')
+            ->assertOk()
+            ->assertSee('Paginated listing 01');
+    }
+
     // --- LISTING MODERATION ---
     public function test_removing_a_listing_hides_it_everywhere_but_preserves_history(): void
     {

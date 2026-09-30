@@ -13,7 +13,7 @@ use RuntimeException;
 /** UC17 Manage User Accounts. */
 class UserController extends Controller
 {
-    private const PER_PAGE = 12;
+    private const PER_PAGE = 10;
 
     private const MAX_SEARCH_LENGTH = 100;
 

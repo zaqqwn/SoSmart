@@ -5,7 +5,7 @@
 @section('content')
 
 <div class="admin-page-head">
-    <div><span class="eyebrow-label">UC18 &middot; Marketplace structure</span><h1>Categories</h1><p class="page-intro">Organise listings and decide which sellers receive each emergency broadcast.</p></div>
+    <div><h1>Categories</h1><p class="page-intro">Organise listings and decide which sellers receive each emergency broadcast.</p></div>
     <div class="admin-total"><strong>{{ $categories->count() }}</strong><span>Categories</span></div>
 </div>
 

@@ -6,7 +6,6 @@
 
 <div class="admin-page-head">
     <div>
-        <span class="eyebrow-label">UC17 &middot; Account administration</span>
         <h1>Manage users</h1>
         <p class="page-intro">Verify genuine student accounts, suspend misuse and restore access.</p>
     </div>

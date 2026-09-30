@@ -147,6 +147,12 @@
                         <dt>Unit price</dt>
                         <dd>RM{{ $order->agreed_price }}</dd>
                     </div>
+                    @if ($order->selected_option)
+                        <div>
+                            <dt>Selected option</dt>
+                            <dd>{{ $order->selected_option }}</dd>
+                        </div>
+                    @endif
                     <div>
                         <dt>Quantity</dt>
                         <dd>{{ $order->quantity }}</dd>

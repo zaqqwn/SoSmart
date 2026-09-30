@@ -53,6 +53,9 @@
 
             <p class="field-hint amount-note">
                 {{ $order->quantity }} &times; RM{{ $order->agreed_price }}.
+                @if ($order->selected_option)
+                    Selected option: <strong>{{ $order->selected_option }}</strong>.
+                @endif
                 This figure comes from the order, so you never type it in &mdash; there is
                 nothing to mistype and nothing to dispute.
             </p>

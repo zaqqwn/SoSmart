@@ -15,9 +15,8 @@
         <div class="header-left">
 
             {{-- --- LOGO, BACK TO THE MARKETPLACE --- --}}
-            <a href="{{ route('browse') }}" class="site-logo">
-                <span class="logo-mark">SM</span>
-                <span>Student Marketplace</span>
+            <a href="{{ route('browse') }}" class="site-logo" aria-label="SMEB marketplace home">
+                @include('partials.brand-logo', ['class' => 'site-logo-image'])
             </a>
 
         </div>

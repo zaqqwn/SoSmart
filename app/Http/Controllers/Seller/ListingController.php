@@ -10,6 +10,7 @@ use App\Models\Student;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Throwable;
@@ -28,6 +29,8 @@ class ListingController extends Controller
 
     private const MAX_IMAGE_KILOBYTES = 2048;
 
+    private const MAX_OPTIONS = 10;
+
     /*
     |--------------------------------------------------------------------------
     | The seller's own listings
@@ -42,7 +45,11 @@ class ListingController extends Controller
 
         $listings = $seller === null
             ? collect()
-            : $seller->listings()->with('category')->withCount('orders')->orderByDesc('id')->get();
+            : $seller->listings()
+                ->with('category')
+                ->withCount(['orders', 'options'])
+                ->orderByDesc('id')
+                ->get();
 
         return view('selling.index', [
             'seller'   => $seller,
@@ -83,10 +90,25 @@ class ListingController extends Controller
         }
 
         $validated = $this->validateListing($request);
+        $options = $this->optionAttributes($validated);
+        $attributes = $this->attributes($validated, $request, $options);
 
         // Created THROUGH the seller relation, so seller_id comes from the
         // signed-in user and can never arrive in the request.
-        $listing = $seller->listings()->create($this->attributes($validated, $request));
+        try {
+            $listing = DB::transaction(function () use ($seller, $attributes, $options) {
+                $listing = $seller->listings()->create($attributes);
+                $listing->options()->createMany($options);
+
+                return $listing;
+            });
+        } catch (Throwable $exception) {
+            if (isset($attributes['image_path'])) {
+                Storage::disk('public')->delete($attributes['image_path']);
+            }
+
+            throw $exception;
+        }
 
         return redirect()
             ->route('selling.index')
@@ -108,6 +130,8 @@ class ListingController extends Controller
                 ->with('problem', 'An administrator removed this listing, so it cannot be edited.');
         }
 
+        $listing->load('options');
+
         return view('selling.edit', [
             'listing'    => $listing,
             'categories' => Category::orderBy('name')->get(),
@@ -124,21 +148,32 @@ class ListingController extends Controller
         }
 
         $validated = $this->validateListing($request);
+        $options = $this->optionAttributes($validated);
 
-        $attributes = $this->attributes($validated, $request);
+        $attributes = $this->attributes($validated, $request, $options);
 
         $oldPath = $listing->image_path;
         try {
-            $listing->update($attributes);
-        } catch (Throwable $e) {
+            DB::transaction(function () use ($listing, $attributes, $options) {
+                // The listing row lock serialises this replacement with a
+                // buyer placing an order from one of the current options.
+                $locked = Listing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
+                $locked->update($attributes);
+                $locked->options()->delete();
+                $locked->options()->createMany($options);
+            });
+        } catch (Throwable $exception) {
             if (isset($attributes['image_path'])) {
                 Storage::disk('public')->delete($attributes['image_path']);
             }
-            throw $e;
+
+            throw $exception;
         }
         if (isset($attributes['image_path']) && $oldPath) {
             Storage::disk('public')->delete($oldPath);
         }
+
+        $listing->refresh();
 
         return redirect()
             ->route('selling.index')
@@ -217,20 +252,50 @@ class ListingController extends Controller
 
     private function validateListing(Request $request): array
     {
+        // Older open forms predate the pricing-mode control. Treat them as
+        // the original single-price form instead of rejecting a safe update.
+        if (! $request->has('pricing_mode')) {
+            $request->merge(['pricing_mode' => 'single']);
+        }
+
+        $optionInput = $request->input('options');
+        if (is_array($optionInput)) {
+            foreach ($optionInput as &$option) {
+                if (is_array($option) && isset($option['name']) && is_string($option['name'])) {
+                    $option['name'] = trim($option['name']);
+                }
+            }
+            unset($option);
+            $request->merge(['options' => $optionInput]);
+        }
+
         return $request->validate(
             [
                 'category_id' => ['required', 'integer', 'exists:categories,id'],
                 'title'       => ['required', 'string', 'max:150'],
                 'description' => ['required', 'string', 'max:2000'],
-                'price'       => ['required', 'numeric', 'min:0.01', 'max:'.self::MAX_PRICE],
+                'pricing_mode' => ['required', 'in:single,options'],
+                'price'       => ['exclude_if:pricing_mode,options', 'required', 'numeric', 'min:0.01', 'max:'.self::MAX_PRICE],
                 'price_unit'  => ['nullable', 'string', 'max:30'],
+                'options' => ['exclude_unless:pricing_mode,options', 'required', 'array', 'min:2', 'max:'.self::MAX_OPTIONS],
+                'options.*.name' => ['required', 'string', 'max:100', 'distinct:ignore_case'],
+                'options.*.price' => ['required', 'numeric', 'min:0.01', 'max:'.self::MAX_PRICE],
                 'image'       => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:'.self::MAX_IMAGE_KILOBYTES],
             ],
             [
                 'category_id.required' => 'Choose a category.',
                 'category_id.exists'   => 'That is not a category you can list under.',
+                'pricing_mode.required' => 'Choose whether this listing has one price or multiple options.',
                 'price.min'            => 'A price has to be at least RM0.01.',
                 'price.max'            => 'That is above the RM'.number_format(self::MAX_PRICE, 2).' limit for a campus listing.',
+                'options.required'     => 'Add at least two choices and prices.',
+                'options.min'          => 'Add at least two choices so the buyer has something to choose between.',
+                'options.max'          => 'A listing can have at most '.self::MAX_OPTIONS.' choices.',
+                'options.*.name.required' => 'Every choice needs a name.',
+                'options.*.name.distinct' => 'Each choice name must be different.',
+                'options.*.price.required' => 'Every choice needs a price.',
+                'options.*.price.min' => 'Every choice price must be at least RM0.01.',
+                'options.*.price.max' => 'A choice is above the RM'.number_format(self::MAX_PRICE, 2).' limit.',
                 'image.image'          => 'That file is not an image.',
                 'image.max'            => 'That photo is larger than 2MB.',
             ]
@@ -244,13 +309,17 @@ class ListingController extends Controller
      * database default, and an existing one keeps whatever the seller set with
      * the pause button. It is never something the form can post.
      */
-    private function attributes(array $validated, Request $request): array
+    private function attributes(array $validated, Request $request, array $options): array
     {
         $attributes = [
             'category_id' => $validated['category_id'],
             'title'       => $validated['title'],
             'description' => $validated['description'],
-            'price'       => $validated['price'],
+            // Multi-option cards show "From" this minimum. Checkout resolves
+            // the exact selected option again from listing_options.
+            'price'       => $options === []
+                ? $validated['price']
+                : $this->minimumOptionPrice($options),
             'price_unit'  => $validated['price_unit'] ?? null,
         ];
 
@@ -260,6 +329,36 @@ class ListingController extends Controller
         }
 
         return $attributes;
+    }
+
+    /** Only seller-controlled, validated names and prices reach the database. */
+    private function optionAttributes(array $validated): array
+    {
+        if (($validated['pricing_mode'] ?? 'single') !== 'options') {
+            return [];
+        }
+
+        return array_map(
+            fn (array $option) => [
+                'name' => trim($option['name']),
+                'price' => (string) $option['price'],
+            ],
+            $validated['options']
+        );
+    }
+
+    /** Fixed-point comparison keeps values such as 0.10 exact. */
+    private function minimumOptionPrice(array $options): string
+    {
+        $minimum = $options[0]['price'];
+
+        foreach ($options as $option) {
+            if (bccomp($option['price'], $minimum, 2) < 0) {
+                $minimum = $option['price'];
+            }
+        }
+
+        return $minimum;
     }
 
     /** Null only for an administrator, who has no students row. */

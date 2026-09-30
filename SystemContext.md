@@ -1,8 +1,8 @@
 # SMEB — Complete System Context
 
-Last consolidated: **27 September 2026**  
+Last consolidated: **29 September 2026**
 Current phase: **CSP650 development**  
-Current verified result: **272 tests, 1,344 assertions, all passing; 74 application routes**
+Current verified result: **281 tests, 1,406 assertions, all passing; 74 application routes**
 
 This is the single authoritative project context for the Student Marketplace with Emergency
 Broadcast System (SMEB). Read this file before changing the system. When implementation changes,
@@ -137,8 +137,8 @@ screen family that owns those statuses.
 Layout widths are deliberately separate:
 
 - `.wrapper-wide`: 1400px header/footer chrome;
-- `.wrapper`: 1000px reading content;
-- `.wrapper-medium`: 720px forms; and
+- `.wrapper`: 1000px guest reading content, overridden to a 1200px prototype shell in `.app-page`;
+- `.wrapper-medium`: 720px by default and 900px for signed-in forms; and
 - Buyer Home's service feed: 1200px to fit the persistent category rail and three cards.
 
 ### Visual language
@@ -151,6 +151,9 @@ Layout widths are deliberately separate:
 - Use icons, active navigation, section labels, restrained shadows, and contextual background
   tints. The result should be neither maximalist nor bare.
 - Colour must not be the only status signal; keep text labels and accessible attributes.
+- Signed-in Buyer/Seller pages use the prototype's 1200px shell rather than leaving a narrow
+  1000px strip in the middle of a desktop screen. Admin keeps its sidebar flush left and lets the
+  content column consume all remaining width; CSS Grid already supplies the sidebar offset.
 
 ### Current prototype alignment
 
@@ -158,12 +161,24 @@ Layout widths are deliberately separate:
 - Buyer 04 Home — Service Feed is implemented from `docs/web-prototype.html`: Home navigation,
   desktop category rail, responsive horizontal category row, “Available now” feed, seller-aware
   search, category-labelled listing media, seller initials, ratings, and price cards.
-- The signed-in logo returns to `/browse`.
+- UC05 Notifications follows the prototype's grouped activity-inbox design with a dependable
+  in-app-record explanation, unread/all counters, type-specific icons, compact activity rows and
+  matching empty states. It does not claim web push exists; database notifications are the current
+  reliable delivery layer.
+- The shared guest, signed-in and Admin headers use the combined marketplace/broadcast image mark.
+  The signed-in mark returns to `/browse`, and the former adjacent “Student Marketplace” label is
+  intentionally omitted so the new symbol stands alone.
 - The Emergency Broadcast panel links to the working UC14 five-minute request form. Broadcast
   screens use stronger amber styling and a dedicated navigation item.
 - Prototype-only Lowest price / Highest rated controls were omitted because their behaviour has
   not been designed or tested. A visual mock-up is not permission to invent a live feature.
-- The next prototype screen to align is **Buyer 05 Listing Detail**.
+- Buyer 05 Listing Detail now follows the prototype with a category breadcrumb, large listing
+  media, availability/rating pills, description, latest three visible seller reviews and a sticky
+  price/seller/order panel. Own, paused and unavailable states replace the form with an accurate
+  contextual notice. Removed reviews never appear or contribute to the derived rating.
+- The next prototype screen is **Buyer 06 Confirm Order**, but the prototype adds a separate
+  confirmation step while the implemented UC07 currently creates the pending order from Buyer 05.
+  Treat that as a flow decision, not a CSS-only change, before implementing it.
 - UC17–UC19 use a separate desktop administration layout with a sidebar, dashboard, account and
   marketplace tools, and read-only transaction monitoring. It is built in readable Blade/plain
   CSS rather than Filament, which would reintroduce the Tailwind/build stack this project
@@ -183,7 +198,7 @@ Layout widths are deliberately separate:
 
 ## 5. Finalised database design
 
-There are **13 domain tables**. Laravel also maintains infrastructure tables such as `cache`,
+There are **14 domain tables**. Laravel also maintains infrastructure tables such as `cache`,
 `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `password_reset_tokens`, and `sessions`.
 Migrations are authoritative for types and constraints.
 
@@ -217,9 +232,10 @@ A student may be both Buyer and Seller; the specialization is overlapping.
 | `admins` | `admin_id` PK/FK → users CASCADE; `staff_id` VARCHAR(50) UNIQUE |
 | `categories` | `id` PK; `name` VARCHAR(100); `slug` VARCHAR(100) UNIQUE; `icon` VARCHAR(50) NULL; `type` enum(service,product) default service |
 | `listings` | `id` PK; `seller_id` FK → sellers CASCADE; `category_id` FK → categories RESTRICT; `title` VARCHAR(150); `description`; `price` DECIMAL(8,2); `price_unit` VARCHAR(30) NULL; `image_path` NULL; `availability_status` enum(available,unavailable) default available; `moderation_status` enum(visible,removed) default visible |
+| `listing_options` | `id` PK; `listing_id` FK → listings CASCADE; `name` VARCHAR(100); `price` DECIMAL(8,2); UNIQUE(`listing_id`, `name`) |
 | `broadcasts` | `id` PK; `buyer_id` FK → buyers CASCADE; `category_id` FK → categories RESTRICT; `description` NULL; `compensation` DECIMAL(8,2) NULL; `status` enum(active,closed,expired) default active; `expires_at` default NOW()+5 minutes |
 | `broadcast_responses` | `id` PK; `broadcast_id` FK CASCADE; `seller_id` FK → sellers CASCADE; `message` NULL; `proposed_price` DECIMAL(8,2); `status` enum(pending,accepted,declined) default pending; generated `accepted_marker` |
-| `orders` | `id` PK; `buyer_id` FK → buyers RESTRICT; `seller_id` FK → sellers RESTRICT; `listing_id` FK NULL RESTRICT; `broadcast_id` FK NULL RESTRICT; `quantity` default 1; `agreed_price` DECIMAL(8,2); `notes` NULL; `status` enum(pending,accepted,in_progress,delivered,completed,cancelled) default pending; `order_date` default NOW(); `delivered_at` NULL |
+| `orders` | `id` PK; `buyer_id` FK → buyers RESTRICT; `seller_id` FK → sellers RESTRICT; `listing_id` FK NULL RESTRICT; `broadcast_id` FK NULL RESTRICT; `quantity` default 1; `agreed_price` DECIMAL(8,2); `selected_option` VARCHAR(100) NULL; `notes` NULL; `status` enum(pending,accepted,in_progress,delivered,completed,cancelled) default pending; `order_date` default NOW(); `delivered_at` NULL |
 | `payments` | `id` PK; `order_id` FK UNIQUE CASCADE; `receipt_path`; `status` enum(pending,verified,rejected) default pending; `verified_at` NULL; **no amount** |
 | `reviews` | `id` PK; `order_id` FK UNIQUE CASCADE; `rating` TINYINT; `review_text` NULL; `review_date` default NOW(); `moderation_status` enum(visible,removed) default visible |
 | `notifications` | Laravel database notification UUID PK; `type`; polymorphic recipient; `data`; `read_at` NULL; framework timestamps |
@@ -237,10 +253,12 @@ The application does not offer “Keep me logged in,” although Laravel's nulla
 5. `broadcast_responses` has UNIQUE(`broadcast_id`, `seller_id`): one editable offer per seller.
 6. Generated `accepted_marker` plus UNIQUE(`broadcast_id`, `accepted_marker`) allows at most one
    accepted response per broadcast while permitting many pending/declined rows.
+7. `listing_options` has UNIQUE(`listing_id`, `name`): one listing cannot repeat a buyer-choice
+   label. MySQL's normal case-insensitive collation and matching validation reject case-only copies.
 
 Delete behaviour expresses UML ownership:
 
-- **CASCADE = composition:** dependent subtype rows, payments, reviews, and responses disappear
+- **CASCADE = composition:** dependent subtype rows, listing options, payments, reviews, and responses disappear
   with their parent.
 - **RESTRICT = aggregation/history protection:** a referenced category, listing, buyer, seller,
   or broadcast cannot be deleted while an order needs it.
@@ -289,6 +307,7 @@ times have explicit names: `email_verified_at`, `order_date`, `delivered_at`, `v
   403 even if they guess a URL.
 - The directory searches name, email, matric number or staff ID and filters by verified,
   unverified or suspended status. Array-shaped and unknown filters safely fall back.
+- The account directory paginates at 10 rows and retains search/status filters across pages.
 - An administrator may inspect identity, Buyer/Seller subtypes and summary marketplace activity.
   No `last_active_at` is displayed because the schema does not store it.
 - Valid Student transitions are `unverified → verified`, `verified → suspended`, and
@@ -303,6 +322,7 @@ times have explicit names: `email_verified_at`, `order_date`, `delivered_at`, `v
 
 - The Admin workspace has separate Listings, Categories and Reviews screens with search/filter
   controls and themed confirmation dialogs. Students receive 403 for every UC18 route.
+- The listing directory paginates at 10 rows and retains search/category/status filters.
 - Removing a listing is a reversible moderation tombstone: `moderation_status=removed`. The row,
   uploaded image and existing orders remain for history, but Browse, direct listing detail, new
   orders and emergency-broadcast category matching all exclude it.
@@ -349,6 +369,11 @@ pending ──seller declines──> cancelled
 ```
 
 - `agreed_price` and seller are snapshotted from the listing, never accepted from request input.
+- A listing may instead contain 2–10 seller-defined named choices. Its `price` is atomically kept
+  at the cheapest choice for “From” displays. The buyer must select an option; checkout resolves
+  the current option through that listing and snapshots both its name and price on the order.
+  Later seller edits therefore cannot rewrite historical order wording or value. Single-price
+  listings and older open forms continue through the original path unchanged.
 - Payment must be verified before `in_progress`; there is no separate Start button.
 - Once payment is verified, cancellation is refused.
 - After acceptance, seller cancellation is deliberately not supported; exceptional cases are
@@ -363,6 +388,8 @@ pending ──seller declines──> cancelled
   first review. The database UNIQUE(`order_id`) and rating CHECK remain the final integrity layer.
 - Admin-removed reviews remain the order's final review but are hidden from students and excluded
   from the seller's derived rating until restored.
+- Listing detail shows the latest three visible reviews earned by that seller across completed
+  orders. Reviewer text is escaped, and the aggregate count/rating uses the same visible relation.
 
 ### Payment review (UC13)
 
@@ -492,6 +519,7 @@ Apply these consistently in new controllers:
 | QR creates Seller | A seller needs a payment destination before publishing; uploading the QR creates the seller subtype. “Become seller” is not a user goal/use case. |
 | One listings table for products/services | Both use the same browse, order, payment, and review flow; `categories.type` records the real-world difference. |
 | No inventory table | Sellers manually pause each listing, supporting one-off goods and repeatable services without false stock assumptions. |
+| Listing options plus order snapshot | Options belong to one listing and hold seller-controlled prices; the order stores the selected label and agreed price so later edits cannot rewrite a completed agreement. |
 | No cart | Direct QR payment is per seller and cannot be consolidated; a cart adds complexity without its main benefit. |
 | No payment amount field | The expected amount is already `quantity × agreed_price`; buyer-entered amounts create typo/fraud disagreement. |
 | Payment verification starts work | Seller verification is the moment the system knows the seller is willing to act on received funds; a second Start button would be forgotten. |
@@ -548,8 +576,11 @@ Use-case relationships:
 
 ### Next build order
 
-1. Scheduled jobs: delivered-order completion after 60 minutes and lapsed broadcast expiry.
-2. Buyer 05 Listing Detail visual alignment from the web prototype.
+1. Review Buyer 06 Confirm Order because its extra confirmation screen changes the current UC07
+   direct-submit flow; do not introduce it as a silent styling change.
+2. Continue visual alignment through the remaining use cases; when a prototype sketch is absent,
+   extend its established theme without inventing new system behaviour.
+3. Scheduled jobs: delivered-order completion after 60 minutes and lapsed broadcast expiry.
 
 Do not mistake an existing model method for a completed use case. A use case is complete only
 when its controller, authorization, routes, views, invalid paths, and tests exist.
@@ -562,7 +593,7 @@ when its controller, authorization, routes, views, invalid paths, and tests exis
 |---|---|
 | `Student::asBuyer()` | `firstOrCreate` buyer; call only from writes because GET must not create rows |
 | `Student::asSeller()` | creates seller subtype when a valid QR is uploaded |
-| `Order::fromListing(...)` | snapshots listing seller and price; request cannot choose them |
+| `Order::fromListing(...)` | locks the listing, validates any option through it, and snapshots seller, selected option and price; request cannot choose a price |
 | `Order::fromBroadcastResponse(...)` | creates broadcast-derived order at accepted |
 | `Order::transitionTo(...)` | locks/reloads and is the only lifecycle gate |
 | `Order::canBeCancelled()` | false after verified payment |
@@ -624,6 +655,12 @@ These are resolved behaviours that must not regress:
 | Administrator had no cross-system operational overview | UC19 dashboard and read-only order/payment/broadcast monitoring now expose accurate KPIs and evidence without adding mutation authority |
 | A stale `active` broadcast looked live to an administrator | monitoring uses the semantic expiry time as well as the stored status |
 | Numeric order/broadcast search could call an unavailable query helper | explicit primary-key comparison is used and regression-tested |
+| Listing detail omitted the reputation evidence shown in the prototype | latest visible seller reviews are eagerly loaded with buyer identity; removed reviews stay hidden and no rating is stored redundantly |
+| Desktop pages left excessive unused space beside the content | signed-in Buyer/Seller shells use 1200px, signed-in form shells use 900px, and Admin content fills the Grid column beside its flush-left sidebar |
+| Admin user/listing tables showed too many rows at once | both directories now paginate at exactly 10 rows and retain active filters |
+| One listing could not represent several seller-priced choices | normalized listing options drive a required buyer choice; the order snapshots its chosen label and database price |
+| Old listing forms failed after adding pricing modes | a missing mode is treated as the original single-price form, preserving safe stale-tab submissions |
+| UC19 order detail regression expected a missing boundary notice | the read-only administrator notice is restored and the full suite is green |
 
 ### UC13 regression examples
 
@@ -649,17 +686,24 @@ These are resolved behaviours that must not regress:
 
 ## 12. Test evidence
 
-Latest full MySQL suite, after UC19 Monitor Transactions:
+Latest full MySQL suite, after admin pagination, listing options, stale-form compatibility and the
+development-data reset:
 
 ```text
-272 tests passed
-1,344 assertions
-32.363 seconds
+281 tests passed
+1,406 assertions
+73.861 seconds
 ```
+
+Focused option + pagination run: **65 tests, 377 assertions** before one legacy empty-form
+expectation was adjusted; the corrected Manage Listing run passed **23 tests, 80 assertions**.
+Focused stale-form regression + Manage Listing run: **30 tests, 109 assertions**.
 
 Focused UC10 run: **12 tests, 84 assertions**.  
 Focused UC10 + order tracking + rating display: **45 tests, 183 assertions**.
-Focused UC05 run: **13 tests, 54 assertions**.
+Focused UC05 run after visual alignment: **13 tests, 56 assertions**.
+Focused Buyer 05 UC06 + UC07 run: **27 tests, 100 assertions**.
+Focused UC07 run: **12 tests, 52 assertions**.
 Focused UC17 run: **12 tests, 89 assertions**.  
 Focused UC17 + login + active-session rules: **26 tests, 139 assertions**.
 Focused UC18 run: **13 tests, 123 assertions**.
@@ -674,10 +718,10 @@ Focused UC19 + login redirect regression: **20 tests, 148 assertions**.
 | `AccountStatusTest` | active middleware and suspension | 5 |
 | `ManageProfileTest` | UC04 and upload safety | 16 |
 | `BrowseListingsTest` | UC06 feed, empty state, search, category and N+1 ceiling | 15 |
-| `PlaceOrderTest` | UC07 including price tampering | 11 |
+| `PlaceOrderTest` | UC07 including listing choices, option ownership/snapshots, detail reputation, review visibility/escaping and price tampering | 15 |
 | `TrackOrderTest` | UC09, ownership/IDOR, thumbnails and buyer open count | 18 |
 | `MakePaymentTest` | UC08 and private receipt storage | 17 |
-| `ManageListingTest` | UC11, ownership and RESTRICT deletion | 20 |
+| `ManageListingTest` | UC11, single/multi-price validation, option replacement, ownership and RESTRICT deletion | 23 |
 | `ManageIncomingOrderTest` | UC12 | 15 |
 | `VerifyPaymentTest` | UC13, stale actions, rollback, badges and themed confirmation | 20 |
 | `PostBroadcastTest` | UC14, expiry ownership, targeting, notification delivery and privacy | 11 |
@@ -685,8 +729,8 @@ Focused UC19 + login redirect regression: **20 tests, 148 assertions**.
 | `AcceptBroadcastResponseTest` | UC16 comparison, ownership, stale acceptance, exact order and winner notification | 11 |
 | `LeaveReviewTest` | UC10 validation, ownership, finality, safe display and derived seller rating | 12 |
 | `ViewNotificationsTest` | UC05 filters, badge, ownership, safe destinations, stale/unknown records and escaping | 13 |
-| `ManageUserAccountsTest` | UC17 admin gate, search/filter, profile, transitions, stale forms and account protection | 12 |
-| `ModerateMarketplaceContentTest` | UC18 admin gate, listing/review tombstones, rating, broadcast targeting, category CRUD and stale actions | 13 |
+| `ManageUserAccountsTest` | UC17 admin gate, 10-row pagination, search/filter, profile, transitions, stale forms and account protection | 13 |
+| `ModerateMarketplaceContentTest` | UC18 admin gate, 10-row listing pagination, listing/review tombstones, rating, broadcast targeting, category CRUD and stale actions | 14 |
 | `MonitorTransactionsTest` | UC19 dashboard KPIs, exact totals, order/payment filters, effective broadcast expiry, private evidence and read-only boundaries | 11 |
 | `SystemRegressionTest` | malformed input, suspended sellers, replacement-file safety | 7 |
 | Feature + Unit example smoke tests | base application | 2 |
@@ -706,6 +750,14 @@ UC18 browser checks covered listing moderation, category management, review filt
 themed review-removal dialog without changing development moderation state.
 UC19 browser checks covered the dashboard, paginated order/payment table, broadcast monitor,
 broadcast offer history and converted-order detail without changing development transaction state.
+UC05 visual-alignment browser checks covered its desktop header, dependable-inbox panel, filter
+tabs and zero-notification empty state. Populated rows for every implemented notification type are
+covered by the focused feature suite.
+Buyer 05 browser checks covered a populated seller-review page, live quantity change from 1 to 2
+with RM0.10 changing exactly to RM0.20, and the paused-listing notice with no order form.
+Shared-width browser checks covered Buyer Home, My Orders, Broadcast, Selling and Notifications at
+1200px. The Admin dashboard and orders table were checked at a 1920px viewport: its 245px sidebar
+remained flush left while the 1660px content column and 1564px table used the remaining workspace.
 
 ---
 
@@ -723,9 +775,10 @@ Seeded accounts use password `password`.
 | `farah@student.uitm.edu.my` | buyer + seller, broadcast opt-out |
 | `nurul@student.uitm.edu.my` | unverified account gate |
 
-Base seeder intent: four categories, nine listings with one unavailable, fourteen orders across
-all six statuses, all three payment statuses, and three broadcasts. Development data may contain
-additional records created manually. `PlaceholderMedia` draws harmless QR/receipt placeholders;
+Base seeder result after the 29 September reset: seven users, four categories, nine listings with
+one unavailable, two options on `Campus Ride`, fourteen orders across all six statuses, all three
+payment statuses, and three broadcasts. `Campus Ride` demonstrates “UiTM to Merlimau” at RM10 and
+“UiTM to Melaka Sentral” at RM40. `PlaceholderMedia` draws harmless QR/receipt placeholders;
 seeded QR images are not payable codes.
 
 ---

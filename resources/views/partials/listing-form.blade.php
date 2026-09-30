@@ -8,7 +8,19 @@
     One file so the two screens cannot drift apart: a field added here appears
     on both, validated by the same rules in the same controller.
 --}}
-@php $listing = $listing ?? null; @endphp
+@php
+    $listing = $listing ?? null;
+    $storedOptions = $listing?->relationLoaded('options')
+        ? $listing->options->map(fn ($option) => ['name' => $option->name, 'price' => $option->price])->all()
+        : [];
+    $pricingMode = old('pricing_mode', $storedOptions === [] ? 'single' : 'options');
+    $optionRows = old('options', $storedOptions);
+    $optionRows = is_array($optionRows) ? array_values($optionRows) : [];
+
+    while (count($optionRows) < 2) {
+        $optionRows[] = ['name' => '', 'price' => ''];
+    }
+@endphp
 
 {{-- --- CATEGORY --- --}}
 <div class="form-group">
@@ -53,30 +65,102 @@
     </span>
 </div>
 
-{{-- --- PRICE AND UNIT --- --}}
-<div class="form-row">
+{{-- --- PRICING --- --}}
+<fieldset class="listing-pricing-mode">
+    <legend>Pricing</legend>
+    <p class="field-hint">Use one price, or give buyers named choices such as different destinations.</p>
+    <div class="listing-pricing-choices">
+        <label>
+            <input type="radio" name="pricing_mode" value="single" @checked($pricingMode === 'single')>
+            <span><strong>One price</strong><small>Every buyer pays the same unit price.</small></span>
+        </label>
+        <label>
+            <input type="radio" name="pricing_mode" value="options" @checked($pricingMode === 'options')>
+            <span><strong>Multiple choices</strong><small>The buyer chooses a named option and its price.</small></span>
+        </label>
+    </div>
+    @error('pricing_mode')<span class="error-msg show">{{ $message }}</span>@enderror
+</fieldset>
+
+<div class="form-row" data-single-price @if ($pricingMode !== 'single') hidden @endif>
     <div class="form-group">
         <label for="price">Price <span class="label-hint">&mdash; RM</span></label>
         <input type="number" id="price" name="price" step="0.01" min="0.01" max="9999.99"
                class="input-field @error('price') input-error @enderror"
-               value="{{ old('price', $listing?->price) }}"
-               placeholder="5.00" required>
+               value="{{ old('price', $listing?->price) }}" placeholder="5.00"
+               @if ($pricingMode === 'single') required @else disabled @endif>
         <span class="error-msg @error('price') show @enderror">
             @error('price'){{ $message }}@enderror
         </span>
     </div>
 
-    <div class="form-group">
-        <label for="price_unit">Per <span class="label-hint">&mdash; optional</span></label>
-        <input type="text" id="price_unit" name="price_unit" maxlength="30"
-               class="input-field @error('price_unit') input-error @enderror"
-               value="{{ old('price_unit', $listing?->price_unit) }}"
-               placeholder="per delivery">
-        <p class="field-hint">A label only, never used in arithmetic.</p>
-        <span class="error-msg @error('price_unit') show @enderror">
-            @error('price_unit'){{ $message }}@enderror
-        </span>
+    <div></div>
+</div>
+
+<section class="listing-option-editor" data-option-prices @if ($pricingMode !== 'options') hidden @endif>
+    <div class="listing-option-heading">
+        <div>
+            <h2>Buyer choices</h2>
+            <p class="field-hint">Add 2–10 choices. The marketplace will display the cheapest as the “From” price.</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-small" data-add-option>Add choice</button>
     </div>
+
+    @error('options')<span class="error-msg show">{{ $message }}</span>@enderror
+
+    <div class="listing-option-list" data-option-list>
+        @foreach ($optionRows as $index => $option)
+            <div class="listing-option-row" data-option-row>
+                <div class="form-group">
+                    <label for="option_name_{{ $index }}">Choice name</label>
+                    <input type="text" id="option_name_{{ $index }}" name="options[{{ $index }}][name]"
+                           maxlength="100" value="{{ $option['name'] ?? '' }}"
+                           placeholder="UiTM to Melaka Sentral"
+                           class="input-field @error('options.'.$index.'.name') input-error @enderror"
+                           @if ($pricingMode === 'options') required @else disabled @endif>
+                    @error('options.'.$index.'.name')<span class="error-msg show">{{ $message }}</span>@enderror
+                </div>
+                <div class="form-group listing-option-price">
+                    <label for="option_price_{{ $index }}">Price <span class="label-hint">&mdash; RM</span></label>
+                    <input type="number" id="option_price_{{ $index }}" name="options[{{ $index }}][price]"
+                           step="0.01" min="0.01" max="9999.99" value="{{ $option['price'] ?? '' }}"
+                           placeholder="10.00"
+                           class="input-field @error('options.'.$index.'.price') input-error @enderror"
+                           @if ($pricingMode === 'options') required @else disabled @endif>
+                    @error('options.'.$index.'.price')<span class="error-msg show">{{ $message }}</span>@enderror
+                </div>
+                <button type="button" class="listing-option-remove" data-remove-option aria-label="Remove this choice">&times;</button>
+            </div>
+        @endforeach
+    </div>
+
+    <template data-option-template>
+        <div class="listing-option-row" data-option-row>
+            <div class="form-group">
+                <label for="option_name___INDEX__">Choice name</label>
+                <input type="text" id="option_name___INDEX__" name="options[__INDEX__][name]"
+                       maxlength="100" placeholder="UiTM to Melaka Sentral" class="input-field" required>
+            </div>
+            <div class="form-group listing-option-price">
+                <label for="option_price___INDEX__">Price <span class="label-hint">&mdash; RM</span></label>
+                <input type="number" id="option_price___INDEX__" name="options[__INDEX__][price]"
+                       step="0.01" min="0.01" max="9999.99" placeholder="10.00" class="input-field" required>
+            </div>
+            <button type="button" class="listing-option-remove" data-remove-option aria-label="Remove this choice">&times;</button>
+        </div>
+    </template>
+</section>
+
+<div class="form-group">
+    <label for="price_unit">Per <span class="label-hint">&mdash; optional</span></label>
+    <input type="text" id="price_unit" name="price_unit" maxlength="30"
+           class="input-field @error('price_unit') input-error @enderror"
+           value="{{ old('price_unit', $listing?->price_unit) }}"
+           placeholder="per trip">
+    <p class="field-hint">A display label only, never used in price calculations.</p>
+    <span class="error-msg @error('price_unit') show @enderror">
+        @error('price_unit'){{ $message }}@enderror
+    </span>
 </div>
 
 {{-- --- PHOTO --- --}}

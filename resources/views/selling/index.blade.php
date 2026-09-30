@@ -82,7 +82,10 @@
                             @endif
                         </h2>
                         <p class="selling-meta">
-                            RM{{ $listing->price }}{{ $listing->price_unit ? ' '.$listing->price_unit : '' }}
+                            @if ($listing->hasOptions())From @endif RM{{ $listing->price }}{{ $listing->price_unit ? ' '.$listing->price_unit : '' }}
+                            @if ($listing->hasOptions())
+                                &middot; {{ $listing->options_count }} choices
+                            @endif
                             &middot;
                             {{ $listing->orders_count }} order{{ $listing->orders_count === 1 ? '' : 's' }}
                         </p>

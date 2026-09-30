@@ -26,9 +26,8 @@
     <header class="site-header">
         <div class="wrapper-wide">
 
-            <a href="{{ route('home') }}" class="site-logo">
-                <span class="logo-mark">SM</span>
-                <span>Student Marketplace</span>
+            <a href="{{ route('home') }}" class="site-logo" aria-label="SMEB home">
+                @include('partials.brand-logo', ['class' => 'site-logo-image'])
             </a>
 
             {{-- Signed out: Log in / Register, supplied by the page. --}}

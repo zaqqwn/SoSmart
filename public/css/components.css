@@ -468,7 +468,8 @@
     .section-caption {
         display: none;
     }
-    .wrapper, .wrapper-medium {
+    .app-page .wrapper,
+    .app-page .wrapper-medium {
         padding-left: 16px;
         padding-right: 16px;
     }

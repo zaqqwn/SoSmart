@@ -1,12 +1,17 @@
 /* ========================================================================== 
    SMEB - notifications.css
-   UC05 inbox. The pale blue context separates information from green
-   marketplace work and amber emergency-broadcast work without changing the
-   project's forest, cream and gold identity.
+   UC05 inbox. A calm sage background and one grouped activity panel follow
+   the web prototype while keeping amber for urgent broadcasts.
    ========================================================================== */
 
 .area-notifications {
-    background: linear-gradient(180deg, #eef4f2 0, var(--cream) 420px);
+    background:
+        radial-gradient(circle at 82% 90px, rgba(252, 171, 40, 0.10), transparent 250px),
+        linear-gradient(180deg, #edf4f0 0, var(--cream) 440px);
+}
+
+.notification-shell {
+    max-width: 1200px;
 }
 
 .notification-header {
@@ -14,12 +19,13 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: 24px;
-    padding: 26px 0 24px;
+    padding: 28px 0 22px;
 }
 
 .notification-header h1 {
     margin-top: 5px;
-    font-size: 1.85rem;
+    font-size: 2rem;
+    letter-spacing: -0.025em;
 }
 
 .notification-header .btn .ui-icon {
@@ -27,34 +33,86 @@
     height: 17px;
 }
 
-.notification-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 22px 0 34px;
+.notification-count-summary {
+    margin-top: 7px;
+    color: var(--ink-soft);
+    font-size: 0.88rem;
 }
 
-.notification-card {
-    border: 1px solid var(--border);
+.notification-count-summary strong {
+    color: var(--forest);
+    font-size: 1rem;
+}
+
+/* --- RELIABLE IN-APP RECORD --- */
+.notification-reliability {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    margin-bottom: 20px;
+    padding: 15px 17px;
+    border: 1px solid #c8d8d1;
     border-radius: var(--radius);
-    background: rgba(255, 255, 255, 0.82);
-    box-shadow: 0 3px 15px rgba(22, 33, 15, 0.025);
+    background: rgba(255, 255, 255, 0.70);
+    color: var(--ink-soft);
+    font-size: 0.84rem;
+    line-height: 1.55;
+}
+
+.notification-reliability strong {
+    color: var(--ink);
+}
+
+.notification-reliability-icon {
+    display: grid;
+    place-items: center;
+    width: 35px;
+    height: 35px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--forest-light);
+    color: var(--forest);
+}
+
+.notification-reliability-icon .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.notification-shell .category-tabs {
+    padding-bottom: 16px;
+}
+
+.notification-list {
+    margin: 22px 0 34px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.80);
+    box-shadow: 0 9px 30px rgba(22, 33, 15, 0.055);
     overflow: hidden;
 }
 
+.notification-card {
+    border-bottom: 1px solid var(--cream-dark);
+    background: rgba(255, 255, 255, 0.48);
+}
+
+.notification-card:last-child {
+    border-bottom: 0;
+}
+
 .notification-card.is-unread {
-    border-color: var(--forest-border);
     background: #fff;
-    box-shadow: inset 4px 0 0 var(--forest), 0 4px 18px rgba(22, 33, 15, 0.045);
+    box-shadow: inset 4px 0 0 var(--forest);
 }
 
 .notification-open {
     display: grid;
-    grid-template-columns: 46px minmax(0, 1fr) auto;
+    grid-template-columns: 46px minmax(0, 1fr) 125px;
     align-items: center;
     gap: 15px;
     width: 100%;
-    padding: 17px 19px;
+    padding: 17px 20px;
     border: 0;
     background: transparent;
     color: inherit;
@@ -64,7 +122,7 @@
 }
 
 .notification-open:hover {
-    background: rgba(235, 243, 231, 0.52);
+    background: rgba(235, 243, 231, 0.64);
 }
 
 .notification-open:focus-visible {
@@ -77,9 +135,9 @@
     place-items: center;
     width: 46px;
     height: 46px;
-    border-radius: 13px;
-    background: var(--forest-light);
-    color: var(--forest);
+    border-radius: 12px;
+    background: #eef0e9;
+    color: var(--ink-soft);
 }
 
 .notification-symbol .ui-icon {
@@ -93,8 +151,8 @@
 }
 
 .notification-symbol-response {
-    background: #e8f1ef;
-    color: #246458;
+    background: #e4f1ef;
+    color: #1f675b;
 }
 
 .notification-symbol-accepted {
@@ -112,39 +170,54 @@
 .notification-title-row {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
+    flex-wrap: wrap;
 }
 
 .notification-title-row strong {
-    font-size: 0.96rem;
+    color: var(--ink);
+    font-size: 0.94rem;
 }
 
 .notification-state {
-    display: inline-block;
-    padding: 2px 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px 2px 5px;
     border-radius: 999px;
-    background: var(--forest);
-    color: #fff;
+    background: #fff1ee;
+    color: #a43a2d;
     font-size: 0.65rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
 }
 
+.notification-unread-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #c74534;
+}
+
 .notification-state-read {
     background: var(--cream-dark);
     color: var(--ink-muted);
+    padding-left: 7px;
 }
 
 .notification-body {
     color: var(--ink-soft);
-    font-size: 0.86rem;
+    font-size: 0.84rem;
     line-height: 1.5;
 }
 
-.notification-time {
-    color: var(--ink-muted);
-    font-size: 0.75rem;
+.notification-meta {
+    display: flex;
+    min-width: 0;
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 9px;
 }
 
 .notification-action {
@@ -154,6 +227,12 @@
     color: var(--forest);
     font-size: 0.8rem;
     font-weight: 600;
+    white-space: nowrap;
+}
+
+.notification-time {
+    color: var(--ink-muted);
+    font-size: 0.74rem;
     white-space: nowrap;
 }
 
@@ -190,7 +269,32 @@
         height: 42px;
     }
 
-    .notification-action {
+    .notification-meta {
         grid-column: 2;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .notification-action {
+        font-size: 0.78rem;
+    }
+}
+
+@media (max-width: 430px) {
+    .notification-reliability {
+        padding: 13px;
+    }
+
+    .notification-open {
+        grid-template-columns: 1fr;
+    }
+
+    .notification-symbol {
+        width: 38px;
+        height: 38px;
+    }
+
+    .notification-meta {
+        grid-column: 1;
     }
 }

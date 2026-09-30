@@ -5,7 +5,7 @@
 @section('content')
 
 <div class="admin-page-head">
-    <div><span class="eyebrow-label">UC19 &middot; Transaction oversight</span><h1>Orders &amp; payments</h1><p class="page-intro">Inspect both sides of an order and its payment evidence without changing the transaction.</p></div>
+    <div><h1>Orders &amp; payments</h1><p class="page-intro">Inspect both sides of an order and its payment evidence without changing the transaction.</p></div>
     <div class="admin-total"><strong>{{ $summary['orders'] }}</strong><span>Total orders</span></div>
 </div>
 
