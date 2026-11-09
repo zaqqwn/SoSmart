@@ -17,15 +17,20 @@
     </p>
 
     @if (session('status'))
-        <div class="alert alert-success" style="margin-top: 20px;">
-            {{ session('status') }}
-        </div>
+        @include('partials.alert', [
+            'type' => 'success',
+            'title' => 'Code sent',
+            'message' => session('status'),
+            'flash' => true,
+        ])
     @endif
 
     @if ($expired)
-        <div class="alert alert-warning" style="margin-top: 20px;">
-            That code has expired or been used up. Request a new one below.
-        </div>
+        @include('partials.alert', [
+            'type' => 'danger',
+            'title' => 'Code expired',
+            'message' => 'That code has expired or been used up. Request a new one below.',
+        ])
     @endif
 
     {{-- --- ENTER THE CODE --- --}}

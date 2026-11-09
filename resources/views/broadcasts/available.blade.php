@@ -6,11 +6,13 @@
     <link rel="stylesheet" href="{{ asset('css/broadcasts.css') }}?v={{ filemtime(public_path('css/broadcasts.css')) }}">
 @endsection
 
+@section('subnav')
+    @include('partials.broadcast-nav')
+@endsection
+
 @section('content')
 
 <div class="wrapper">
-
-    @include('partials.broadcast-nav')
 
     <header class="broadcast-hero">
         <span class="broadcast-hero-icon">@include('partials.ui-icon', ['name' => 'send'])</span>
@@ -62,9 +64,9 @@
 
                         <div class="seller-broadcast-action">
                             @if ($ownResponse)
-                                <span class="own-offer-label">Your current offer</span>
+                                <span class="own-offer-label">Your offer</span>
                                 <strong>RM{{ $ownResponse->proposed_price }}</strong>
-                                <a href="{{ route('broadcasts.respond', $broadcast) }}" class="btn btn-secondary">Edit offer</a>
+                                <a href="{{ route('broadcasts.respond', $broadcast) }}" class="btn btn-secondary">View your offer</a>
                             @else
                                 <span class="own-offer-label">Buyer suggestion</span>
                                 <strong>{{ $broadcast->compensation !== null ? 'RM'.$broadcast->compensation : 'Open price' }}</strong>

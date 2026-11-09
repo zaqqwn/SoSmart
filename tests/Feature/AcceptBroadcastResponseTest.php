@@ -7,7 +7,6 @@ use App\Models\BroadcastResponse;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\User;
-use App\Notifications\BroadcastOfferAccepted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -179,7 +178,8 @@ class AcceptBroadcastResponseTest extends TestCase
         $this->assertSame('declined', $losingOffer->fresh()->status);
     }
 
-    public function test_winning_seller_receives_one_database_notification(): void
+    /** With no inbox, the winning seller learns of the win from Incoming orders. */
+    public function test_winning_seller_sees_the_new_order_in_incoming_orders(): void
     {
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', seller: true);
@@ -189,12 +189,10 @@ class AcceptBroadcastResponseTest extends TestCase
         $this->actingAs($buyer)
             ->post("/broadcasts/{$broadcast->id}/responses/{$offer->id}/accept");
 
-        $notification = $seller->fresh()->notifications->sole();
-        $this->assertSame(BroadcastOfferAccepted::class, $notification->type);
-        $this->assertSame($broadcast->id, $notification->data['broadcast_id']);
-        $this->assertSame(Order::firstOrFail()->id, $notification->data['order_id']);
-        $this->assertSame('Arif Iskandar', $notification->data['buyer_name']);
-        $this->assertSame('7.50', $notification->data['agreed_price']);
+        $order = Order::firstOrFail();
+        $this->actingAs($seller)->get('/selling/orders')
+            ->assertOk()
+            ->assertSee(route('selling.orders.show', $order), false);
     }
 
     public function test_an_offer_received_in_time_can_still_be_accepted_after_the_window_ends(): void

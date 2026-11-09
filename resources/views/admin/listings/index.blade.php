@@ -1,12 +1,12 @@
 @extends('layouts.admin')
 
-@section('title', 'Moderate listings')
+@section('title', 'Moderate products and services')
 
 @section('content')
 
 <div class="admin-page-head">
     <div>
-        <h1>Listings</h1>
+        <h1>Products and services</h1>
         <p class="page-intro">Review marketplace content and remove a listing without erasing its order history.</p>
     </div>
     <div class="admin-total"><strong>{{ $counts['all'] }}</strong><span>Total listings</span></div>

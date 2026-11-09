@@ -44,6 +44,8 @@
             <p>
                 @if ($filter === 'open')
                     You have no orders in progress.
+                @elseif ($filter === 'all')
+                    You have not ordered anything yet.
                 @else
                     No {{ $filter }} orders.
                 @endif
@@ -55,7 +57,7 @@
 
         <div class="order-list">
             @foreach ($orders as $order)
-                <article class="order-row">
+                <article class="order-row @if ($order->needsBuyerAction()) needs-action @endif">
 
                     {{-- Listing photo where one exists; broadcasts and
                          photo-less listings use their category symbol. --}}
@@ -80,6 +82,7 @@
                             &middot; {{ $order->seller->user->name }}
                             &middot; {{ $order->order_date?->format('j M Y, g:ia') }}
                         </p>
+                        @include('partials.order-turn', ['order' => $order, 'viewer' => 'buyer'])
                     </div>
 
                     <div class="order-side">

@@ -15,8 +15,9 @@
         <div class="header-left">
 
             {{-- --- LOGO, BACK TO THE MARKETPLACE --- --}}
-            <a href="{{ route('browse') }}" class="site-logo" aria-label="SMEB marketplace home">
+            <a href="{{ route('browse') }}" class="site-logo" aria-label="SMEBS marketplace home">
                 @include('partials.brand-logo', ['class' => 'site-logo-image'])
+                <span class="site-logo-text">SMEBS</span>
             </a>
 
         </div>
@@ -68,19 +69,6 @@
                     Selling
                     @if ($sellingActionCount > 0)
                         <span class="nav-count" aria-label="{{ $sellingActionCount }} orders need your attention">{{ $sellingActionCount }}</span>
-                    @endif
-                </a>
-
-                <a href="{{ route('notifications.index') }}"
-                   class="main-nav-link @if (request()->routeIs('notifications.*')) is-active @endif"
-                   @if (request()->routeIs('notifications.*')) aria-current="page" @endif>
-                    @include('partials.ui-icon', ['name' => 'bell'])
-                    Notifications
-                    @if ($unreadNotificationCount > 0)
-                        <span class="nav-count"
-                              aria-label="{{ $unreadNotificationCount }} unread notification{{ $unreadNotificationCount === 1 ? '' : 's' }}">
-                            {{ $unreadNotificationCount }}
-                        </span>
                     @endif
                 </a>
             </nav>

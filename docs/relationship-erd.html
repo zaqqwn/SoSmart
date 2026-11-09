@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SMEB · Complete Entity Relationship Diagram</title>
+  <style>
+    :root {
+      --forest: #0d631b;
+      --forest-dark: #174a24;
+      --gold: #fcab28;
+      --ink: #17251b;
+      --muted: #617268;
+      --cream: #fcf9f2;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--cream); color: var(--ink); font: 15px/1.55 Inter, "Segoe UI", Arial, sans-serif; }
+    .page-head { padding: 48px max(24px, calc((100vw - 1300px) / 2)) 32px; background: linear-gradient(115deg, #edf5ec, #fcf9f2 70%); border-bottom: 1px solid #dce6dc; }
+    .eyebrow { margin: 0 0 10px; color: var(--forest); font-size: 12px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(30px, 3.5vw, 47px); line-height: 1.12; letter-spacing: -.04em; }
+    .intro { max-width: 900px; margin: 15px 0 0; color: #46594a; font-size: 16px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 9px; max-width: 1300px; margin: 22px auto 0; }
+    .legend span { padding: 6px 10px; border: 1px solid #cedfd0; border-radius: 8px; background: white; font-size: 13px; }
+    .legend strong { color: var(--forest-dark); }
+    main { max-width: 1360px; margin: 0 auto; padding: 30px 24px 70px; }
+    .diagram-card { overflow: hidden; border: 1px solid #dce5d9; border-radius: 18px; background: #fff; box-shadow: 0 9px 32px rgba(22, 33, 15, .04); }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; padding: 22px 26px 14px; }
+    h2 { margin: 0; font-size: 21px; letter-spacing: -.02em; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 13px; }
+    .diagram-scroll { overflow: auto; padding: 0 17px 16px; }
+    .diagram-scroll svg { display: block; width: 3150px; height: 1400px; max-width: none; background: #fff; }
+    .zone-label { fill: #77917a; font-size: 14px; font-weight: 800; letter-spacing: .13em; }
+    .zone-rule { stroke: #e6eee4; stroke-width: 1; }
+    .node-box { fill: #fff; stroke: #b8cbb9; stroke-width: 2; }
+    .node-box.identity { fill: #f4faf3; }
+    .node-box.broadcast { fill: #fff9ed; stroke: #e3c989; }
+    .node-box.infrastructure { fill: #f8f9f6; }
+    .node-title { fill: var(--forest-dark); font-size: 19px; font-weight: 800; }
+    .node-title.broadcast { fill: #795410; }
+    .node-field { fill: #405348; font: 14px Consolas, "Courier New", monospace; }
+    .node-rule { stroke: #dae6d8; stroke-width: 1; }
+    .relationship { stroke: #7c927e; stroke-width: 2.2; fill: none; stroke-linejoin: round; }
+    .relationship.broadcast { stroke: #bc8a32; }
+    .relationship.infrastructure { stroke-dasharray: 8 6; }
+    .verb-bg { fill: #fff; stroke: #d7e3d5; }
+    .verb-text { fill: var(--forest-dark); font-size: 14px; font-weight: 700; }
+    .cardinality-bg { fill: #fff; stroke: #acc4ad; }
+    .cardinality-text { fill: #214a2a; font: 700 13px Consolas, "Courier New", monospace; }
+    .note-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 7px 26px 26px; }
+    .note { margin: 0; padding: 14px 17px; border-left: 3px solid var(--forest); border-radius: 7px; background: #f2f8f1; color: #385540; font-size: 13px; }
+    .note.amber { border-color: #d59215; background: #fff7e8; color: #725016; }
+    code { padding: 1px 4px; border-radius: 4px; background: #e8f0e7; font-size: .92em; }
+    .reading { margin-top: 20px; padding: 22px 26px; border: 1px solid #dce5d9; border-radius: 14px; background: #fff; }
+    .reading p { margin: 9px 0 0; }
+    footer { padding: 0 24px 32px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 750px) { .note-grid { grid-template-columns: 1fr; } }
+    @media print {
+      @page { size: A3 landscape; margin: 8mm; }
+      body { background: white; }
+      .page-head { padding: 0 0 10px; }
+      .intro, .legend, .note-grid, .reading, footer { display: none; }
+      main { max-width: none; padding: 0; }
+      .diagram-card { border: 0; box-shadow: none; }
+      .section-head { padding: 0 0 5px; }
+      .diagram-scroll { overflow: visible; padding: 0; }
+      .diagram-scroll svg { width: 100%; height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="page-head">
+    <p class="eyebrow">SMEB · Current database design</p>
+    <h1>Complete entity relationship diagram</h1>
+    <p class="intro">One connected diagram: each table appears once. Follow the arrows and relationship verbs. The number beside a table tells how many records of that table may relate to one record at the other end. Scroll horizontally to inspect every column.</p>
+    <div class="legend" aria-label="Diagram key">
+      <span><strong>1..1</strong> exactly one</span>
+      <span><strong>0..1</strong> zero or one</span>
+      <span><strong>0..*</strong> zero or many</span>
+      <span><strong>PK/FK</strong> shared primary and foreign key</span>
+      <span><strong>?</strong> nullable column</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="diagram-card" aria-labelledby="diagram-heading">
+      <div class="section-head"><h2 id="diagram-heading">All 14 tables · 18 relationships</h2><p>13 domain tables + browser push subscriptions</p></div>
+      <div class="diagram-scroll"><svg id="full-erd" viewBox="0 0 3150 1400" role="img" aria-label="Complete SMEB ERD with 14 unique tables, their attributes and 18 verb-labelled relationships"></svg></div>
+      <div class="note-grid">
+        <p class="note"><strong>Inheritance:</strong> Student and Admin are disjoint in application rules. Buyer and Seller overlap: the same Student may have both subtype rows. Subtypes reuse their parent's key as a PK/FK.</p>
+        <p class="note"><strong>Order source:</strong> exactly one of <code>listing_id</code> and <code>broadcast_id</code> is set (database XOR check). An Order can have at most one Payment and one Review because their <code>order_id</code> values are unique.</p>
+        <p class="note amber"><strong>Broadcast caveat:</strong> the application creates at most one Order per Broadcast, but the database does not make <code>orders.broadcast_id</code> unique. The ERD therefore shows the physical <strong>0..*</strong> cardinality at Orders.</p>
+        <p class="note"><strong>Infrastructure:</strong> Push Subscriptions have a <code>user_id</code> FK. The in-app <code>notifications</code> table was dropped on 27 October 2026. Laravel cache, queue, session and reset-token tables are omitted.</p>
+        <p class="note"><strong>Choice and offer rules:</strong> <code>UNIQUE(listing_id, name)</code> prevents duplicate option names. <code>UNIQUE(broadcast_id, seller_id)</code> permits one final offer per seller; the generated accepted marker permits at most one accepted offer per request.</p>
+      </div>
+    </section>
+    <section class="reading" aria-labelledby="reading-heading">
+      <h2 id="reading-heading">How to read a line</h2>
+      <p><strong>Seller [1..1] — creates → [0..*] Listing</strong> means every Listing has exactly one Seller; a Seller can have zero or many Listings. A seller's <code>is_available</code> flag controls emergency broadcast matching, not normal listing visibility. A soft-deleted Listing (<code>deleted_at</code> set) leaves the marketplace but keeps its Orders.</p>
+      <p>Every relationship is drawn from the parent table to the table that carries its FK. The cards show current columns.</p>
+    </section>
+  </main>
+  <footer>Source: SMEB migrations and SystemContext.md · Prepared 12 October 2026 · updated 28 October 2026</footer>
+
+  <script>
+    // One card per table. Height grows with the number of current columns.
+    const nodes = [
+      { id: 'users', x: 40, y: 455, w: 320, type: 'identity', fields: ['PK id', 'name', 'email UNIQUE', 'email_verified_at?', 'password', 'role', 'account_status', 'remember_token?'] },
+      { id: 'admins', x: 580, y: 80, w: 320, type: 'identity', fields: ['PK/FK admin_id → users.id', 'staff_id UNIQUE'] },
+      { id: 'students', x: 580, y: 450, w: 320, type: 'identity', fields: ['PK/FK student_id → users.id', 'matric_no UNIQUE'] },
+      { id: 'push_subscriptions', x: 580, y: 1080, w: 320, type: 'infrastructure', fields: ['PK id', 'FK user_id', 'endpoint', 'endpoint_hash UNIQUE', 'public_key', 'auth_token', 'subscribed_at'] },
+      { id: 'buyers', x: 1110, y: 270, w: 320, type: 'identity', fields: ['PK/FK buyer_id → students', 'default_delivery_location?', 'delivery_notes?'] },
+      { id: 'sellers', x: 1110, y: 610, w: 320, type: 'identity', fields: ['PK/FK seller_id → students', 'qr_code_path?', 'is_available'] },
+      { id: 'categories', x: 1110, y: 1080, w: 320, fields: ['PK id', 'name', 'slug UNIQUE', 'icon?', 'type: service / product'] },
+      { id: 'listings', x: 1660, y: 300, w: 340, fields: ['PK id', 'FK seller_id', 'FK category_id', 'title', 'description', 'price DECIMAL(8,2)', 'price_unit?', 'image_path?', 'availability_status', 'moderation_status', 'deleted_at?'] },
+      { id: 'broadcasts', x: 1660, y: 820, w: 340, type: 'broadcast', fields: ['PK id', 'FK buyer_id', 'FK category_id', 'description?', 'compensation?', 'status', 'expires_at'] },
+      { id: 'listing_options', x: 2220, y: 100, w: 340, fields: ['PK id', 'FK listing_id', 'name', 'price DECIMAL(8,2)'] },
+      { id: 'orders', x: 2220, y: 450, w: 340, fields: ['PK id', 'FK buyer_id', 'FK seller_id', 'FK listing_id?', 'FK broadcast_id?', 'quantity', 'agreed_price', 'selected_option?', 'notes?', 'status', 'order_date', 'delivered_at?'] },
+      { id: 'broadcast_responses', x: 2220, y: 1080, w: 340, type: 'broadcast', fields: ['PK id', 'FK broadcast_id', 'FK seller_id', 'message?', 'proposed_price', 'status', 'accepted_marker?'] },
+      { id: 'payments', x: 2780, y: 490, w: 320, fields: ['PK id', 'FK order_id UNIQUE', 'receipt_path', 'status', 'verified_at?'] },
+      { id: 'reviews', x: 2780, y: 850, w: 320, fields: ['PK id', 'FK order_id UNIQUE', 'rating 1–5', 'review_text?', 'review_date', 'moderation_status'] }
+    ];
+
+    // Cardinality labels are always written at the corresponding endpoint.
+    const edges = [
+      { from: 'users', to: 'admins', points: [[360, 495], [580, 135]], verb: 'has', label: [465, 300], left: '1..1', right: '0..1' },
+      { from: 'users', to: 'students', points: [[360, 545], [580, 505]], verb: 'has', label: [470, 490], left: '1..1', right: '0..1' },
+      { from: 'users', to: 'push_subscriptions', points: [[360, 640], [480, 1040], [580, 1160]], verb: 'registers', label: [475, 1010], left: '1..1', right: '0..*' },
+      { from: 'students', to: 'buyers', points: [[900, 480], [1110, 310]], verb: 'acts as', label: [1005, 370], left: '1..1', right: '0..1' },
+      { from: 'students', to: 'sellers', points: [[900, 520], [1110, 660]], verb: 'acts as', label: [1010, 605], left: '1..1', right: '0..1' },
+      { from: 'sellers', to: 'listings', points: [[1430, 650], [1660, 395]], verb: 'creates', label: [1550, 515], left: '1..1', right: '0..*' },
+      { from: 'categories', to: 'listings', points: [[1430, 1120], [1660, 510]], verb: 'classifies', label: [1535, 790], left: '1..1', right: '0..*' },
+      { from: 'listings', to: 'listing_options', points: [[2000, 365], [2220, 160]], verb: 'offers', label: [2100, 250], left: '1..1', right: '0..*' },
+      { from: 'buyers', to: 'broadcasts', points: [[1430, 330], [1660, 880]], verb: 'posts', label: [1545, 600], left: '1..1', right: '0..*', kind: 'broadcast' },
+      { from: 'categories', to: 'broadcasts', points: [[1430, 1170], [1660, 955]], verb: 'classifies', label: [1530, 1080], left: '1..1', right: '0..*', kind: 'broadcast' },
+      { from: 'broadcasts', to: 'broadcast_responses', points: [[2000, 950], [2220, 1140]], verb: 'receives', label: [2100, 1030], left: '1..1', right: '0..*', kind: 'broadcast' },
+      { from: 'sellers', to: 'broadcast_responses', points: [[1430, 705], [1560, 1340], [2350, 1340], [2380, 1279]], verb: 'submits', label: [1960, 1310], left: '1..1', right: '0..*', kind: 'broadcast' },
+      { from: 'buyers', to: 'orders', points: [[1430, 295], [2050, 270], [2110, 420], [2220, 510]], verb: 'places', label: [2000, 235], left: '1..1', right: '0..*' },
+      { from: 'sellers', to: 'orders', points: [[1430, 700], [2220, 675]], verb: 'fulfils', label: [2110, 650], left: '1..1', right: '0..*' },
+      { from: 'listings', to: 'orders', points: [[2000, 500], [2220, 575]], verb: 'supplies', label: [2105, 510], left: '0..1', right: '0..*' },
+      { from: 'broadcasts', to: 'orders', points: [[2000, 850], [2220, 735]], verb: 'generates', label: [2110, 795], left: '0..1', right: '0..*', kind: 'broadcast' },
+      { from: 'orders', to: 'payments', points: [[2560, 535], [2780, 555]], verb: 'has receipt', label: [2670, 505], left: '1..1', right: '0..1' },
+      { from: 'orders', to: 'reviews', points: [[2560, 735], [2780, 915]], verb: 'may receive', label: [2685, 815], left: '1..1', right: '0..1' }
+    ];
+
+    const svg = document.getElementById('full-erd');
+    const namespace = 'http://www.w3.org/2000/svg';
+
+    function element(name, attributes, content) {
+      const item = document.createElementNS(namespace, name);
+      Object.entries(attributes).forEach(([key, value]) => item.setAttribute(key, value));
+      if (content !== undefined) item.textContent = content;
+      return item;
+    }
+
+    function badge(x, y, value, kind) {
+      const width = kind === 'verb' ? Math.max(67, value.length * 8 + 22) : 56;
+      const height = kind === 'verb' ? 29 : 24;
+      svg.appendChild(element('rect', { x: x - width / 2, y: y - height / 2, width, height, rx: 8, class: kind === 'verb' ? 'verb-bg' : 'cardinality-bg' }));
+      svg.appendChild(element('text', { x, y: y + (kind === 'verb' ? 5 : 4), 'text-anchor': 'middle', class: kind === 'verb' ? 'verb-text' : 'cardinality-text' }, value));
+    }
+
+    function nearEndpoint(a, b, distance) {
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const length = Math.hypot(dx, dy);
+      return [a[0] + dx / length * distance, a[1] + dy / length * distance];
+    }
+
+    function drawEdge(edge) {
+      const points = edge.points;
+      const path = points.map((point, index) => (index === 0 ? 'M ' : 'L ') + point.join(' ')).join(' ');
+      svg.appendChild(element('path', { d: path, class: 'relationship ' + (edge.kind || ''), 'marker-end': 'url(#arrow)' }));
+      const first = nearEndpoint(points[0], points[1], 57);
+      const last = nearEndpoint(points[points.length - 1], points[points.length - 2], 57);
+      badge(first[0], first[1], edge.left, 'cardinality');
+      badge(last[0], last[1], edge.right, 'cardinality');
+      badge(edge.label[0], edge.label[1], edge.verb, 'verb');
+    }
+
+    function drawNode(node) {
+      const height = 61 + node.fields.length * 20;
+      svg.appendChild(element('rect', { x: node.x, y: node.y, width: node.w, height, rx: 13, class: 'node-box ' + (node.type || '') }));
+      svg.appendChild(element('text', { x: node.x + 17, y: node.y + 31, class: 'node-title ' + (node.type || '') }, node.id));
+      svg.appendChild(element('line', { x1: node.x + 17, x2: node.x + node.w - 17, y1: node.y + 43, y2: node.y + 43, class: 'node-rule' }));
+      node.fields.forEach((field, index) => svg.appendChild(element('text', { x: node.x + 17, y: node.y + 66 + index * 20, class: 'node-field' }, field)));
+    }
+
+    const defs = element('defs', {});
+    const marker = element('marker', { id: 'arrow', markerWidth: 10, markerHeight: 10, refX: 8, refY: 5, orient: 'auto', markerUnits: 'strokeWidth' });
+    marker.appendChild(element('path', { d: 'M 0 1 L 9 5 L 0 9 z', fill: '#7c927e' }));
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+    [['IDENTITY & ACCESS', 40, 890], ['MARKETPLACE & REQUESTS', 1110, 890], ['ORDERS & OUTCOMES', 2220, 880]].forEach(([label, x, width]) => {
+      svg.appendChild(element('text', { x, y: 37, class: 'zone-label' }, label));
+      svg.appendChild(element('line', { x1: x, x2: x + width, y1: 48, y2: 48, class: 'zone-rule' }));
+    });
+    edges.forEach(drawEdge);
+    nodes.forEach(drawNode);
+  </script>
+</body>
+</html>

@@ -21,6 +21,7 @@
 .site-logo {
     display: flex;
     align-items: center;
+    gap: 9px;
 }
 
 .site-logo:hover {
@@ -32,6 +33,13 @@
     width: 54px;
     height: 44px;
     object-fit: contain;
+}
+
+.site-logo-text {
+    color: var(--forest);
+    font-size: 1.08rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
 }
 
 /* --- RIGHT HAND NAVIGATION --- */
@@ -222,6 +230,9 @@ a.user-name.is-active {
         width: 48px;
         height: 40px;
     }
+    .site-logo-text {
+        font-size: 1rem;
+    }
     .user-box {
         gap: 4px;
     }
@@ -232,12 +243,25 @@ a.user-name.is-active {
         white-space: nowrap;
         padding: 6px;
     }
+    /* The four items share the row equally instead of being centred, so
+       none of them is pushed off the edge of a phone screen. */
     .main-nav {
         gap: 2px;
+        justify-content: space-between;
     }
     .main-nav-link {
+        flex: 1 1 auto;
+        justify-content: center;
         padding: 9px 7px;
         font-size: 0.8rem;
         gap: 5px;
+    }
+}
+
+/* Below about 460px the four labels, their icons and two counts no longer
+   fit on one line. The words carry the meaning, so the icons go first. */
+@media (max-width: 460px) {
+    .main-nav .ui-icon {
+        display: none;
     }
 }

@@ -217,8 +217,8 @@
                                         </option>
                                     @endforeach
                                 </select>
-                                <p class="field-hint">The selected price is saved with your order.</p>
                                 @error('listing_option_id')<span class="error-msg show">{{ $message }}</span>@enderror
+                                <p class="field-hint">The selected price is saved with your order.</p>
                             </div>
                         @endif
 

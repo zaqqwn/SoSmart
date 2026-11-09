@@ -10,8 +10,6 @@
 
 <div class="wrapper-medium">
 
-    @include('partials.broadcast-nav')
-
     <p class="back-link"><a href="{{ route('broadcasts.index') }}">&larr; My emergency requests</a></p>
 
     @php

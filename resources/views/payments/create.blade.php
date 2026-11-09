@@ -82,10 +82,11 @@
 
                 {{-- Either nothing uploaded yet, or the seller rejected it. --}}
                 @if ($payment && $payment->isRejected())
-                    <div class="alert alert-warning">
-                        {{ $order->seller->user->name }} could not match that receipt to a
-                        transfer. Check the amount and upload it again.
-                    </div>
+                    @include('partials.alert', [
+                        'type' => 'danger',
+                        'title' => 'Receipt rejected',
+                        'message' => $order->seller->user->name.' could not match that receipt to a transfer. Check the amount and upload it again.',
+                    ])
                 @endif
 
                 <form method="POST" action="{{ route('payments.store', $order) }}"

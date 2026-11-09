@@ -131,7 +131,8 @@ class ModerateMarketplaceContentTest extends TestCase
             ->assertOk()
             ->assertSee('Thesis printing')
             ->assertDontSee('Campus ride')
-            ->assertSee('Listings')
+            ->assertSee('<h1>Products and services</h1>', false)
+            ->assertSee('Products &amp; services', false)
             ->assertSee('Categories')
             ->assertSee('Reviews');
 

@@ -66,15 +66,9 @@ class AppServiceProvider extends ServiceProvider
                 $request->attributes->set('broadcastOpportunityCount', $count);
             }
 
-            if (! $request->attributes->has('unreadNotificationCount')) {
-                $count = $request->user()?->unreadNotifications()->count() ?? 0;
-                $request->attributes->set('unreadNotificationCount', $count);
-            }
-
             $view->with('sellingActionCount', $request->attributes->get('sellingActionCount'));
             $view->with('buyerOpenOrderCount', $request->attributes->get('buyerOpenOrderCount'));
             $view->with('broadcastOpportunityCount', $request->attributes->get('broadcastOpportunityCount'));
-            $view->with('unreadNotificationCount', $request->attributes->get('unreadNotificationCount'));
         });
     }
 }

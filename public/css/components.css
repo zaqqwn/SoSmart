@@ -26,7 +26,7 @@
 
 /* --- BACK LINK --- */
 .back-link {
-    padding: 28px 0 0;
+    padding: var(--page-top) 0 0;
     font-size: 0.85rem;
 }
 
@@ -380,12 +380,17 @@
     white-space: nowrap;
 }
 
-/* --- SECTION CONTEXT: SAME THEME, DIFFERENT TASK --- */
+/* --- AREA BACKGROUND: SAME THEME, DIFFERENT TASK --- */
+/* The area's name is no longer printed as a label above the page; the
+   active navigation item already says it. The tint remains. */
 .app-page {
     background: linear-gradient(180deg, #f0f5ed 0, var(--cream) 400px);
 }
+/* Selling was tinted amber, which left the amber "your move" markers on its
+   order list with nothing to stand out against. A quiet warm neutral keeps
+   the area distinct from Home without spending the action colour. */
 .area-selling {
-    background: linear-gradient(180deg, #faf0d9 0, var(--cream) 430px);
+    background: linear-gradient(180deg, #f5f1e7 0, var(--cream) 430px);
 }
 .area-broadcasts {
     background: linear-gradient(180deg, #fff1cc 0, var(--cream) 430px);
@@ -396,34 +401,68 @@
 .area-profile {
     background: linear-gradient(180deg, #f3eee3 0, var(--cream) 400px);
 }
-.section-context {
+/* --- SUB-NAVIGATION (partials/selling-nav, partials/broadcast-nav) --- */
+/* Two list pages of one area, printed by layouts/app under the header.
+   Drawn as underlined tabs on purpose, so they never look like the filter
+   pills (.category-tab) below them: tabs change the page, pills filter the
+   list on it. The baseline is an inset shadow so the active tab's thicker
+   underline can sit on top of it. */
+.subnav {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding-top: 25px;
-    font-size: 0.76rem;
-    color: var(--ink-muted);
+    gap: 6px;
+    margin-top: var(--page-top);
+    box-shadow: inset 0 -1px 0 var(--border);
 }
-.section-label {
+
+.subnav-link {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    color: var(--forest-dark);
+    padding: 8px 14px 11px;
+    border-bottom: 3px solid transparent;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
     font-weight: 600;
+    white-space: nowrap;
 }
-.area-selling .section-label {
+
+.subnav-link:hover {
+    color: var(--forest);
+    border-bottom-color: var(--forest-border);
+    text-decoration: none;
+}
+
+.subnav-link.is-active {
+    color: var(--forest-dark);
+    border-bottom-color: var(--forest);
+}
+
+.subnav-link .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+
+/* Emergency Broadcast keeps its own amber. */
+.subnav-broadcast .subnav-link.is-active {
+    color: var(--gold-dark);
+    border-bottom-color: var(--gold);
+}
+
+.subnav-broadcast .subnav-link:hover {
+    color: var(--gold-dark);
+    border-bottom-color: var(--gold-border);
+}
+
+/* A count of work waiting on you, inside a sub-nav tab. Amber rather than
+   grey because it is your move. Lived in selling.css, so the Broadcast tab's
+   count used to render grey. */
+.tab-count-alert {
+    background: var(--gold);
     color: var(--gold-dark);
 }
-.area-broadcasts .section-label {
-    color: var(--gold-dark);
-}
-.section-label .ui-icon {
-    width: 17px;
-    height: 17px;
-}
+
 .browse-header {
-    padding-top: 26px;
+    padding-top: var(--page-top);
     padding-bottom: 24px;
 }
 .browse-header h1 {
@@ -465,8 +504,12 @@
     color: var(--gold-dark);
 }
 @media (max-width: 640px) {
-    .section-caption {
-        display: none;
+    .subnav-link {
+        flex: 1;
+        justify-content: center;
+        padding-left: 8px;
+        padding-right: 8px;
+        font-size: 0.86rem;
     }
     .app-page .wrapper,
     .app-page .wrapper-medium {

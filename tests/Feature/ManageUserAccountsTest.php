@@ -104,6 +104,14 @@ class ManageUserAccountsTest extends TestCase
             ->assertDontSee('Add user');
     }
 
+    public function test_user_pages_are_labelled_without_manage_because_admins_cannot_create_or_delete_users(): void
+    {
+        $this->actingAs($this->admin())->get('/admin/users')
+            ->assertOk()
+            ->assertSee('<h1>Users</h1>', false)
+            ->assertDontSee('Manage users');
+    }
+
     public function test_bad_filter_and_search_shapes_fall_back_without_a_server_error(): void
     {
         $admin = $this->admin();

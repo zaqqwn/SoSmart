@@ -25,7 +25,7 @@
                     <span class="eyebrow-label">Order #{{ $order->id }}</span>
                     <h1>{{ $order->sourceLabel() }}</h1>
                 </div>
-                @include('partials.order-status', ['status' => $order->status])
+                @include('partials.order-status', ['status' => $order->status, 'viewer' => 'seller'])
             </div>
 
             {{-- --- WHOSE MOVE IT IS --- --}}
@@ -113,7 +113,7 @@
                         <img src="{{ route('payments.receipt', $order) }}" alt="Payment receipt uploaded by {{ $order->buyer->user->name }}">
                         <span>Open full-size receipt @include('partials.ui-icon', ['name' => 'arrow'])</span>
                     </a>
-                    @error('receipt_version')<p class="error-msg show">Reload this page to review the latest receipt.</p>@enderror
+                    @error('receipt_version')<p class="error-msg show">Check the receipt above, then verify or reject it again.</p>@enderror
                     <div class="review-actions">
                         <button type="button" class="btn btn-primary" data-dialog="verifyPaymentDialog">
                             @include('partials.ui-icon', ['name' => 'check']) Verify payment

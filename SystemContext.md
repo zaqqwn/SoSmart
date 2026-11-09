@@ -1,8 +1,9 @@
 # SMEB — Complete System Context
 
-Last consolidated: **29 September 2026**
+Last consolidated: **12 October 2026**
 Current phase: **CSP650 development**  
-Current verified result: **281 tests, 1,406 assertions, all passing; 74 application routes**
+Current verified result (2 November 2026): **332 tests, 1,669 assertions, all passing; 71 routes
+(`route:list --except-vendor`)**
 
 This is the single authoritative project context for the Student Marketplace with Emergency
 Broadcast System (SMEB). Read this file before changing the system. When implementation changes,
@@ -65,7 +66,7 @@ does require focused tests and the full suite.
 
 | Area | Current choice |
 |---|---|
-| Framework | Laravel 13.26.1 |
+| Framework | Laravel 13.34.0 |
 | Language | PHP 8.3.30 |
 | Database | MySQL 8.4.3 through Laragon |
 | Server | Laragon on Windows |
@@ -74,7 +75,7 @@ does require focused tests and the full suite.
 | Tests | PHPUnit 12, using MySQL database `smeb_testing` |
 | Timezone | `Asia/Kuala_Lumpur`; database `+08:00` |
 | Admin | Custom Blade controllers and views; no separate admin framework |
-| Push | `minishlink/web-push` planned, not installed |
+| Push | `minishlink/web-push` installed; Android Chrome setup and queued new-broadcast delivery built; real phone delivery test pending |
 
 The proposal mentioned Laravel 11. Development uses Laravel 13 because Laravel 11 had passed
 its security-support window. This change has been flagged for supervisor awareness.
@@ -108,6 +109,10 @@ listing images and QR codes. Payment receipts are private and never use that pub
 
 ### Environment safety
 
+- Local ngrok phone testing uses `php artisan serve --host=127.0.0.1 --port=8000`
+  and `ngrok http 8000`. Laravel trusts `X-Forwarded-Proto` only from loopback
+  (`127.0.0.1`, `::1`) so HTTPS tunnels generate HTTPS asset and form URLs while
+  direct local HTTP still works. Other deployment proxies need explicit configuration.
 - Laragon's virtual host DocumentRoot must point to `public/`, never the project root, or `.env`
   can be exposed.
 - Keep `APP_TIMEZONE=Asia/Kuala_Lumpur`, `DB_TIMEZONE=+08:00`, and `config/app.php` reading the
@@ -127,7 +132,7 @@ listing images and QR codes. Payment receipts are private and never use that pub
 | `header.css` | top bar, navigation links, user controls; loaded by both layouts |
 | `components.css` | shared signed-in page furniture: headings, tabs, empty states, detail grids, panels, pagination, badge shapes |
 | `app-nav.css` | details unique to the signed-in shell and flash messages |
-| `admin.css`, `auth.css`, `home.css`, `listings.css`, `notifications.css`, `orders.css`, `payments.css`, `profile.css`, `selling.css` | styles unique to one screen family |
+| `admin.css`, `auth.css`, `broadcasts.css`, `home.css`, `listings.css`, `orders.css`, `payments.css`, `profile.css`, `selling.css` | styles unique to one screen family (`notifications.css` was deleted with the inbox; push-setting styles moved to `profile.css`) |
 
 If two signed-in screens need a rule, move it to `components.css`; if guest and signed-in pages
 both need it, move it to `main.css`. Never load another screen's stylesheet merely to borrow a
@@ -148,9 +153,56 @@ Layout widths are deliberately separate:
 - Cream `#fcf9f2`
 - Inter typeface
 - Emergency Broadcast uses stronger amber so it is visually distinct from ordinary trade.
-- Use icons, active navigation, section labels, restrained shadows, and contextual background
-  tints. The result should be neither maximalist nor bare.
+- Use icons, active navigation, restrained shadows, and contextual background tints. The result
+  should be neither maximalist nor bare. (The separate area label line above each page was
+  removed on 2 November 2026: the active navigation item already names the area.)
 - Colour must not be the only status signal; keep text labels and accessible attributes.
+- Message colours have one job each (2 November 2026, UI clean-up Phase 1): green = it worked,
+  red = the action did not happen and the text says what to do now, amber = something is waiting
+  for you. Refusals never use amber, because amber also marks Emergency Broadcast and Selling.
+- Every message box comes from `partials/alert` (type, optional title, message, optional `flash`).
+  `partials/flash-messages` prints the session `status` (green, “Done”) and `problem` (red,
+  “Couldn’t do that”) in the signed-in, admin and login layouts. Flash boxes have a close button
+  that is printed `hidden` and revealed by `public/js/alerts.js`, so it never appears without
+  JavaScript. In-page notices (rejected receipt, expired code, missing QR) cannot be closed
+  because they describe current state. Styles live in `main.css` under MESSAGE BOXES.
+- A message that follows a redirect must not say “Reload”: the redirect has already reloaded the
+  page. Say what to check or do instead.
+- Form errors (UI clean-up Phase 2): each error prints directly under its input, before any grey
+  hint, with a CSS-drawn “!” icon (`.error-msg.show::before`, so live JS messages get it too). An
+  errored box has a doubled red border and keeps a red focus outline. Radio-card groups (broadcast
+  category, listing pricing mode, review stars) take `has-error` on their fieldset and outline every
+  card red until one is chosen (`:has(input:checked)`).
+- Long forms (register, profile details, listing create/edit, broadcast create) start with
+  `partials/error-summary`, given the error keys that form owns so other forms' errors on the same
+  page never leak in. Links point at `#key` with dots as underscores (`options.0.name` →
+  `#options_0_name`); a radio group's first radio carries the group id.
+- `public/js/form-errors.js` (all three layouts) focuses the summary on load, or else scrolls to
+  and focuses the first field with a server error, because a redirect always reopens a page at the
+  top. It leaves the page alone when the password dialog reopens itself (`dialog[data-open]`).
+- Whose move it is (UI clean-up Phase 3): on Incoming orders and My orders a row the reader must
+  act on has a 5px amber left edge (`needs-action`) and an amber “Your move: …” line; a row waiting
+  on the other person stays white with a grey “Waiting for …” line (`partials/order-turn`). The
+  order pages' next-step panel turns amber (`is-yours`) on both sides. These styles live in
+  `orders.css`, which both order families load.
+- Order status badges name the stage only, so none is amber (Accepted is now light green).
+  `partials/order-status` takes `viewer`: a seller sees a pending order as “New order”, a buyer as
+  “Waiting for seller”. A buyer's pending row prints no turn line because its badge says it.
+- The Selling area background is a quiet warm neutral (`#f5f1e7`), not amber, so the amber
+  action markers stand out on its pages.
+- Page tops (UI clean-up Phase 4): every signed-in page reads header → sub-navigation (if any) →
+  message → page heading → content. `--page-top` (28px, 20px at ≤640px, in `main.css`) is the gap
+  before the first item, used by `.browse-header`, `.back-link`, `.selling-header`,
+  `.broadcast-hero`, `.marketplace-shell`, `.listing-breadcrumb` and `.subnav`.
+- Sub-navigation appears only on an area's list pages (My listings / Incoming orders; My
+  requests / Available work). Pages put `partials/selling-nav` or `partials/broadcast-nav` in
+  `@section('subnav')` and `layouts/app` prints it under the header. It is drawn as underlined
+  tabs (`.subnav` in `components.css`, amber `.subnav-broadcast`) so it never looks like the
+  filter pills; the current tab carries `aria-current="page"`. Detail pages use their back link
+  instead. The listings page heading is “My listings” to match its tab.
+- Phone width (checked at 390px and 360px): below 460px the main navigation hides its icons and
+  shares the row equally so all four items fit; below 560px an order row's badge and price drop
+  to their own line under the title.
 - Signed-in Buyer/Seller pages use the prototype's 1200px shell rather than leaving a narrow
   1000px strip in the middle of a desktop screen. Admin keeps its sidebar flush left and lets the
   content column consume all remaining width; CSS Grid already supplies the sidebar offset.
@@ -161,13 +213,11 @@ Layout widths are deliberately separate:
 - Buyer 04 Home — Service Feed is implemented from `docs/web-prototype.html`: Home navigation,
   desktop category rail, responsive horizontal category row, “Available now” feed, seller-aware
   search, category-labelled listing media, seller initials, ratings, and price cards.
-- UC05 Notifications follows the prototype's grouped activity-inbox design with a dependable
-  in-app-record explanation, unread/all counters, type-specific icons, compact activity rows and
-  matching empty states. It does not claim web push exists; database notifications are the current
-  reliable delivery layer.
-- The shared guest, signed-in and Admin headers use the combined marketplace/broadcast image mark.
-  The signed-in mark returns to `/browse`, and the former adjacent “Student Marketplace” label is
-  intentionally omitted so the new symbol stands alone.
+- The in-app Notifications inbox (old UC05) was **removed on 27 October 2026** with the bell link,
+  unread badge and `notifications` table. The phone-notification (Web Push) setting now sits in
+  the Profile page's Selling panel, shown to sellers only.
+- The shared guest, signed-in and Admin headers use the combined marketplace/broadcast image mark
+  with the “SMEBS” name on its right. The signed-in brand returns to `/browse`.
 - The Emergency Broadcast panel links to the working UC14 five-minute request form. Broadcast
   screens use stronger amber styling and a dedicated navigation item.
 - Prototype-only Lowest price / Highest rated controls were omitted because their behaviour has
@@ -198,9 +248,58 @@ Layout widths are deliberately separate:
 
 ## 5. Finalised database design
 
-There are **14 domain tables**. Laravel also maintains infrastructure tables such as `cache`,
+There are **13 domain tables** (the `notifications` table was dropped on 27 October 2026 by
+`2026_10_27_000002_drop_notifications_table`). Laravel also maintains infrastructure tables such as `cache`,
 `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `password_reset_tokens`, and `sessions`.
 Migrations are authoritative for types and constraints.
+
+Web Push delivery infrastructure adds `push_subscriptions`: `id`, `user_id` (FK to users,
+CASCADE), `endpoint`, unique SHA-256 `endpoint_hash`, `public_key`, `auth_token`, and
+`subscribed_at`. One user may have multiple browser subscriptions; one endpoint may belong
+to only one user. `User::pushSubscriptions()` supplies ownership. Subscription endpoint/key
+fields are hidden from model serialization. The development migration has run (batch 2).
+`config/webpush.php` reads VAPID values from `.env`; only the public key may reach a browser.
+
+### Web Push setup (incremental implementation)
+
+- The Profile page's Selling panel (sellers only) includes Enable, Disable on this device, and
+  Show a test notification. Permission is requested only by an explicit click. Insecure/unsupported/blocked/error states
+  have explanatory text; a failed subscription save never reports successful registration.
+- Three POST routes under `/notifications/push/` (path kept for the tested push code; there is no
+  inbox page) require authenticated active accounts, web CSRF
+  protection and rate limits. Ownership comes from the authenticated user. Existing endpoints
+  owned by another account return 409 rather than transferring ownership; the browser can
+  unsubscribe and then explicitly enable a fresh subscription for the new account.
+- This first endpoint validator permits only HTTPS Google FCM `/fcm/send/` or `/wp/` endpoints
+  for Android Chrome. Ports, userinfo, query strings, fragments and other hosts are rejected.
+  Browser keys require base64url encoding, correct byte lengths and the uncompressed P-256 prefix.
+- An encrypted HttpOnly cookie remembers this browser's subscription ID. Explicit logout or
+  inactive-account ejection deletes only the signed-in owner's matching subscription; other
+  devices remain registered. Sending rechecks account eligibility; session
+  expiry by itself does not currently delete a subscription.
+- `public/service-worker.js` has no fetch handler and does not cache private pages. Push events
+  show generic text and clicks open the same-origin Available work page (`/broadcasts/available`),
+  ignoring payload-supplied URLs.
+- Show a test notification checks local phone display only. It does not contact the push service.
+  User confirmed the local test appears on the Xiaomi, including when switching to the home screen.
+- New broadcast posting queues one `SendBroadcastPush` job per originally matched subscribed
+  device, after saving the request. Jobs use the database connection and the
+  `webpush` queue, with after-commit dispatch. Queueing failure preserves the request and
+  logs only the broadcast ID. Start delivery with
+  `php artisan queue:work database --queue=webpush --sleep=1 --tries=3 --timeout=30`.
+  Keep this terminal running alongside the web server and ngrok; restart the worker after code changes.
+- Each attempt reloads the subscription and broadcast, verifies unchanged recipient ownership,
+  seller eligibility and that the seller has not already responded. Expired/closed broadcasts
+  and deleted subscriptions are skipped. Push retention TTL is bounded by the remaining five-minute
+  response window. HTTP 404/410 removes that subscription, while network errors, 429 and 5xx retry
+  up to three attempts with 10/30-second backoff. Other rejection statuses are logged without
+  endpoints or keys. The sender revalidates endpoint/key data and uses bounded HTTP timeouts.
+- Push payloads contain no buyer details; the worker displays a generic SMEBS update and opens
+  the protected Available work page. A successful push-service response is not proof of phone
+  display. User reports queued notifications appear when Chrome is reopened on the Xiaomi,
+  but not while it is backgrounded; background delivery is not yet verified. Phone battery/data
+  restrictions are a troubleshooting hypothesis, not a confirmed cause. Offer-response and
+  offer-acceptance push, and live page badge/list updates, are not implemented in this step.
 
 ### Class Table Inheritance
 
@@ -231,14 +330,13 @@ A student may be both Buyer and Seller; the specialization is overlapping.
 | `sellers` | `seller_id` PK/FK → students.student_id CASCADE; `qr_code_path` NULL; `is_available` BOOLEAN default true |
 | `admins` | `admin_id` PK/FK → users CASCADE; `staff_id` VARCHAR(50) UNIQUE |
 | `categories` | `id` PK; `name` VARCHAR(100); `slug` VARCHAR(100) UNIQUE; `icon` VARCHAR(50) NULL; `type` enum(service,product) default service |
-| `listings` | `id` PK; `seller_id` FK → sellers CASCADE; `category_id` FK → categories RESTRICT; `title` VARCHAR(150); `description`; `price` DECIMAL(8,2); `price_unit` VARCHAR(30) NULL; `image_path` NULL; `availability_status` enum(available,unavailable) default available; `moderation_status` enum(visible,removed) default visible |
+| `listings` | `id` PK; `seller_id` FK → sellers CASCADE; `category_id` FK → categories RESTRICT; `title` VARCHAR(150); `description`; `price` DECIMAL(8,2); `price_unit` VARCHAR(30) NULL; `image_path` NULL; `availability_status` enum(available,unavailable) default available; `moderation_status` enum(visible,removed) default visible; `deleted_at` TIMESTAMP NULL (seller soft delete) |
 | `listing_options` | `id` PK; `listing_id` FK → listings CASCADE; `name` VARCHAR(100); `price` DECIMAL(8,2); UNIQUE(`listing_id`, `name`) |
 | `broadcasts` | `id` PK; `buyer_id` FK → buyers CASCADE; `category_id` FK → categories RESTRICT; `description` NULL; `compensation` DECIMAL(8,2) NULL; `status` enum(active,closed,expired) default active; `expires_at` default NOW()+5 minutes |
 | `broadcast_responses` | `id` PK; `broadcast_id` FK CASCADE; `seller_id` FK → sellers CASCADE; `message` NULL; `proposed_price` DECIMAL(8,2); `status` enum(pending,accepted,declined) default pending; generated `accepted_marker` |
 | `orders` | `id` PK; `buyer_id` FK → buyers RESTRICT; `seller_id` FK → sellers RESTRICT; `listing_id` FK NULL RESTRICT; `broadcast_id` FK NULL RESTRICT; `quantity` default 1; `agreed_price` DECIMAL(8,2); `selected_option` VARCHAR(100) NULL; `notes` NULL; `status` enum(pending,accepted,in_progress,delivered,completed,cancelled) default pending; `order_date` default NOW(); `delivered_at` NULL |
 | `payments` | `id` PK; `order_id` FK UNIQUE CASCADE; `receipt_path`; `status` enum(pending,verified,rejected) default pending; `verified_at` NULL; **no amount** |
 | `reviews` | `id` PK; `order_id` FK UNIQUE CASCADE; `rating` TINYINT; `review_text` NULL; `review_date` default NOW(); `moderation_status` enum(visible,removed) default visible |
-| `notifications` | Laravel database notification UUID PK; `type`; polymorphic recipient; `data`; `read_at` NULL; framework timestamps |
 
 The application does not offer “Keep me logged in,” although Laravel's nullable
 `remember_token` column remains in the users migration as framework infrastructure.
@@ -250,7 +348,7 @@ The application does not offer “Keep me logged in,” although Laravel's nulla
 2. `reviews.rating` is constrained to 1–5.
 3. `reviews.order_id` is UNIQUE: one review per order.
 4. `payments.order_id` is UNIQUE: Order → Payment is one-to-one.
-5. `broadcast_responses` has UNIQUE(`broadcast_id`, `seller_id`): one editable offer per seller.
+5. `broadcast_responses` has UNIQUE(`broadcast_id`, `seller_id`): one final offer per seller.
 6. Generated `accepted_marker` plus UNIQUE(`broadcast_id`, `accepted_marker`) allows at most one
    accepted response per broadcast while permitting many pending/declined rows.
 7. `listing_options` has UNIQUE(`listing_id`, `name`): one listing cannot repeat a buyer-choice
@@ -262,6 +360,11 @@ Delete behaviour expresses UML ownership:
   with their parent.
 - **RESTRICT = aggregation/history protection:** a referenced category, listing, buyer, seller,
   or broadcast cannot be deleted while an order needs it.
+- **Soft delete = seller withdrawal:** a seller's Delete stamps `listings.deleted_at` instead of
+  removing the row, so it is allowed even when orders exist. Laravel `SoftDeletes` hides the row
+  from Browse, detail, ordering, the seller's list, broadcast matching and the admin directory;
+  `Order::listing()` and `Category::listings()` use `withTrashed()` so orders keep their record
+  and a category used only by deleted listings stays protected.
 
 ### Deliberately derived, never stored
 
@@ -275,9 +378,9 @@ Delete behaviour expresses UML ownership:
 ### Timestamps
 
 Domain models have `public $timestamps = false`; do not add generic Eloquent
-`created_at`/`updated_at` columns. Only Laravel's `notifications` table keeps them. Meaningful
-times have explicit names: `email_verified_at`, `order_date`, `delivered_at`, `verified_at`,
-`review_date`, and `expires_at`.
+`created_at`/`updated_at` columns (the only table that had them, `notifications`, was dropped).
+Meaningful times have explicit names: `email_verified_at`, `order_date`, `delivered_at`,
+`verified_at`, `review_date`, `expires_at`, and the listing tombstone `deleted_at`.
 
 ---
 
@@ -328,7 +431,9 @@ times have explicit names: `email_verified_at`, `order_date`, `delivered_at`, `v
   orders and emergency-broadcast category matching all exclude it.
 - Seller availability and admin moderation are separate facts. Restoring a listing never changes
   `availability_status`; a listing paused by its seller stays paused. A seller cannot edit,
-  republish or delete a listing while an administrator has removed it.
+  republish or delete a listing while an administrator has removed it. Seller-deleted
+  (soft-deleted) listings no longer appear in the admin listing directory; an admin order detail
+  shows their title with “(deleted by seller)” instead of a link.
 - Removing a review is also a reversible tombstone. Student order pages hide its stars and text,
   seller rating/count calculations exclude it, and the original row remains linked to the order.
   This preserves UNIQUE(`order_id`), so moderation cannot be exploited to submit a replacement.
@@ -355,6 +460,17 @@ times have explicit names: `email_verified_at`, `order_date`, `delivered_at`, `v
   action; buyer and seller lifecycle authority remains unchanged.
 - Every UC19 route remains behind authenticated, active-account and Admin middleware. Numeric IDs,
   malformed filters and empty result states are covered by feature tests.
+
+### Manage Product and Service (seller listings)
+
+- Full CRUD for the seller's own listings: Create (New listing), View (Selling list), Edit, and
+  Delete. Pause/Resume is part of Edit: the Availability panel on the edit page posts to
+  `selling.toggle`; the Selling list shows only Edit and Delete.
+- Delete is a soft delete (`deleted_at`) confirmed in the themed danger dialog. It works even
+  when orders exist, keeps the photo for order history, and cannot be undone by the seller. A
+  deleted listing returns 404 for edit/toggle/delete/detail/order and no longer matches
+  broadcasts. An admin-removed listing still cannot be deleted by the seller.
+- All writes load through `$seller->listings()`, so another seller's listing returns 404.
 
 ### Normal order lifecycle
 
@@ -411,7 +527,7 @@ The gold Selling count includes each order once when it is:
 
 It excludes orders waiting on the buyer. It refreshes on navigation/reload, not live push.
 Verifying can leave the count unchanged because the same order then requires delivery.
-This is an action count, **not the UC05 unread-notification count**.
+This is an action count. (There is no unread-notification count since the inbox was removed.)
 
 ### Buyer open-order badge
 
@@ -420,25 +536,24 @@ The My orders navigation item shows the number of the signed-in buyer's open ord
 so they do not inflate this count. The badge uses the same visual component as the Selling count,
 but the two queries and meanings remain separate.
 
+`Order::needsBuyerAction()` (accepted with no receipt or a rejected one; delivered) marks the
+buyer's own move on My orders and the buyer order page. It is display only and deliberately does
+not change the open-order badge.
+
 Buyer order-list rows show the listing photo on the left. A photo-less listing or a
 broadcast-derived order uses its category icon in the same thumbnail space, so every filter has
 a consistent visual anchor.
 
-### Notification inbox (UC05)
+### Notifications (inbox removed 27 October 2026)
 
-- Every authenticated active account has a Notifications page; Unread is the default filter and
-  All preserves read history.
-- The bell badge counts database notification rows whose `read_at` is NULL. It does not replace
-  the My orders, Selling, or Broadcast action counts because each number answers a different
-  question.
-- Opening a notification is POST because it changes `read_at`, then redirects to its current
-  protected destination: matching request, buyer offer comparison, or seller incoming order.
-- Notification ownership is enforced by loading through the signed-in user's relationship. A
-  different user's UUID returns 404.
-- Redirect destinations are selected from the known notification class on the server. A URL in
-  stored JSON is never followed, and an unknown or stale record safely returns to the inbox.
-- Mark all as read changes only the signed-in user's unread records. Notification text remains
-  escaped by Blade.
+- There is no in-app notification inbox, bell link or unread badge; `/notifications` returns 404.
+  `NotificationController`, the three `App\Notifications` classes, the Notifiable trait on `User`
+  and the `notifications` table were removed. No notification records are stored.
+- Each party learns about an event where they already work: matching sellers see a new request in
+  **Available work** (and its navigation count), buyers see offers on their **request page**, and
+  the winning seller sees the generated order in **Incoming orders** (and the Selling count).
+- The only notification setting is Web Push for new matching emergency requests, in the Profile
+  page's Selling panel (sellers only). Tapping a push alert opens Available work.
 
 ### Emergency Broadcast design
 
@@ -452,24 +567,27 @@ a consistent visual anchor.
   - are not the buyer; and
   - have an available listing in that category.
 - `sellers.is_available` controls broadcasts only. It never hides ordinary listings.
-- Posting stores a Laravel database notification for every matching target seller. UC05 displays
-  these records; web push is not installed.
+- Posting lists the request in every matching seller's Available work feed; matching subscribed
+  devices also receive queued best-effort Web Push alerts when the `webpush` worker is running.
 - A seller cannot bid on their own broadcast.
 - UC15 provides a seller-only Available work feed. It uses the same matching rule for the feed,
   response form, and POST action, so guessing a direct URL cannot bypass eligibility.
 - Offers are sealed: sellers can see the response count but never another seller's price or
   message. The buyer's own request detail compares every offer cheapest-first with seller rating,
   message, price, and availability.
-- Each seller has one response row and may revise it while pending/live. Revising updates that row,
-  can clear the optional message, and does not create another buyer notification.
+- Each seller sends **one final offer** (Update Offer was removed on 27 October 2026). A second
+  POST is refused with “Offers cannot be changed once sent.”, the respond page shows the sent offer
+  read-only, and the feed button reads “View your offer”. This also stops a price changing under
+  a buyer's open comparison page.
 - Seller sets `proposed_price`; a buyer's optional compensation is only a suggestion.
-- A first response stores a database notification for the buyer. The Broadcast navigation count is
-  the number of live matching requests this seller has not answered, not an unread count.
-- The five-minute deadline closes seller submissions and edits, not the buyer's choice. Offers
+- The Broadcast navigation count is the number of live matching requests this seller has not
+  answered.
+- The five-minute deadline closes seller submissions, not the buyer's choice. Offers
   received in time remain selectable after expiry so the buyer can wait for the complete window.
 - Accepting one response locks the shared broadcast, then atomically declines the other pending
-  offers, accepts the winner, closes the broadcast, creates one order at `accepted`, and stores a
-  database notification for the winning seller.
+  offers, accepts the winner, closes the broadcast, and creates one order at `accepted`. There is
+  no separate Reject Response button: “Reject Response” in the use case means this automatic
+  decline of the other offers.
 - A broadcast offer prices the complete described emergency request, so the generated order has
   quantity `1`; seller, price, source, status, and quantity never come from acceptance form input.
 - Five-minute status-expiry automation still needs a scheduled job.
@@ -500,8 +618,8 @@ Apply these consistently in new controllers:
 - **Search/filter input:** handle array-shaped or unknown input safely rather than throwing 500.
 - **JavaScript text:** do not interpolate user-controlled listing titles into confirmation scripts.
 - **CSRF/session:** all state-changing forms use POST + CSRF; login regenerates session IDs.
-- **Notification redirects:** load the UUID through the recipient's relation and map known types
-  to server-owned routes; never redirect to a URL supplied in notification JSON.
+- **Push click destinations:** the service worker always opens the fixed same-origin Available
+  work URL and never follows a URL supplied in a push payload.
 - **Admin separation:** every `/admin` route uses the Admin middleware; status methods independently
   reject non-Student targets and stale transitions.
 - **Moderation tombstones:** admin removal changes guarded moderation state instead of deleting
@@ -525,10 +643,12 @@ Apply these consistently in new controllers:
 | Payment verification starts work | Seller verification is the moment the system knows the seller is willing to act on received funds; a second Start button would be forgotten. |
 | Manual receipt confirmation | Seller marks Delivered; buyer confirms Received. The planned 60-minute fallback prevents indefinite stalling but requires a real scheduler before it is promised in UI. |
 | Broadcast category via listings | A seller's offered categories already exist through listings, so another seller-category join table would duplicate data. |
-| Web push is best-effort | Mobile battery optimisation can drop push; database notifications must remain the guaranteed layer and push is only a bonus channel. |
-| Sealed single-round broadcast offers | A five-minute request is too short for multi-round bargaining. Each seller privately states one editable price, and the buyer chooses in UC16. |
+| Web push is best-effort | Mobile battery optimisation can drop push; the Available work feed and its navigation count remain the guaranteed way a seller finds new requests, and push is only a bonus channel. |
+| No in-app notification inbox | Every event already appears on the page where the user acts on it (Available work, request page, Incoming orders), so a separate inbox duplicated information and added a use case without a new user goal. |
+| One final broadcast offer | With Update Offer removed, the price a buyer compares cannot change before they accept, and the sealed single-round design is simpler to describe and test. |
+| Seller soft delete | Stamping `deleted_at` lets a seller permanently withdraw any listing while every order keeps an intact record of what was bought; a hard delete was impossible once a listing had sold. |
+| Sealed single-round broadcast offers | A five-minute request is too short for multi-round bargaining. Each seller privately states one final price, and the buyer chooses in Accept Response. |
 | Final one-per-order reviews | A completed transaction earns one buyer review. No edit/delete flow prevents repeated rating manipulation, while ownership is derived through the order. |
-| Separate notification and action counts | Unread rows record unseen events; order and broadcast badges record work currently waiting. Combining them would make one number have contradictory meanings. |
 | Custom Blade admin area | Three defined admin use cases do not justify adding Filament's separate Tailwind/build stack; ordinary Laravel middleware, controllers and Blade remain readable and use the same tested domain models. |
 | Student-only UC17 status actions | Administrators inspect all accounts but only Student status is managed; protecting Admin accounts prevents accidental lockout and matches “Manage User Accounts” as the student-trust use case. |
 | Separate listing availability/moderation | `availability_status` expresses the seller's choice; `moderation_status` expresses the admin's decision. Combining them would let a seller undo moderation by pressing Resume. |
@@ -541,42 +661,61 @@ Apply these consistently in new controllers:
 
 ## 9. Use cases and implementation status
 
-There are **19 consolidated use cases; all 19 are built and tested**.
+On 27 October 2026 the use-case inventory was replaced by the student's supervisor-reviewed
+**30-use-case diagram** (`Smeb Clodd.drawio`; numbered copy “SMEBS UCD (numbered UC01-UC30).drawio”).
+Supervisor rule: a “Manage …” use case must cover full CRUD; otherwise the operations are
+separate use cases. Both Manage use cases below satisfy it. Log In is not a use case on the
+diagram; being logged in is a precondition. Numbers follow the diagram's reading order (left
+column top to bottom, then right column). The older 19-use-case numbering (UC01–UC19) still used
+in §12 evidence entries and some test names is historical and does not match these numbers.
 
-| UC | Use case | Status | Main implementation |
-|---|---|---|---|
-| UC01 | Register Account | ✅ | `Auth\RegisterController` |
-| UC02 | Verify Email OTP | ✅ | `Auth\VerifyOtpController`, `EmailOtp` |
-| UC03 | Log In | ✅ | `Auth\LoginController` |
-| UC04 | Manage Profile | ✅ | `ProfileController` |
-| UC05 | View Notifications | ✅ | `NotificationController`, unread/all inbox, safe open redirects, bell badge |
-| UC06 | Browse & Search Listings | ✅ | `ListingController@index/show`; Buyer Home feed aligned |
-| UC07 | Place Order | ✅ | `OrderController@store` |
-| UC08 | Make Payment | ✅ | buyer `PaymentController` |
-| UC09 | Track Order + cancel alternate flow | ✅ | `OrderController@index/show/cancel/confirmReceipt` |
-| UC10 | Leave Review | ✅ | `ReviewController`, locked `Order::leaveReview()`, buyer form and shared summary |
-| UC11 | Manage Listing | ✅ | `Seller\ListingController` |
-| UC12 | Manage Incoming Order | ✅ | `Seller\OrderController` |
-| UC13 | Verify Payment | ✅ | `Seller\PaymentController`, guarded Payment model |
-| UC14 | Post Emergency Broadcast | ✅ | `BroadcastController`, `BroadcastPosted`, buyer list/create/detail UI |
-| UC15 | Respond to Broadcast | ✅ | `BroadcastResponseController`, `BroadcastResponseReceived`, seller feed/offer UI |
-| UC16 | Accept Broadcast Response | ✅ | `BroadcastAcceptanceController`, atomic `BroadcastResponse::accept()`, comparison UI |
-| UC17 | Manage User Accounts | ✅ | Admin middleware, `Admin\UserController`, directory/profile/status transitions |
-| UC18 | Moderate Marketplace Content | ✅ | Admin listing/review tombstones, category management, search/filter and restoration |
-| UC19 | Monitor Transactions | ✅ | Admin dashboard, `Admin\TransactionController`, `Admin\BroadcastMonitorController`, read-only oversight |
+| UC | Use case | Actor(s) | Covers | Main implementation |
+|---|---|---|---|---|
+| UC01 | Register Account | Buyer, Seller | registration + email OTP | `Auth\RegisterController`, `Auth\VerifyOtpController`, `EmailOtp` |
+| UC02 | View Profile | Buyer, Seller | profile page | `ProfileController@edit` |
+| UC03 | Edit Profile «extend» UC02 | — | details, password, DuitNow QR (becomes Seller), broadcast availability, phone-notification setting | `ProfileController` POST actions, `partials/push-settings` |
+| UC04 | View Receipt | Buyer, Seller | | `PaymentController@receipt` |
+| UC05 | View Product and Service | Buyer | list + details | `ListingController@index/show` |
+| UC06 | Place Order | Buyer | | `OrderController@store` |
+| UC07 | View Order | Buyer | list + details | `OrderController@index/show` |
+| UC08 | Cancel Order | Buyer | | `OrderController@cancel` |
+| UC09 | Make Payment | Buyer | view payment, pay by QR, upload receipt | `PaymentController@create/store` |
+| UC10 | Mark as Received | Buyer | | `OrderController@confirmReceipt` |
+| UC11 | Leave Review | Buyer | | `ReviewController`, `Order::leaveReview()` |
+| UC12 | Create Broadcast | Buyer | | `BroadcastController@create/store` |
+| UC13 | View Broadcast | Buyer | own request list + detail | `BroadcastController@index/show` |
+| UC14 | Accept Response | Buyer | view responses, accept one; others are declined automatically | `BroadcastAcceptanceController`, `BroadcastResponse::accept()` |
+| UC15 | Manage Product and Service | Seller | create, view, edit (incl. pause/resume), soft delete | `Seller\ListingController` |
+| UC16 | View Incoming Order | Seller | list + details | `Seller\OrderController@index/show` |
+| UC17 | Accept Incoming Order | Seller | accept or reject | `Seller\OrderController@accept/decline` |
+| UC18 | Verify Payment | Seller | accept or reject receipt | `Seller\PaymentController` |
+| UC19 | Mark as Delivered | Seller | | `Seller\OrderController@markDelivered` |
+| UC20 | View Available Request | Seller | | `BroadcastResponseController@index` |
+| UC21 | Respond Request | Seller | one final offer | `BroadcastResponseController@create/store` |
+| UC22 | View Dashboard | Admin | | `Admin\DashboardController` |
+| UC23 | View Users | Admin | list + details | `Admin\UserController@index/show` |
+| UC24 | Update Account Status | Admin | verify, suspend or reinstate a student account | `Admin\UserController@verify/suspend/reinstate` |
+| UC25 | Moderate Product and Service | Admin | listing list + details, remove, restore | `Admin\ListingModerationController` |
+| UC26 | Manage Category | Admin | create, view, edit, delete | `Admin\CategoryController` |
+| UC27 | View Reviews | Admin | | `Admin\ReviewModerationController@index` |
+| UC28 | Moderate Review | Admin | remove, restore | `Admin\ReviewModerationController@remove/restore` |
+| UC29 | View Order and Payment | Admin | list + details, read-only | `Admin\TransactionController` |
+| UC30 | View Broadcast Details | Admin | list + details, read-only | `Admin\BroadcastMonitorController` |
 
-Use-case relationships:
-
-- UC01 **includes** UC02: registration always requires verification.
-- UC10 **extends** UC09: review happens optionally after tracking reaches completed.
-- UC16 **includes** UC07 behaviour: accepting a broadcast response creates the order.
-- “Cancel Order” is an alternate UC09 flow, not a separate use case.
+Removed from the system on 27 October 2026: **View Notifications** (inbox) and **Update Offer**.
+Admin's link to View Product and Service was folded into UC25 on 27 October 2026: the Admin
+listing list and details are the opening steps of UC25, so each description has one actor.
+On 28 October 2026 UC24 (was Suspend User), UC25 (was Remove Product or Service) and UC28 (was
+Remove Review) were renamed so each name covers its opposite action (reinstate, restore) instead
+of hiding it in an alternative course; none is called “Manage” because Admin cannot create or
+delete users, listings or reviews. The Admin sidebar and headings follow: “Users” (was “Manage
+users”) and “Products & services” (was “Listings”).
 
 `include` means always; `extend` means optional/conditional.
 
 ### Next build order
 
-1. Review Buyer 06 Confirm Order because its extra confirmation screen changes the current UC07
+1. Review Buyer 06 Confirm Order because its extra confirmation screen changes the current UC06 Place Order
    direct-submit flow; do not introduce it as a silent styling change.
 2. Continue visual alignment through the remaining use cases; when a prototype sketch is absent,
    extend its established theme without inventing new system behaviour.
@@ -599,6 +738,7 @@ when its controller, authorization, routes, views, invalid paths, and tests exis
 | `Order::canBeCancelled()` | false after verified payment |
 | `Order::decline()` | seller decline only from current pending state |
 | `$order->needsSellerAction()` / query scope | one shared rule for badge, tabs, and filter |
+| `$order->needsBuyerAction()` | buyer's move (pay, re-upload, confirm receipt); row marker and next-step panel only |
 | `Order::total()` | exact `bcmul`, never float money arithmetic |
 | `Order::autoCompletable()` scope | selects delivered orders older than 60 minutes; no job runs it yet |
 | `Order::leaveReview()` | locks completed order and creates its one final buyer review |
@@ -613,7 +753,7 @@ when its controller, authorization, routes, views, invalid paths, and tests exis
 | `Broadcast::live()` / `lapsed()` | checks both status and expiry truth |
 | `Broadcast::targetSellers()` | verified, opted-in, matching-listing sellers except buyer |
 | `BroadcastResponse::place()` | guards dead request and self-bid |
-| `BroadcastResponse::revise()` | edits seller's one pending response |
+| `Listing::delete()` (SoftDeletes) | seller soft delete; stamps `deleted_at`; `Listing::withTrashed()` reads deleted rows |
 | `BroadcastResponse::accept()` | locks shared request; declines others, accepts winner, closes broadcast, creates one order atomically |
 
 ---
@@ -661,6 +801,20 @@ These are resolved behaviours that must not regress:
 | One listing could not represent several seller-priced choices | normalized listing options drive a required buyer choice; the order snapshots its chosen label and database price |
 | Old listing forms failed after adding pricing modes | a missing mode is treated as the original single-price form, preserving safe stale-tab submissions |
 | UC19 order detail regression expected a missing boundary notice | the read-only administrator notice is restored and the full suite is green |
+| A listing that had sold could never be deleted (RESTRICT) | seller Delete is a soft delete; orders and categories still reach the row via `withTrashed()` |
+| A seller could raise their offer while the buyer's comparison page was open | Update Offer removed; one final offer per seller |
+| Farah's DuitNow QR and zaxck's five receipts were unrelated photos in the dev database | replaced by the standard `PlaceholderMedia` QR/receipt images (correct order amounts); old files left on disk; seeder now gives Farah `qr/farah-duitnow.png` |
+| Denying phone-notification permission still pointed sellers to the removed notification inbox | `push-settings.js` now says new emergency requests still appear under Available work (28 October 2026; Node browser tests 5/5) |
+| Refused actions printed in pale amber, matching Broadcast/Selling, and were easy to miss | `problem` flashes, rejected receipts and expired codes use the red `partials/alert` box with icon and title; amber is kept for “your turn” prompts (2 November 2026) |
+| “Please try again” / “Reload the page” messages gave no usable next step after a redirect | receipt/QR save failures and stale payment/account messages now say what to choose or check |
+| A failed submit low on a page (QR upload, receipt check) reloaded at the top with its error off screen | `form-errors.js` scrolls to and focuses the first error; long forms show a linked error summary |
+| Focusing an errored field replaced its red border with the green focus outline; password fields never turned red | red focus outline on `.input-error`; `partials/password-field` adds `input-error` for server errors |
+| Missing QR file showed Laravel's default “The qr code field is required.” | custom “Choose the image of your DuitNow QR first.” |
+| Seller list showed “Waiting for seller” on orders the seller had to accept; amber badges and an amber Selling background hid which rows needed action | viewer-aware badge (“New order”), stage-only badge colours, amber row edge + “Your move:” line, neutral Selling tint |
+| Empty “All” tab read “No all orders.” | “You have not ordered anything yet.” / “Nobody has ordered from you yet.” |
+| On a 390px phone the main navigation ran off the right edge and order titles broke mid-word beside the badge and price | icons hidden below 460px with the row shared equally; badge/price drop below the title under 560px |
+| Selling and Broadcast sub-tabs looked like the filter pills and sat above the heading on one area, below it on the other | shared underlined `.subnav`, printed by the layout under the header on both |
+| The Available work count rendered grey because `.tab-count-alert` lived only in `selling.css` | moved to `components.css` |
 
 ### UC13 regression examples
 
@@ -685,6 +839,151 @@ These are resolved behaviours that must not regress:
 ---
 
 ## 12. Test evidence
+
+2 November UI clean-up Phase 4 (page tops and phone width): full MySQL suite passed **337 tests,
+1,717 assertions** in **52.7 seconds**. New `PageTopLayoutTest` (**5 tests, 48 assertions**)
+covers: no area label on six signed-in pages; on Incoming orders the sub-nav comes before the
+flash message, which comes before the heading and the filters; the current Selling tab (and only
+it) carries `aria-current`, and the listings heading reads “My listings”; both Broadcast list
+pages print the amber sub-nav before the hero while the request detail page prints none; Home,
+My orders and Profile print no sub-nav. Visual check (the Chrome extension was not connected):
+pages were rendered through the Laravel kernel as seeded users with an in-memory session (GET
+only, nothing saved) and captured with headless Edge — desktop 1280px for Incoming orders, My
+listings, Available work and My orders; phone 390px (inside a 390px iframe, because Edge will not
+lay a window out below about 500px) for My orders, Incoming orders and Broadcast; and 360px for
+My orders. Before the fix, the 390px captures showed the cut-off navigation and titles broken
+mid-word; after it, neither appears. Real-device checking remains with the user.
+
+2 November UI clean-up Phase 3 (whose move it is): full MySQL suite passed **332 tests, 1,669
+assertions** in **33.8 seconds**. New `OrderTurnDisplayTest` (**9 tests**) covers: the eight
+status/receipt combinations of `needsBuyerAction()`; a seller's pending order reads “New order”
+with “Your move: accept or decline this order.”; seller rows waiting on the buyer (to pay, to
+confirm) have no marker; three seller rows give three different lines with exactly two marked; the
+seller order page badge; the buyer list marks pay and confirm rows (exactly two); buyer rows
+waiting on the seller stay neutral and a pending row prints no duplicate line; the buyer order
+page panel turns amber only on the buyer's move; empty “All” tabs. `VerifyPaymentTest` now expects
+“check the payment receipt.” Browser check on development data (read only): Farah's Incoming
+orders on smeb.test showed amber-edged “New order” rows and neutral “Waiting for zaxck to pay.”
+rows on the toned-down background; Arif's My orders marked orders #7, #6 (confirm), #4 (new
+receipt) and #2 (pay RM4.00), left #1 pending with only its badge, and order #2's page showed the
+amber “Your move.” panel. Phone width was not checked.
+
+2 November UI clean-up Phase 2 (form errors): full MySQL suite passed **323 tests, 1,620
+assertions** in **29.9 seconds**; the 5 Node browser tests still pass and `form-errors.js` /
+`alerts.js` pass `node --check`. New `FormErrorDisplayTest` (**9 tests**) covers: a broadcast with
+no category and compensation −5 shows “2 things need fixing” linking `#category_id` and
+`#compensation`, marks the card group, and prints the error before the hint; a listing with an
+empty title and an empty option name links `#title` and `#options_0_name` (old `option_name_0` id
+gone); empty registration reads “4 things need fixing” in field order; one profile error reads in
+the singular; a wrong current password reopens the dialog, turns the box red and adds no details
+summary; a clean page has no summary or `has-error`; a review without a rating marks the stars;
+the stale-receipt hint no longer says “Reload”; a missing QR file gets the plain message. Browser
+check as Arif (validation failures only, nothing saved): the broadcast summary was focused on load,
+its compensation link focused the field with a red outline, choosing a card cleared the red cards,
+and an empty QR upload scrolled the page to the QR box (scrollY 756) and focused it. Not checked:
+phone width, the listing form's Add choice button in a browser (its ids changed; the template
+substitution is unchanged), and the register page in a browser.
+
+2 November UI clean-up Phase 1 (shared message boxes): full MySQL suite passed **314 tests,
+1,581 assertions** in **41.6 seconds**. New `FlashMessageTest` (**9 tests, 36 assertions**)
+covers: a refused pay attempt renders the red box with `role="alert"` and no amber; a success
+flash renders green with `role="status"`; the close button is printed `hidden` and `alerts.js` is
+loaded; flash text is escaped; no message box without a flash; the admin layout and login page use
+the shared box (no inline margin style); a rejected receipt is red and not closable; a missing QR
+stays an amber prompt. Browser check (development data, nothing changed): Arif's pending-order
+pay redirect showed the red “Couldn’t do that” box; the close button removed it; a green box
+injected in the browser for comparison and the profile's amber “No DuitNow QR yet” notice were
+inspected at desktop width. Phone-width appearance was not checked.
+
+28 October use-case renaming (UC24 Update Account Status, UC25 Moderate Product and Service,
+UC28 Moderate Review; Admin sidebar “Users” and “Products & services”): full MySQL suite passed
+**305 tests, 1,545 assertions** in **47.5 seconds**. Focused run of `ManageUserAccountsTest` and
+`ModerateMarketplaceContentTest`: **28 tests, 231 assertions**. New test: the Admin user directory
+heading is “Users” and “Manage users” no longer appears; the listing moderation test now expects
+the “Products and services” heading and sidebar label. Labels only; no route, flow or schema
+changed. No browser visual check was done.
+
+28 October ERD documentation update: read-only check of development MySQL `smeb` confirmed
+`listings.deleted_at` (timestamp, nullable, default NULL), no `notifications` table, and 21
+applied migrations. `docs/relationship-erd.html` now shows 14 table cards and 18 relationships
+(notifications card, its dashed link and the dashed-line legend removed; `deleted_at?` added to
+listings; “one editable offer” corrected to “one final offer”); its embedded script passed
+`node --check`. `docs/data-model.html` adds `deleted_at` to the Listing domain class, design
+class, ERD box and dictionary (75 columns, 21 migrations). Headless Edge screenshots of both
+pages showed the changed cards rendering without overlapping lines.
+
+27 October supervisor-driven scope update (Manage Product and Service CRUD with pause/resume on
+the edit page and seller soft delete; Update Offer removed; Notifications inbox removed and
+push setting moved to Profile; dev images replaced): full MySQL suite passed **304 tests,
+1,541 assertions** in **30.6 seconds**. Focused runs: listings/moderation/orders/tracking/admin
+monitoring **87 tests, 484 assertions**; broadcast posting/response/acceptance/push **44 tests,
+231 assertions**; profile/push/account-status/login/broadcast **87 tests, 412 assertions**. The 13
+`ViewNotificationsTest` tests were deleted with the feature; new tests cover the edit-page
+pause/resume, themed delete dialog, soft delete with orders, marketplace/edit/order 404s after
+deletion, broadcast non-matching, protected category, refused second offer, read-only sent offer,
+profile push setting for sellers only, and `/notifications` 404. The 5 Node browser-behaviour
+tests pass with the worker now opening `/broadcasts/available`. Development database `smeb`:
+migrations `2026_10_27_000001` (listings `deleted_at`) and `2026_10_27_000002` (drop
+`notifications`, 50 rows) applied; `route:list --except-vendor` shows 71 routes. No browser
+visual check of the changed pages was done in this session.
+
+12 October complete verb-labelled ERD: `docs/relationship-erd.html` now uses one connected
+canvas with 15 unique table cards (14 domain tables plus push subscriptions), their current
+columns, and 19 verb-labelled relationships with literal endpoint cardinalities. A static
+Node check confirmed 15 distinct IDs, 19 valid source/target references, and a verb and two
+cardinalities on every line; the embedded JavaScript passed `node --check`. Browser visual
+inspection remains unverified. No database or application flow changed, so the MySQL regression
+suite was not rerun.
+
+6 October data-model documentation reconciliation: read-only inspection of development MySQL
+`smeb` using `SHOW CREATE TABLE`, `SHOW FULL COLUMNS`, `SHOW INDEX` and the migration ledger
+confirmed 19 applied migrations. `docs/data-model.html` covers 13 included tables, 74 columns
+and 17 foreign keys, excluding `notifications`, `push_subscriptions` and Laravel infrastructure.
+Added listing options, order choice snapshots, listing/review moderation and composite uniqueness;
+corrected subtype and optional payment/review cardinalities. Documentation checks compare every
+included dictionary column/type/nullability/key/default and ERD column with the captured schema,
+and parse both SVGs. Browser visual verification was unavailable because the browser tool blocks
+local file URLs. No database records or application flows changed; the MySQL test suite is not
+required for this documentation-only update.
+
+Push-delivery diagnostics: full MySQL suite passed **307 tests, 1,541 assertions** in
+**34.036 seconds**. Job logs distinguish skipped recipient/request conditions from completed
+attempts; sender logs record HTTP status, acceptance and expired-endpoint results without
+subscription URLs or keys. Added assertions cover accepted-service and skipped-job logging.
+Restart the long-running queue worker to load these diagnostics. User confirmed notifications
+appear when reopening Chrome; immediate background delivery on the Xiaomi remains unresolved.
+
+Queued new-broadcast push: full MySQL suite passed **307 tests, 1,539 assertions** in
+**45.566 seconds**. Focused broadcast posting/delivery tests passed **20 tests, 87 assertions**;
+real encryption with a simulated HTTP push service passed **1 test, 17 assertions**. Coverage
+includes matching recipients/devices, queue failure preserving inbox records, missing configuration,
+TTL, expiry/closure, suspension/opt-out/moderation changes, deleted/reassigned subscriptions,
+expired endpoints, retryable failures, encrypted payload and rejection of non-FCM destinations.
+The five Node browser-behavior tests remain passing. These automated tests make no live push
+requests. User confirmed the prior local display test; actual queued phone delivery remains pending.
+
+1 October Web Push subscription UI: full MySQL suite passed **297 tests, 1,500 assertions**
+in **62.808 seconds**. `PushSubscriptionTest`: **10 tests, 74 assertions**, covering auth,
+inactive accounts, endpoint/key validation, idempotency, ownership, private-key exclusion,
+disable, logout and suspension cleanup. Five Node behavior tests passed via
+`node --test tests/Browser/push-settings.test.cjs`, covering permission denial, HTTPS,
+save failure, enable/disable/local-test behavior and safe worker destinations. Both scripts
+passed `node --check`. Ngrok served the worker, setup JS and CSS with HTTP 200 and correct
+content types. Actual phone permission/display and visual confirmation remain with the user.
+
+1 October Web Push preparation: VAPID configuration loads and key lengths validate without
+printing secrets. Focused subscription-storage tests passed **3 tests, 11 assertions**;
+full MySQL suite passed **287 tests, 1,426 assertions** in **29.993 seconds**. Coverage includes
+multiple devices, endpoint uniqueness across users, hidden subscription secrets, and owner
+deletion cleanup. Composer audit after the guided dependency updates reported no advisories.
+This verifies storage preparation, not actual phone push delivery.
+
+30 September phone-access fix: the full MySQL suite passed **284 tests, 1,415 assertions**
+in **43.500 seconds**. `ProxyUrlTest` adds three checks: loopback HTTPS forwarding,
+direct local HTTP, and rejection of a scheme override from an untrusted client.
+Live ngrok `/login` HTML now uses HTTPS for assets and form actions. All three login
+stylesheets, its JavaScript and logo returned HTTP 200 with their correct content types.
+Phone layout appearance still requires a device check.
 
 Latest full MySQL suite, after admin pagination, listing options, stale-form compatibility and the
 development-data reset:
@@ -716,19 +1015,18 @@ Focused UC19 + login redirect regression: **20 tests, 148 assertions**.
 | `Auth/VerifyOtpTest` | UC02 | 9 |
 | `Auth/LoginTest` | UC03 including role-based destination | 9 |
 | `AccountStatusTest` | active middleware and suspension | 5 |
-| `ManageProfileTest` | UC04 and upload safety | 16 |
+| `ManageProfileTest` | View/Edit Profile, upload safety, seller-only push setting, `/notifications` 404 | 19 |
 | `BrowseListingsTest` | UC06 feed, empty state, search, category and N+1 ceiling | 15 |
 | `PlaceOrderTest` | UC07 including listing choices, option ownership/snapshots, detail reputation, review visibility/escaping and price tampering | 15 |
 | `TrackOrderTest` | UC09, ownership/IDOR, thumbnails and buyer open count | 18 |
 | `MakePaymentTest` | UC08 and private receipt storage | 17 |
-| `ManageListingTest` | UC11, single/multi-price validation, option replacement, ownership and RESTRICT deletion | 23 |
+| `ManageListingTest` | Manage Product and Service: single/multi-price validation, option replacement, ownership, edit-page pause/resume, themed delete and soft delete | 29 |
 | `ManageIncomingOrderTest` | UC12 | 15 |
 | `VerifyPaymentTest` | UC13, stale actions, rollback, badges and themed confirmation | 20 |
-| `PostBroadcastTest` | UC14, expiry ownership, targeting, notification delivery and privacy | 11 |
-| `RespondToBroadcastTest` | UC15 matching, sealed offers, editing, notification and direct-URL guards | 12 |
-| `AcceptBroadcastResponseTest` | UC16 comparison, ownership, stale acceptance, exact order and winner notification | 11 |
+| `PostBroadcastTest` | Create Broadcast: expiry ownership, targeting via Available work, no notification table, privacy | 11 |
+| `RespondToBroadcastTest` | Respond Request: matching, sealed offers, one final offer, read-only sent offer, direct-URL guards | 13 |
+| `AcceptBroadcastResponseTest` | Accept Response: comparison, ownership, stale acceptance, exact order, winner sees Incoming order | 11 |
 | `LeaveReviewTest` | UC10 validation, ownership, finality, safe display and derived seller rating | 12 |
-| `ViewNotificationsTest` | UC05 filters, badge, ownership, safe destinations, stale/unknown records and escaping | 13 |
 | `ManageUserAccountsTest` | UC17 admin gate, 10-row pagination, search/filter, profile, transitions, stale forms and account protection | 13 |
 | `ModerateMarketplaceContentTest` | UC18 admin gate, 10-row listing pagination, listing/review tombstones, rating, broadcast targeting, category CRUD and stale actions | 14 |
 | `MonitorTransactionsTest` | UC19 dashboard KPIs, exact totals, order/payment filters, effective broadcast expiry, private evidence and read-only boundaries | 11 |
@@ -772,7 +1070,7 @@ Seeded accounts use password `password`.
 | `danish@student.uitm.edu.my` | buyer + seller, three listings, QR; second-owner checks |
 | `meiling@student.uitm.edu.my` | buyer + seller, two listings, QR |
 | `arif@student.uitm.edu.my` | buyer only, no QR; not-yet-seller paths |
-| `farah@student.uitm.edu.my` | buyer + seller, broadcast opt-out |
+| `farah@student.uitm.edu.my` | buyer + seller, broadcast opt-out, placeholder QR `qr/farah-duitnow.png` |
 | `nurul@student.uitm.edu.my` | unverified account gate |
 
 Base seeder result after the 29 September reset: seven users, four categories, nine listings with
@@ -789,9 +1087,12 @@ seeded QR images are not payable codes.
    - delivered order older than 60 minutes → completed;
    - active broadcast past five minutes → expired status.
    Scopes exist, but no job/scheduler invokes them.
-2. Responsive design is basic and desktop remains the primary FYP target.
-3. `docs/stack-explained.md` and parts of `docs/data-model.html` are old brainstorming and may
-   mention Tailwind or an earlier schema. Do not use them as implementation truth.
+2. Desktop remains the primary FYP target. The main student screens were checked at 390px and
+   360px on 2 November 2026 (navigation, order lists, Selling, Broadcast, Profile, an order page);
+   the Admin workspace and the remaining forms have not been checked at phone width.
+3. `docs/stack-explained.md` is old brainstorming and may mention Tailwind. Do not use it
+   as implementation truth. `docs/data-model.html` was reconciled with the live schema on
+   6 October 2026; it deliberately excludes notification and push-subscription tables.
 
 ---
 
@@ -804,7 +1105,8 @@ seeded QR images are not payable codes.
 | `routes/web.php` | authoritative application routes |
 | `docs/web-prototype.html` | 26-screen desktop visual reference; not automatic feature approval |
 | `docs/use-case-diagram.html` | use-case diagram and traceability; currently the most reliable old design document |
-| `docs/data-model.html` | earlier diagram; verify against migrations |
+| `docs/data-model.html` | live-schema-verified domain/design/ER diagrams and dictionary (6 October 2026, updated 28 October 2026 for `listings.deleted_at` and the dropped `notifications` table); excludes push subscriptions and Laravel infrastructure |
+| `docs/relationship-erd.html` | one complete verb-labelled ERD with each of the 13 domain tables and push subscriptions shown once (updated 28 October 2026), current columns and literal endpoint cardinalities; distinguishes database cardinality from application-only rules |
 | `docs/lofi-prototype.html` | earlier mobile wireframes; deferred |
 | `docs/schema-reference.html` | historical schema reference; verify against migrations |
 | `docs/stack-explained.md` | historical explanation; Tailwind/build guidance is stale |

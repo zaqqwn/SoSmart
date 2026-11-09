@@ -15,7 +15,7 @@
     width: 100%;
     max-width: 1200px;
     margin: 0 auto;
-    padding: 26px 32px 56px;
+    padding: var(--page-top) 32px 56px;
 }
 
 .category-rail {
@@ -422,7 +422,7 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
-    padding: 27px 0 18px;
+    padding: var(--page-top) 0 18px;
     color: var(--ink-muted);
     font-size: 0.76rem;
 }

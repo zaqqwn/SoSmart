@@ -26,10 +26,21 @@
 
     --danger: #b91c1c;
     --danger-border: #f87171;
+    --danger-border-soft: #f3c4c4;
     --danger-light: #fef2f2;
 
     --radius: 12px;
     --radius-sm: 8px;
+
+    /* The gap between the header (or sub-navigation, or a message) and the
+       first thing on a page. One value, so every screen starts the same way. */
+    --page-top: 28px;
+}
+
+@media (max-width: 640px) {
+    :root {
+        --page-top: 20px;
+    }
 }
 
 /* --- RESET --- */
@@ -251,13 +262,23 @@ h2 {
     box-shadow: 0 0 0 3px rgba(13, 99, 27, 0.12);
 }
 
-/* Turns red as soon as the field is wrong. Added and removed by JavaScript. */
+/* Turns red as soon as the field is wrong: added by Blade for a server error
+   and by register-validation.js while typing. The inset shadow doubles the
+   border so the box reads as red at a glance, not only on close inspection. */
 .input-field.input-error {
-    border-color: var(--danger-border);
+    border-color: var(--danger);
+    box-shadow: inset 0 0 0 1px var(--danger);
 }
 
 .input-field.input-error:focus {
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+    box-shadow: inset 0 0 0 1px var(--danger), 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+/* The keyboard outline below is green for every other field. On a field
+   with an error it stays red, or focusing the field would hide the very
+   colour that says it is wrong. */
+.input-field.input-error:focus-visible {
+    outline-color: var(--danger);
 }
 
 /* Turns green once the field is filled in correctly. */
@@ -266,16 +287,62 @@ h2 {
 }
 
 /* --- ERROR AND HINT MESSAGES --- */
-/* Hidden by default; JavaScript adds .show, and Blade prints server errors. */
+/* Hidden by default; JavaScript adds .show, and Blade prints server errors.
+   Each view prints it straight under its input, before any grey hint, so
+   the message sits against the box it describes. */
 .error-msg {
     display: none;
     margin-top: 6px;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
+    font-weight: 500;
     color: var(--danger);
 }
 
 .error-msg.show {
-    display: block;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+/* A small circled "!" drawn by CSS, so messages written by
+   register-validation.js get it too without any extra markup. The mask
+   cuts the shape out of a block painted in the text colour. */
+.error-msg.show::before {
+    content: "";
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 7.5v5.5M12 16.5h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 7.5v5.5M12 16.5h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* "2 things need fixing" at the top of a long form (partials/error-summary).
+   It is focused by form-errors.js so a screen reader reads it first; the
+   red box itself is the visual marker, so no extra focus ring is drawn. */
+.error-summary:focus {
+    outline: none;
+}
+
+.error-summary-list {
+    margin-top: 4px;
+    padding-left: 18px;
+}
+
+.error-summary-list li + li {
+    margin-top: 2px;
+}
+
+.error-summary-list a {
+    color: var(--danger);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.error-summary-list a:hover {
+    text-decoration-thickness: 2px;
 }
 
 .field-hint {
@@ -284,25 +351,136 @@ h2 {
     color: var(--ink-muted);
 }
 
-/* --- STATUS BANNERS --- */
+/* --- MESSAGE BOXES --- */
+/*
+ | Markup comes from partials/alert. Each colour has one job:
+ |
+ |   .alert-success  green  it worked
+ |   .alert-danger   red    it did not work; the text says what to do now
+ |   .alert-warning  amber  something is waiting for you
+ |
+ | Failures used to share amber with Emergency Broadcast and the Selling
+ | pages, so a refused action looked like part of the page. Red is now kept
+ | for problems only. The thick left edge and the icon shape say the same
+ | thing for anyone who cannot tell the colours apart.
+ */
 .alert {
-    padding: 12px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
     border: 1px solid transparent;
-    border-radius: var(--radius);
-    font-size: 0.88rem;
+    border-left-width: 5px;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    line-height: 1.5;
     margin-bottom: 20px;
+}
+
+.alert-icon {
+    flex-shrink: 0;
+}
+
+.alert-icon .ui-icon {
+    width: 22px;
+    height: 22px;
+    stroke-width: 2;
+    vertical-align: top;
+}
+
+.alert-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.alert-title {
+    font-weight: 700;
+}
+
+.alert-text {
+    color: var(--ink-soft);
 }
 
 .alert-success {
     background: var(--forest-light);
     border-color: var(--forest-border);
+    border-left-color: var(--forest);
+}
+
+.alert-success .alert-icon,
+.alert-success .alert-title {
     color: var(--forest-dark);
+}
+
+.alert-danger {
+    background: var(--danger-light);
+    border-color: var(--danger-border-soft);
+    border-left-color: var(--danger);
+}
+
+.alert-danger .alert-icon,
+.alert-danger .alert-title {
+    color: var(--danger);
 }
 
 .alert-warning {
     background: var(--gold-light);
     border-color: var(--gold-border);
+    border-left-color: var(--gold);
+}
+
+.alert-warning .alert-icon,
+.alert-warning .alert-title {
     color: var(--gold-dark);
+}
+
+/* The close button on a flash message. display:grid would override the
+   `hidden` attribute, so hidden is restated until alerts.js removes it. */
+.alert-close {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    margin: -4px -6px -4px 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--ink-muted);
+    cursor: pointer;
+}
+
+.alert-close[hidden] {
+    display: none;
+}
+
+.alert-close:hover {
+    background: rgba(22, 33, 15, 0.07);
+    color: var(--ink);
+}
+
+.alert-close .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+
+/* A flash message is the answer to what the student just submitted, so it
+   arrives with one short movement. Skipped when reduced motion is asked for. */
+@media (prefers-reduced-motion: no-preference) {
+    .flash-message {
+        animation: alert-arrive 0.25s ease-out;
+    }
+}
+
+@keyframes alert-arrive {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }
 
 /* --- PASSWORD FIELD WITH EYE TOGGLE --- */

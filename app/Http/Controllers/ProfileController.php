@@ -137,6 +137,7 @@ class ProfileController extends Controller
                 'qr_code' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:'.self::MAX_QR_KILOBYTES],
             ],
             [
+                'qr_code.required' => 'Choose the image of your DuitNow QR first.',
                 'qr_code.image' => 'That file is not an image.',
                 'qr_code.mimes' => 'Save your QR as a JPG or PNG.',
                 'qr_code.max'   => 'That image is larger than 2MB. A screenshot is usually much smaller.',
@@ -160,7 +161,7 @@ class ProfileController extends Controller
         $path = $request->file('qr_code')->store('qr', 'public');
 
         if (! $path) {
-            return back()->with('problem', 'Your QR could not be saved. Please try again.');
+            return back()->with('problem', 'Your QR was not saved. Choose the image again and upload it.');
         }
 
         try {

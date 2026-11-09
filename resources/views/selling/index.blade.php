@@ -1,9 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Selling')
+@section('title', 'My listings')
 
 @section('styles')
     <link rel="stylesheet" href="{{ asset('css/selling.css') }}?v={{ filemtime(public_path('css/selling.css')) }}">
+@endsection
+
+@section('subnav')
+    @include('partials.selling-nav')
 @endsection
 
 @section('content')
@@ -12,7 +16,7 @@
 
     <div class="selling-header">
         <div>
-            <h1>Selling</h1>
+            <h1>My listings</h1>
             <p class="page-intro">
                 {{ $listings->count() }} listing{{ $listings->count() === 1 ? '' : 's' }},
                 {{ $listings->where('availability_status', 'available')->where('moderation_status', 'visible')->count() }} live on the marketplace.
@@ -23,8 +27,6 @@
              The controller sends them to the profile if they have no QR. --}}
         <a href="{{ route('selling.create') }}" class="btn btn-primary">New listing</a>
     </div>
-
-    @include('partials.selling-nav', ['actionCount' => $actionCount])
 
     @if ($actionCount > 0)
         <a class="attention-banner" href="{{ route('selling.orders.index', ['filter' => 'action']) }}">
@@ -52,7 +54,7 @@
 
         <div class="empty-state">
             <h2>No listings</h2>
-            <p>You have deleted everything you were selling.</p>
+            <p>You are not selling anything at the moment.</p>
             <a href="{{ route('selling.create') }}" class="btn btn-primary">New listing</a>
         </div>
 
@@ -107,33 +109,42 @@
                         @if ($listing->isRemovedByAdmin())
                             <span class="field-hint">Contact the administrator if this was a mistake.</span>
                         @else
+                        {{-- Pause and Resume live on the edit page. --}}
                         <a href="{{ route('selling.edit', $listing) }}" class="btn btn-secondary btn-small">Edit</a>
-
-                        <form method="POST" action="{{ route('selling.toggle', $listing) }}">
-                            @csrf
-                            <button type="submit" class="btn btn-secondary btn-small">
-                                {{ $listing->isAvailable() ? 'Pause' : 'Resume' }}
-                            </button>
-                        </form>
-
-                        {{--
-                            A listing with orders cannot be deleted: orders.listing_id
-                            is RESTRICT, because an order has to keep pointing at what
-                            was bought. Pausing is what the seller actually wants.
-                        --}}
-                        @if ($listing->orders_count === 0)
-                            <form method="POST" action="{{ route('selling.destroy', $listing) }}"
-                                  onsubmit="return confirm('Delete this listing? This cannot be undone.');">
-                                @csrf
-                                <button type="submit" class="btn btn-danger btn-small">Delete</button>
-                            </form>
-                        @else
-                            <span class="field-hint" title="Orders reference this listing">Has orders</span>
-                        @endif
+                        <button type="button" class="btn btn-danger btn-small" data-dialog="deleteListing{{ $listing->id }}">Delete</button>
                         @endif
                     </div>
 
                 </article>
+
+                {{-- --- DELETE CONFIRMATION --- --}}
+                @unless ($listing->isRemovedByAdmin())
+                    <dialog id="deleteListing{{ $listing->id }}" class="modal confirm-modal confirm-modal-danger"
+                            aria-labelledby="delete-listing-title-{{ $listing->id }}">
+                        <div class="modal-head confirm-modal-head">
+                            <span class="confirm-modal-symbol">@include('partials.ui-icon', ['name' => 'warning'])</span>
+                            <div>
+                                <span class="eyebrow-label">Delete listing</span>
+                                <h2 id="delete-listing-title-{{ $listing->id }}">Delete {{ $listing->title }}?</h2>
+                            </div>
+                            <button type="button" class="modal-close" data-close aria-label="Close">&times;</button>
+                        </div>
+
+                        <div class="modal-body confirm-modal-body">
+                            <p>The listing disappears from the marketplace and from this page. You cannot restore it.</p>
+                            <div class="confirm-modal-note">
+                                @include('partials.ui-icon', ['name' => 'warning'])
+                                <span>Orders already placed keep their record of what was bought. To stop selling for a while instead, use <strong>Pause</strong> on the edit page.</span>
+                            </div>
+
+                            <form method="POST" action="{{ route('selling.destroy', $listing) }}" class="modal-actions">
+                                @csrf
+                                <button type="button" class="btn btn-secondary" data-close>Go back</button>
+                                <button type="submit" class="btn btn-danger">Delete listing</button>
+                            </form>
+                        </div>
+                    </dialog>
+                @endunless
             @endforeach
         </div>
 
@@ -141,4 +152,8 @@
 
 </div>
 
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/modal.js') }}?v={{ filemtime(public_path('js/modal.js')) }}"></script>
 @endsection

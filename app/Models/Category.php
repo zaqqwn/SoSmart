@@ -26,11 +26,12 @@ class Category extends Model
 
     /**
      * Aggregation, not composition: deleting a category is refused while it
-     * still holds listings, rather than taking them with it.
+     * still holds listings, rather than taking them with it. Seller-deleted
+     * listings count too — their rows (and the RESTRICT foreign key) remain.
      */
     public function listings(): HasMany
     {
-        return $this->hasMany(Listing::class, 'category_id', 'id');
+        return $this->hasMany(Listing::class, 'category_id', 'id')->withTrashed();
     }
 
     public function broadcasts(): HasMany

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\BrowserPushSubscription;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -47,6 +48,7 @@ class EnsureAccountIsActive
     // --- END THE SESSION AND SEND THEM BACK TO THE LOGIN PAGE ---
     private function eject(Request $request, string $reason): Response
     {
+        BrowserPushSubscription::detach($request);
         Auth::logout();
 
         // The same three steps as logging out by hand. invalidate() throws the

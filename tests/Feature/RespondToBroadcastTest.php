@@ -7,7 +7,6 @@ use App\Models\BroadcastResponse;
 use App\Models\Category;
 use App\Models\Listing;
 use App\Models\User;
-use App\Notifications\BroadcastResponseReceived;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -193,7 +192,7 @@ class RespondToBroadcastTest extends TestCase
         $this->assertDatabaseCount('broadcast_responses', 0);
     }
 
-    public function test_first_offer_uses_authenticated_seller_and_notifies_the_buyer(): void
+    public function test_first_offer_uses_authenticated_seller_and_reaches_the_buyer(): void
     {
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', seller: true);
@@ -216,14 +215,13 @@ class RespondToBroadcastTest extends TestCase
         $this->assertSame('pending', $response->status);
         $this->assertSame('7.50', $response->proposed_price);
 
-        $this->assertCount(1, $buyer->notifications);
-        $notification = $buyer->notifications->first();
-        $this->assertSame(BroadcastResponseReceived::class, $notification->type);
-        $this->assertSame($seller->id, $notification->data['seller_id']);
-        $this->assertSame('7.50', $notification->data['proposed_price']);
+        // No inbox: the buyer sees the offer on their own request page.
+        $this->actingAs($buyer)->get("/broadcasts/{$broadcast->id}")
+            ->assertOk()->assertSee('RM7.50')->assertSee('Aina Sofea');
     }
 
-    public function test_seller_can_update_the_same_offer_clear_message_without_another_notification(): void
+    /** Update Offer was removed: one sealed offer per seller, final once sent. */
+    public function test_a_sent_offer_cannot_be_changed(): void
     {
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', seller: true);
@@ -233,18 +231,42 @@ class RespondToBroadcastTest extends TestCase
         $this->actingAs($seller)->post("/broadcasts/{$broadcast->id}/respond", [
             'proposed_price' => '8.00', 'message' => 'First message',
         ]);
-        $responseId = BroadcastResponse::firstOrFail()->id;
 
         $this->actingAs($seller)->post("/broadcasts/{$broadcast->id}/respond", [
-            'proposed_price' => '7.00', 'message' => '',
-        ])->assertSessionHas('status', 'Your offer was updated.');
+            'proposed_price' => '60.00', 'message' => '',
+        ])->assertRedirect(route('broadcasts.available'))
+          ->assertSessionHas('problem', 'You have already sent an offer for this request. Offers cannot be changed once sent.');
 
         $this->assertDatabaseCount('broadcast_responses', 1);
         $response = BroadcastResponse::firstOrFail();
-        $this->assertSame($responseId, $response->id);
-        $this->assertSame('7.00', $response->proposed_price);
-        $this->assertNull($response->message);
-        $this->assertCount(1, $buyer->fresh()->notifications);
+        $this->assertSame('8.00', $response->proposed_price);
+        $this->assertSame('First message', $response->message);
+    }
+
+    public function test_the_respond_page_shows_a_sent_offer_read_only(): void
+    {
+        $buyer = $this->student('Arif Iskandar', '2021000001');
+        $seller = $this->student('Aina Sofea', '2021000002', seller: true);
+        $this->listing($seller, $this->printing);
+        $broadcast = $this->broadcast($buyer, $this->printing);
+
+        $this->actingAs($seller)->get("/broadcasts/{$broadcast->id}/respond")
+            ->assertOk()
+            ->assertSee('Send offer')
+            ->assertSee(route('broadcasts.respond.store', $broadcast), false);
+
+        $this->actingAs($seller)->post("/broadcasts/{$broadcast->id}/respond", ['proposed_price' => '8.00']);
+
+        $this->actingAs($seller)->get("/broadcasts/{$broadcast->id}/respond")
+            ->assertOk()
+            ->assertSee('RM8.00')
+            ->assertSee('Offers cannot be changed once sent.')
+            ->assertDontSee('Update offer')
+            ->assertDontSee('name="proposed_price"', false);
+
+        $this->actingAs($seller)->get('/broadcasts/available')
+            ->assertSee('View your offer')
+            ->assertDontSee('Edit offer');
     }
 
     public function test_two_eligible_sellers_each_get_one_separate_response(): void
@@ -262,7 +284,6 @@ class RespondToBroadcastTest extends TestCase
         $this->assertDatabaseCount('broadcast_responses', 2);
         $this->assertDatabaseHas('broadcast_responses', ['seller_id' => $aina->id, 'proposed_price' => '6.00']);
         $this->assertDatabaseHas('broadcast_responses', ['seller_id' => $danish->id, 'proposed_price' => '7.00']);
-        $this->assertCount(2, $buyer->fresh()->notifications);
     }
 
     public function test_expired_closed_own_and_wrong_category_requests_cannot_be_answered_directly(): void
@@ -305,6 +326,6 @@ class RespondToBroadcastTest extends TestCase
         $this->actingAs($seller)->get('/broadcasts/available')
             ->assertOk()
             ->assertSee('aria-label="1 unanswered matching broadcast"', false)
-            ->assertSee('Your current offer');
+            ->assertSee('Your offer');
     }
 }

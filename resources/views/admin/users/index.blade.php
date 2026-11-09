@@ -1,12 +1,12 @@
 @extends('layouts.admin')
 
-@section('title', 'Manage users')
+@section('title', 'Users')
 
 @section('content')
 
 <div class="admin-page-head">
     <div>
-        <h1>Manage users</h1>
+        <h1>Users</h1>
         <p class="page-intro">Verify genuine student accounts, suspend misuse and restore access.</p>
     </div>
     <div class="admin-total">

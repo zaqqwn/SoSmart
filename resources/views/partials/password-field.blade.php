@@ -17,7 +17,8 @@
     <label for="{{ $id }}">{{ $label }}</label>
 
     <div class="password-wrap">
-        <input type="password" id="{{ $id }}" name="{{ $id }}" class="input-field"
+        <input type="password" id="{{ $id }}" name="{{ $id }}"
+               class="input-field @error($id) input-error @enderror"
                autocomplete="{{ $autocomplete ?? 'new-password' }}" required>
 
         <button type="button" class="password-toggle" data-target="{{ $id }}"
@@ -39,12 +40,12 @@
         </button>
     </div>
 
-    @if ($hint)
-        <p class="field-hint">{{ $hint }}</p>
-    @endif
-
     {{-- JavaScript writes live errors here; Blade prints server errors --}}
     <span class="error-msg @error($id) show @enderror" id="{{ $id }}Error">
         @error($id){{ $message }}@enderror
     </span>
+
+    @if ($hint)
+        <p class="field-hint">{{ $hint }}</p>
+    @endif
 </div>

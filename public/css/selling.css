@@ -1,6 +1,6 @@
 /* ==========================================================================
    SMEB - selling.css
-   UC11 Manage Listing — the seller's own listings.
+   Manage Product and Service — the seller's own listings.
    ========================================================================== */
 
 /* --- HEADING WITH AN ACTION BESIDE IT --- */
@@ -23,6 +23,23 @@
 .status-paused {
     background: var(--cream-dark);
     border-color: var(--border);
+    color: var(--ink-soft);
+}
+
+/* --- AVAILABILITY PANEL (edit page) --- */
+.listing-availability {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.listing-availability-text p {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
     color: var(--ink-soft);
 }
 
@@ -182,43 +199,12 @@ select.input-field {
    UC12 Manage Incoming Order
    ========================================================================== */
 
-/* --- SUB NAVIGATION --- */
-/* The Selling sub-nav sits directly under the page heading, and the status
-   filters sit under that, so the second row needs its own top spacing. */
-.filter-tabs {
-    margin-top: 10px;
-}
+/* The Selling sub-navigation and its amber count are now the shared .subnav
+   and .tab-count-alert in components.css, printed above the heading by the
+   layout. */
 
-/* --- A COUNT THAT WANTS ATTENTION --- */
-/* Amber rather than grey: this is work the seller has not done yet. */
-.tab-count-alert {
-    background: var(--gold);
-    color: var(--gold-dark);
-}
-
-.category-tab.is-active .tab-count-alert {
-    background: rgba(255, 255, 255, 0.28);
-    color: #fff;
-}
-
-/* --- A ROW WAITING ON THE SELLER --- */
-.order-row.needs-action {
-    border-color: var(--gold-border);
-    background: var(--gold-light);
-}
-
-.order-row.needs-action:hover {
-    border-color: var(--gold);
-}
-
-/* --- WHOSE MOVE IT IS --- */
-/* .next-step is the neutral panel from orders.css. When the move is the
-   seller's it takes the broadcast amber, so a glance is enough. */
-.next-step.is-yours {
-    background: var(--gold-light);
-    border-color: var(--gold-border);
-    color: var(--gold-dark);
-}
+/* The "your move" row marker and amber next-step panel moved to orders.css
+   once My orders needed them too; both order pages load orders.css. */
 
 /* --- THE BUYER'S NOTE --- */
 .buyer-note {
@@ -270,28 +256,11 @@ select.input-field {
     font-size: 0.8rem;
     margin-top: 3px;
 }
-.selling-tabs {
-    padding: 6px;
-    border: 1px solid var(--border);
-    background: #fff;
-    border-radius: var(--radius);
-    margin-bottom: 8px;
-}
-.selling-tabs .category-tab {
-    border: 0;
-    border-radius: var(--radius-sm);
-}
 .selling-header {
-    padding-top: 26px;
+    padding-top: var(--page-top);
 }
 .selling-header h1 {
     font-size: 1.85rem;
-}
-.order-action-label {
-    color: var(--gold-dark);
-    font-size: 0.75rem;
-    font-weight: 600;
-    margin-top: 4px;
 }
 .selling-row {
     box-shadow: 0 2px 9px rgba(22, 33, 15, 0.025);
@@ -349,6 +318,12 @@ select.input-field {
 .listing-pricing-choices input {
     margin-top: 3px;
     accent-color: var(--forest);
+}
+
+/* A rejected pricing choice outlines both cards until one is picked. */
+.listing-pricing-mode.has-error:not(:has(input:checked)) .listing-pricing-choices label {
+    border-color: var(--danger);
+    box-shadow: inset 0 0 0 1px var(--danger);
 }
 
 .listing-pricing-choices span {

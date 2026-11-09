@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Broadcast;
 use App\Models\BroadcastResponse;
 use App\Models\Seller;
-use App\Notifications\BroadcastResponseReceived;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
@@ -61,7 +60,7 @@ class BroadcastResponseController extends Controller
         ]);
     }
 
-    // --- PLACE ONCE OR REVISE THE SAME PENDING ROW ---
+    // --- PLACE ONE FINAL OFFER (offers cannot be changed once sent) ---
     public function store(Request $request, int $broadcast): RedirectResponse
     {
         $seller = $this->sellerOrFail($request);
@@ -81,7 +80,7 @@ class BroadcastResponseController extends Controller
         );
 
         try {
-            $result = DB::transaction(function () use ($seller, $broadcast, $validated) {
+            $response = DB::transaction(function () use ($seller, $broadcast, $validated) {
                 // Lock the request before checking deadline and existing offer.
                 // Two double-clicked submits then serialize instead of racing
                 // to violate UNIQUE(broadcast_id, seller_id).
@@ -90,34 +89,25 @@ class BroadcastResponseController extends Controller
                     ->with(['buyer.user', 'category'])
                     ->findOrFail($broadcast);
 
-                $response = BroadcastResponse::query()
+                $alreadySent = BroadcastResponse::query()
                     ->where('broadcast_id', $broadcast->id)
                     ->where('seller_id', $seller->seller_id)
                     ->lockForUpdate()
-                    ->first();
+                    ->exists();
 
-                $created = $response === null;
-
-                if ($created) {
-                    $response = BroadcastResponse::place(
-                        $broadcast,
-                        $seller,
-                        (string) $validated['proposed_price'],
-                        $validated['message'] ?? null
-                    );
-
-                    $broadcast->buyer->user->notify(
-                        new BroadcastResponseReceived($response->load(['seller.user', 'broadcast.category']))
-                    );
-                } else {
-                    $response->setRelation('broadcast', $broadcast);
-                    $response->revise(
-                        (string) $validated['proposed_price'],
-                        $validated['message'] ?? null
-                    );
+                // One sealed offer per seller, and it is final: the buyer
+                // compares prices that cannot move under them.
+                if ($alreadySent) {
+                    throw new RuntimeException('You have already sent an offer for this request. Offers cannot be changed once sent.');
                 }
 
-                return ['response' => $response, 'created' => $created];
+                // The buyer sees the new offer on their request page.
+                return BroadcastResponse::place(
+                    $broadcast,
+                    $seller,
+                    (string) $validated['proposed_price'],
+                    $validated['message'] ?? null
+                );
             });
         } catch (ModelNotFoundException $exception) {
             // An expired, closed, own or non-matching request must remain a
@@ -130,8 +120,8 @@ class BroadcastResponseController extends Controller
         }
 
         return redirect()
-            ->route('broadcasts.respond', $result['response']->broadcast_id)
-            ->with('status', $result['created'] ? 'Offer sent to the buyer.' : 'Your offer was updated.');
+            ->route('broadcasts.respond', $response->broadcast_id)
+            ->with('status', 'Offer sent to the buyer.');
     }
 
     // --- ONE TARGETING RULE FOR FEED, FORM AND POST ---

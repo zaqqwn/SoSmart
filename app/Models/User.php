@@ -5,8 +5,8 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -20,7 +20,9 @@ use RuntimeException;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    // No Notifiable trait: the system keeps no in-app notification records.
+    // OTP email is sent with Mail, and phone alerts with Web Push.
+    use HasFactory;
 
     /**
      * The domain tables carry no created_at / updated_at columns.
@@ -77,6 +79,11 @@ class User extends Authenticatable
     public function admin(): HasOne
     {
         return $this->hasOne(Admin::class, 'admin_id', 'id');
+    }
+
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
     }
 
     /*
@@ -145,7 +152,7 @@ class User extends Authenticatable
             }
 
             if ($user->account_status !== $from) {
-                throw new RuntimeException('This account changed after the page was opened. Reload and try again.');
+                throw new RuntimeException('This account changed after the page was opened. Check its current status below, then try again.');
             }
 
             if ($beforeSave !== null) {

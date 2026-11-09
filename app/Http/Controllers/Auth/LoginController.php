@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Services\EmailOtp;
+use App\Services\BrowserPushSubscription;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -80,6 +81,7 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        BrowserPushSubscription::detach($request);
         Auth::logout();
 
         $request->session()->invalidate();
@@ -90,6 +92,7 @@ class LoginController extends Controller
 
     private function forceLogout(Request $request): void
     {
+        BrowserPushSubscription::detach($request);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

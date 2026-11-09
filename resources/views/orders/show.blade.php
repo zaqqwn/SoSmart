@@ -66,7 +66,9 @@
             </div>
 
             {{-- --- WHAT THE BUYER SHOULD DO NOW --- --}}
-            <div class="next-step">
+            {{-- Amber with "Your move." when the buyer is holding the order up,
+                 the same treatment the seller's page uses. --}}
+            <div class="next-step @if ($order->needsBuyerAction()) is-yours @endif">
                 @switch($order->status)
                     @case('pending')
                         <p>Waiting for {{ $order->seller->user->name }} to accept. You will be able to pay once they do.</p>
@@ -79,11 +81,13 @@
                             </p>
                         @elseif ($order->payment?->isRejected())
                             <p>
+                                <strong>Your move.</strong>
                                 {{ $order->seller->user->name }} could not match your receipt to a
                                 transfer. Check the amount and upload it again.
                             </p>
                         @else
                             <p>
+                                <strong>Your move.</strong>
                                 {{ $order->seller->user->name }} accepted your order. Pay
                                 {{ $order->displayTotal() }} by DuitNow QR and upload the receipt so they can start.
                             </p>
@@ -94,6 +98,7 @@
                         @break
                     @case('delivered')
                         <p>
+                            <strong>Your move.</strong>
                             {{ $order->seller->user->name }} marked this delivered. Confirm you received it.
                             The order is completed when you confirm receipt.
                         </p>
@@ -124,12 +129,13 @@
                     <form method="POST" action="{{ route('reviews.store', $order) }}">
                         @csrf
 
-                        <fieldset class="review-rating-group">
+                        <fieldset class="review-rating-group @error('rating') has-error @enderror">
                             <legend>Your rating <span aria-hidden="true">*</span></legend>
                             <div class="review-rating-options">
                                 @foreach ([1 => 'Poor', 2 => 'Fair', 3 => 'Good', 4 => 'Very good', 5 => 'Excellent'] as $value => $label)
                                     <label class="review-rating-choice">
                                         <input type="radio" name="rating" value="{{ $value }}"
+                                               @if ($loop->first) id="rating" @endif
                                                @checked((string) old('rating') === (string) $value)>
                                         <span>
                                             <b aria-hidden="true">&#9733;</b>
@@ -148,8 +154,8 @@
                                       class="input-field @error('review_text') input-error @enderror"
                                       rows="4" maxlength="1000"
                                       placeholder="What went well? What should another student know?">{{ old('review_text') }}</textarea>
-                            <span class="field-hint">Keep it honest and relevant to this order. Your review is final after submission.</span>
                             @error('review_text')<span class="error-msg show">{{ $message }}</span>@enderror
+                            <span class="field-hint">Keep it honest and relevant to this order. Your review is final after submission.</span>
                         </div>
 
                         <button type="submit" class="btn btn-primary">

@@ -51,6 +51,13 @@
     line-height: 1.35;
 }
 
+.admin-brand-name {
+    color: var(--forest);
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
 .admin-account strong {
     font-size: 0.88rem;
 }

@@ -62,6 +62,8 @@ class DevelopmentSeeder extends Seeder
         $aina->student->seller->update(['qr_code_path' => 'qr/aina-duitnow.png']);
         $danish->student->seller->update(['qr_code_path' => 'qr/danish-duitnow.png']);
         $mei->student->seller->update(['qr_code_path' => 'qr/meiling-duitnow.png']);
+        // Farah's Transport listing is orderable, so buyers need her QR to pay.
+        $farah->student->seller->update(['qr_code_path' => 'qr/farah-duitnow.png']);
 
         // ------------------------------------------------------------------
         // Listings

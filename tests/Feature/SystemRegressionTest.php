@@ -76,10 +76,13 @@ class SystemRegressionTest extends TestCase
 
     public function test_a_listing_title_is_not_inserted_into_javascript(): void
     {
+        // Delete now uses the themed <dialog>, so there is no inline script at
+        // all; the title only appears as Blade-escaped text in the dialog heading.
         $this->listing->update(['title' => "Student's calculator');alert(1);//"]);
         $this->actingAs($this->sellerUser)->get('/selling')->assertOk()
-            ->assertSee("confirm('Delete this listing? This cannot be undone.')", false)
-            ->assertDontSee("confirm('Delete &quot;Student", false);
+            ->assertDontSee('confirm(', false)
+            ->assertDontSee("calculator');alert(1)", false)
+            ->assertSee(e("Delete Student's calculator');alert(1);//?"), false);
     }
 
     public function test_a_failed_qr_replacement_keeps_the_original_file(): void

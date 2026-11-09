@@ -412,35 +412,141 @@ class ManageListingTest extends TestCase
         $this->assertTrue($listing->refresh()->isAvailable());
     }
 
-    public function test_a_listing_with_no_orders_can_be_deleted(): void
+    /** Pause/Resume moved from the Selling list into the edit page. */
+    public function test_pause_and_resume_are_on_the_edit_page_not_the_list(): void
+    {
+        $user    = $this->seller();
+        $listing = $this->listing($user->student->seller);
+        $toggleUrl = route('selling.toggle', $listing);
+
+        $this->actingAs($user)->get('/selling')
+            ->assertOk()
+            ->assertDontSee($toggleUrl, false)
+            ->assertDontSee('Pause listing');
+
+        $this->actingAs($user)->get("/selling/{$listing->id}/edit")
+            ->assertOk()
+            ->assertSee($toggleUrl, false)
+            ->assertSee('Live')
+            ->assertSee('Pause listing');
+
+        $this->actingAs($user)->post("/selling/{$listing->id}/toggle")
+            ->assertSessionHas('status');
+
+        $this->actingAs($user)->get("/selling/{$listing->id}/edit")
+            ->assertSee('Paused')
+            ->assertSee('Resume listing');
+    }
+
+    public function test_the_list_offers_a_themed_delete_dialog_even_with_orders(): void
+    {
+        $seller = $this->seller();
+        $buyer  = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
+        $listing = $this->listing($seller->student->seller);
+        Order::fromListing($buyer->student->buyer, $listing, 1);
+
+        $this->actingAs($seller)->get('/selling')
+            ->assertOk()
+            ->assertSee('data-dialog="deleteListing'.$listing->id.'"', false)
+            ->assertSee(route('selling.destroy', $listing), false)
+            ->assertDontSee('Has orders')
+            ->assertDontSee('confirm(', false);
+    }
+
+    public function test_deleting_a_listing_is_a_soft_delete(): void
     {
         $user    = $this->seller();
         $listing = $this->listing($user->student->seller);
 
         $this->actingAs($user)
             ->post("/selling/{$listing->id}/delete")
+            ->assertRedirect(route('selling.index'))
             ->assertSessionHas('status');
 
         $this->assertSame(0, Listing::count());
+        $this->assertSame(1, Listing::withTrashed()->count());
+        $this->assertNotNull(Listing::withTrashed()->find($listing->id)->deleted_at);
+
+        // The flash message still names the title, so check for the card's own link.
+        $this->actingAs($user)->get('/selling')->assertDontSee(route('selling.edit', $listing), false);
     }
 
     /**
-     * orders.listing_id is RESTRICT: an order has to keep pointing at what was
-     * bought. Without this check the database would throw a 500.
+     * orders.listing_id is RESTRICT, so a hard delete was refused once a
+     * listing had sold. The soft delete keeps the row, so it is allowed and
+     * the order still shows what was bought.
      */
-    public function test_a_listing_with_orders_cannot_be_deleted(): void
+    public function test_a_listing_with_orders_can_be_deleted_and_the_order_keeps_its_record(): void
     {
         $seller = $this->seller();
         $buyer  = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
 
         $listing = $this->listing($seller->student->seller);
-        Order::fromListing($buyer->student->buyer, $listing, 10);
+        $order = Order::fromListing($buyer->student->buyer, $listing, 10);
 
         $this->actingAs($seller)
             ->post("/selling/{$listing->id}/delete")
-            ->assertSessionHas('problem');
+            ->assertSessionHas('status');
 
-        $this->assertSame(1, Listing::count());
+        $this->assertSoftDeleted('listings', ['id' => $listing->id]);
+        $this->assertSame('Cheap Printing', $order->fresh()->listing->title);
+
+        $this->actingAs($buyer)->get("/orders/{$order->id}")
+            ->assertOk()
+            ->assertSee('Cheap Printing');
+        $this->actingAs($seller)->get("/selling/orders/{$order->id}")
+            ->assertOk()
+            ->assertSee('Cheap Printing');
+    }
+
+    public function test_a_deleted_listing_disappears_from_the_marketplace(): void
+    {
+        $seller = $this->seller();
+        $buyer  = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
+        $listing = $this->listing($seller->student->seller);
+
+        $this->actingAs($seller)->post("/selling/{$listing->id}/delete");
+
+        $this->actingAs($buyer)->get('/browse')->assertOk()->assertDontSee(route('listings.show', $listing), false);
+        $this->actingAs($buyer)->get("/listings/{$listing->id}")->assertNotFound();
+        $this->actingAs($buyer)->post("/listings/{$listing->id}/order", ['quantity' => 1])->assertNotFound();
+        $this->assertSame(0, Order::count());
+    }
+
+    public function test_a_deleted_listing_cannot_be_edited_resumed_or_deleted_again(): void
+    {
+        $user    = $this->seller();
+        $listing = $this->listing($user->student->seller);
+        $this->actingAs($user)->post("/selling/{$listing->id}/delete");
+
+        $this->actingAs($user)->get("/selling/{$listing->id}/edit")->assertNotFound();
+        $this->actingAs($user)->post("/selling/{$listing->id}", $this->validPayload())->assertNotFound();
+        $this->actingAs($user)->post("/selling/{$listing->id}/toggle")->assertNotFound();
+        $this->actingAs($user)->post("/selling/{$listing->id}/delete")->assertNotFound();
+
+        $this->assertSame('Cheap Printing', Listing::withTrashed()->find($listing->id)->title);
+    }
+
+    public function test_a_deleted_listing_no_longer_matches_emergency_broadcasts(): void
+    {
+        $seller = $this->seller();
+        $buyer  = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
+        $listing = $this->listing($seller->student->seller);
+
+        $this->actingAs($seller)->post("/selling/{$listing->id}/delete");
+
+        $broadcast = \App\Models\Broadcast::raise($buyer->student->buyer, $this->printing->id, 'Need printing', null);
+        $this->assertFalse($broadcast->targetSellers()->exists());
+    }
+
+    /** The deleted row still references the category, so the category stays protected. */
+    public function test_a_category_holding_only_deleted_listings_stays_protected(): void
+    {
+        $user    = $this->seller();
+        $listing = $this->listing($user->student->seller);
+        $this->actingAs($user)->post("/selling/{$listing->id}/delete");
+
+        $this->assertTrue($this->printing->listings()->exists());
     }
 
     /*

@@ -6,7 +6,6 @@ use App\Models\Broadcast;
 use App\Models\Category;
 use App\Models\Listing;
 use App\Models\User;
-use App\Notifications\BroadcastPosted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -167,8 +166,8 @@ class PostBroadcastTest extends TestCase
         $this->assertTrue($student->student->refresh()->isBuyer());
     }
 
-    // --- MATCHING SELLER NOTIFICATIONS ---
-    public function test_only_matching_available_verified_sellers_are_notified(): void
+    // --- MATCHING SELLERS ---
+    public function test_only_matching_available_verified_sellers_are_targeted(): void
     {
         $buyer = $this->student('Arif Iskandar', '2021000001', seller: true);
         $this->listing($buyer, $this->printing); // Self must be excluded.
@@ -192,17 +191,21 @@ class PostBroadcastTest extends TestCase
             'category_id' => $this->printing->id,
             'description' => 'Need 20 pages printed.',
             'compensation' => '5.00',
-        ])->assertSessionHas('status', 'Emergency request posted for five minutes. 1 matching seller was notified.');
+        ])->assertSessionHas('status', 'Emergency request posted for five minutes. 1 matching seller can see it under Available work.');
 
-        $this->assertCount(1, $matching->notifications);
-        $notification = $matching->notifications->first();
-        $this->assertSame(BroadcastPosted::class, $notification->type);
-        $this->assertSame('Printing', $notification->data['category']);
-        $this->assertSame('5.00', $notification->data['compensation']);
+        $broadcast = Broadcast::firstOrFail();
+        $this->assertSame([$matching->id], $broadcast->targetSellers()->pluck('seller_id')->all());
 
-        foreach ([$buyer, $optedOut, $suspended, $wrongCategory, $pausedListing] as $notNotified) {
-            $this->assertCount(0, $notNotified->notifications);
+        $this->actingAs($matching)->get('/broadcasts/available')
+            ->assertOk()->assertSee(route('broadcasts.respond', $broadcast), false);
+
+        foreach ([$optedOut, $wrongCategory, $pausedListing] as $notTargeted) {
+            $this->actingAs($notTargeted)->get('/broadcasts/available')
+                ->assertOk()->assertDontSee(route('broadcasts.respond', $broadcast), false);
         }
+
+        // In-app notification records no longer exist at all.
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('notifications'));
     }
 
     // --- OWNERSHIP AND STATUS VIEWS ---

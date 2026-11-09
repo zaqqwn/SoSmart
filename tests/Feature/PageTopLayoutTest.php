@@ -1,0 +1,124 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Broadcast;
+use App\Models\Category;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * The top of every signed-in page: header, then any sub-navigation, then any
+ * message, then the page heading. No separate area label is printed, because
+ * the active navigation item already names the area.
+ */
+class PageTopLayoutTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Category $printing;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->printing = Category::create([
+            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+        ]);
+    }
+
+    private function student(string $name, string $email, string $matric, ?string $qr = null): User
+    {
+        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
+        $user->account_status    = 'verified';
+        $user->email_verified_at = now();
+        $user->save();
+
+        $student = $user->student()->create(['matric_no' => $matric]);
+        $student->buyer()->create([]);
+
+        if ($qr !== null) {
+            $student->seller()->create(['qr_code_path' => $qr]);
+        }
+
+        return $user->refresh();
+    }
+
+    private function seller(): User
+    {
+        return $this->student('Danish Haikal', 'danish@student.uitm.edu.my', '2021334455', 'qr/danish.png');
+    }
+
+    public function test_no_area_label_is_printed_above_signed_in_pages(): void
+    {
+        $seller = $this->seller();
+
+        foreach (['/browse', '/orders', '/selling', '/selling/orders', '/broadcasts', '/profile'] as $page) {
+            $this->actingAs($seller)->get($page)->assertOk()
+                ->assertDontSee('section-context', false)
+                ->assertDontSee('Seller workspace')
+                ->assertDontSee('Find a little help on campus.');
+        }
+    }
+
+    public function test_selling_tabs_come_before_the_message_and_the_heading(): void
+    {
+        $this->actingAs($this->seller())
+            ->withSession(['status' => 'Order declined. Nothing has been charged.'])
+            ->get('/selling/orders')
+            ->assertOk()
+            ->assertSeeInOrder([
+                'class="subnav"',
+                'Order declined. Nothing has been charged.',
+                '<h1>Incoming orders</h1>',
+                'aria-label="Filter orders"',
+            ], false);
+    }
+
+    public function test_the_current_selling_tab_is_marked_for_screen_readers(): void
+    {
+        $seller = $this->seller();
+
+        // aria-current, then one icon, then the tab's own words. The tempered
+        // pattern stops at the first </svg>, so it cannot match across links.
+        $current = fn (string $label) => '/aria-current="page"\s*>\s*<svg(?:(?!<\/svg>).)*<\/svg>\s*'.$label.'/s';
+
+        $listings = $this->actingAs($seller)->get('/selling')->assertOk()
+            ->assertSee('<h1>My listings</h1>', false)
+            ->getContent();
+        $this->assertMatchesRegularExpression($current('My listings'), $listings);
+        $this->assertDoesNotMatchRegularExpression($current('Incoming orders'), $listings);
+
+        $orders = $this->actingAs($seller)->get('/selling/orders')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression($current('Incoming orders'), $orders);
+        $this->assertDoesNotMatchRegularExpression($current('My listings'), $orders);
+    }
+
+    public function test_broadcast_list_pages_share_the_amber_tabs_but_the_detail_page_does_not(): void
+    {
+        $seller = $this->seller();
+
+        foreach (['/broadcasts', '/broadcasts/available'] as $page) {
+            $this->actingAs($seller)->get($page)->assertOk()
+                ->assertSee('subnav subnav-broadcast', false)
+                ->assertSeeInOrder(['subnav-broadcast', 'broadcast-hero'], false);
+        }
+
+        $broadcast = Broadcast::raise($seller->student->buyer, $this->printing->id, 'Need 20 pages.', null);
+
+        $this->actingAs($seller)->get("/broadcasts/{$broadcast->id}")->assertOk()
+            ->assertDontSee('class="subnav', false)
+            ->assertSee('My emergency requests');
+    }
+
+    public function test_pages_outside_selling_and_broadcast_print_no_sub_navigation(): void
+    {
+        $buyer = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
+
+        foreach (['/browse', '/orders', '/profile'] as $page) {
+            $this->actingAs($buyer)->get($page)->assertOk()
+                ->assertDontSee('class="subnav', false);
+        }
+    }
+}

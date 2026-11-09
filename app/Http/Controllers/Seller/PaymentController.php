@@ -49,7 +49,7 @@ class PaymentController extends Controller
                 $order->payment->reject($validated['receipt_version']);
             }
         } catch (RuntimeException $e) {
-            return back()->with('problem', 'This order or receipt has changed. Reload the page and check its latest status before reviewing it.');
+            return back()->with('problem', 'This order or receipt changed while the page was open. Check the latest receipt below before reviewing it.');
         }
 
         return redirect()->route('selling.orders.show', $order)->with('status', $approve

@@ -82,6 +82,8 @@ section p.lead{margin-top:14px;font-size:.97rem}
 .note-box{fill:var(--gold-light);stroke:var(--gold-border);stroke-width:1.2}
 .note-txt{font:11px 'Inter',sans-serif;fill:var(--gold-dark)}
 
+.dictionary-scroll{overflow-x:auto}
+.dictionary-scroll td{overflow-wrap:anywhere}
 table{border-collapse:collapse;width:100%;margin:18px 0;font-size:.85rem;background:#fff}
 th,td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
 th{background:var(--forest-light);font-weight:600;color:var(--forest-dark);font-size:.8rem}
@@ -124,7 +126,7 @@ tr:nth-child(even) td{background:#fdfcf9}
 .class-card ul+ul{border-top:1.5px solid var(--ink)}
 .class-card li{
   font-family:ui-monospace,'Cascadia Code',Consolas,monospace;
-  color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+  color:var(--ink-soft);white-space:normal;overflow-wrap:anywhere
 }
 .class-card li.derived{color:var(--forest-dark)}
 .class-card li.note{font-family:inherit;font-style:italic;color:var(--ink-muted);white-space:normal}
@@ -156,9 +158,10 @@ footer{
       Domain Class Diagram, Design Class Diagram and Entity Relationship Diagram for the
       Student Marketplace with Emergency Broadcast System. Every table, column, key and
       constraint on this page was read from the running MySQL database rather than
-      transcribed from an earlier design document.
+      transcribed from an earlier design document. This view excludes <code>push_subscriptions</code> and Laravel infrastructure tables; they remain
+      in the database. The <code>notifications</code> table was dropped on 27 October 2026.
     </p>
-    <span class="stamp">Verified against the live schema · 8 September 2026 · 13 domain tables · 15 migrations</span>
+    <span class="stamp">Verified against the live schema · 6 October 2026, updated 28 October 2026 · 13 included tables · 21 applied migrations</span>
   </div>
 </header>
 
@@ -279,7 +282,7 @@ footer{
         <text class="attr" x="732" y="264">price · priceUnit</text>
         <text class="attr" x="732" y="282">imagePath</text>
         <text class="attr" x="732" y="300">availabilityStatus</text>
-        <text class="role" x="732" y="317">a service or an item</text>
+        <text class="attr" x="732" y="317">moderationStatus · deletedAt</text>
       </g>
 
       <!-- Broadcast -->
@@ -309,13 +312,13 @@ footer{
 
       <!-- Order -->
       <g>
-        <rect class="box" x="330" y="560" width="250" height="170" rx="3"/>
+        <rect class="box" x="330" y="560" width="250" height="180" rx="3"/>
         <rect class="box-head-key" x="330" y="560" width="250" height="30" rx="3"/>
         <line class="divider" x1="330" y1="590" x2="580" y2="590"/>
         <text class="cname-inv" x="455" y="581">Order</text>
         <text class="attr" x="342" y="609">quantity</text>
         <text class="attr" x="342" y="627">agreedPrice</text>
-        <text class="attr" x="342" y="645">notes</text>
+        <text class="attr" x="342" y="645">notes · selectedOption</text>
         <text class="attr" x="342" y="663">status</text>
         <text class="attr" x="342" y="681">orderDate · deliveredAt</text>
         <text class="role" x="342" y="702">pending → accepted →</text>
@@ -342,7 +345,7 @@ footer{
         <text class="cname" x="430" y="829">Review</text>
         <text class="attr" x="342" y="856">rating {1..5}</text>
         <text class="attr" x="342" y="874">reviewText · reviewDate</text>
-        <text class="role" x="342" y="893">one per order</text>
+        <text class="attr" x="342" y="893">moderationStatus</text>
       </g>
 
       <!-- ============ generalisations ============ -->
@@ -423,27 +426,30 @@ footer{
       <text class="constraint" x="638" y="662">{XOR}</text>
 
       <!-- Order ◆— 0..1 Payment (composition) -->
-      <path class="link" d="M370,730 L370,780 L160,780 L160,830" marker-start="url(#dia-solid)"/>
+      <path class="link" d="M370,740 L370,780 L160,780 L160,830" marker-start="url(#dia-solid)"/>
       <text class="mult" x="344" y="752">1</text>
       <text class="mult" x="168" y="824">0..1</text>
       <text class="role" x="212" y="773">proved by</text>
 
       <!-- Order ◆— 0..1 Review (composition) -->
-      <path class="link" d="M450,730 L450,810" marker-start="url(#dia-solid)"/>
+      <path class="link" d="M450,740 L450,810" marker-start="url(#dia-solid)"/>
       <text class="mult" x="458" y="754">1</text>
       <text class="mult" x="458" y="806">0..1</text>
       <text class="role" x="466" y="782">rated by</text>
 
-      <!-- note -->
+      <!-- ListingOption -->
       <g>
-        <rect class="note-box" x="1050" y="770" width="212" height="112" rx="6"/>
-        <text class="note-txt" x="1062" y="792">Notification is Laravel's own</text>
-        <text class="note-txt" x="1062" y="808">polymorphic table and is not a</text>
-        <text class="note-txt" x="1062" y="824">domain concept. It appears in</text>
-        <text class="note-txt" x="1062" y="840">the ERD only.</text>
-        <text class="note-txt" x="1062" y="864">It is the guaranteed delivery</text>
-        <text class="note-txt" x="1062" y="878">layer; web push is best effort.</text>
+        <rect class="box" x="1060" y="200" width="200" height="100" rx="3"/>
+        <rect class="box-head" x="1060" y="200" width="200" height="28" rx="3"/>
+        <text class="cname" x="1160" y="219">ListingOption</text>
+        <text class="attr" x="1072" y="246">name · price</text>
+        <text class="role" x="1072" y="267">one named choice</text>
+        <text class="role" x="1072" y="285">within a listing</text>
       </g>
+      <path class="link" d="M900,200 L900,170 L1160,170 L1160,200" marker-start="url(#dia-solid)"/>
+      <text class="mult" x="908" y="193">1</text>
+      <text class="mult" x="1168" y="194">0..*</text>
+      <text class="role" x="1000" y="163">offers choices</text>
     </svg>
 
     <div class="figcap">
@@ -486,6 +492,8 @@ footer{
           <td>The category is how a broadcast finds its sellers.</td></tr>
       <tr><td>Buyer — Broadcast</td><td>1 : 0..*</td><td>association</td>
           <td>Only a buyer raises an urgent request.</td></tr>
+      <tr><td>Listing — ListingOption</td><td>1 : 0..*</td><td>composition</td>
+          <td>Named prices belong to a listing; its deletion cascades to its choices.</td></tr>
       <tr><td>Listing — Order</td><td>0..1 : 0..*</td><td>association <b>{XOR}</b></td>
           <td>Null on a broadcast-derived order.</td></tr>
       <tr><td>Broadcast — Order</td><td>0..1 : 0..*</td><td>association <b>{XOR}</b></td>
@@ -510,13 +518,15 @@ footer{
 <div class="wrap">
   <h2>2 · Design Class Diagram</h2>
   <p class="lead">
-    The same twelve classes as implemented: PHP types, visibility, and the operations each
-    class actually owns. Structure is unchanged from Figure 1 — the associations, their
+    The thirteen included classes: conceptual attribute names, PHP-facing types, and selected
+    implemented operations. The data dictionary below gives the exact database column names. Structure is unchanged from Figure 1 — the associations, their
     multiplicities and their kinds are identical — so this section shows the class
     specifications rather than redrawing the same connectors around much larger boxes.
   </p>
   <p>
     <code>+</code> public · <code>-</code> private · <code>«static»</code> class-level.
+    Attributes are Eloquent dynamic properties; password hashing/hiding and generated fields
+    are storage rules, not PHP private-property declarations.
     Relationship accessors that simply return an Eloquent relation are listed once as
     <em>navigation</em>. Operations shown in green are <strong>derived</strong> — they compute
     a value that is deliberately not stored.
@@ -530,10 +540,11 @@ footer{
         <li>+ id : int</li>
         <li>+ name : string</li>
         <li>+ email : string {unique}</li>
-        <li>- password : string {hashed}</li>
+        <li>+ password : string {hashed, hidden}</li>
         <li>+ role : enum</li>
         <li>+ accountStatus : enum</li>
         <li>+ emailVerifiedAt : ?Carbon</li>
+        <li>+ rememberToken : ?string {hidden}</li>
       </ul>
       <ul>
         <li>+ isAdmin() : bool</li>
@@ -628,15 +639,31 @@ footer{
         <li>+ priceUnit : ?string(30)</li>
         <li>+ imagePath : ?string</li>
         <li>+ availabilityStatus : enum</li>
+        <li>+ moderationStatus : enum {visible, removed}</li>
+        <li>+ deletedAt : ?Carbon</li>
       </ul>
       <ul>
+        <li>+ delete() : void · soft delete by the seller</li>
         <li>+ isAvailable() : bool</li>
+        <li>+ isOrderable() : bool · hasOptions() : bool</li>
+        <li>+ removeByAdmin() / restoreByAdmin() : void</li>
+        <li class="note">navigation: seller, category, orders, options</li>
         <li>+ isOwnedBy(?User) : bool</li>
         <li>+ markAvailable() : void</li>
         <li>+ markUnavailable() : void</li>
         <li class="derived">+ displayPrice() : string</li>
         <li>+ scopeAvailable / inCategory / search</li>
       </ul>
+    </div>
+
+    <div class="class-card">
+      <div class="cc-head"><strong>ListingOption</strong><em>listing_options</em></div>
+      <ul>
+        <li>+ id : int {PK}</li><li>+ listingId : int {FK}</li>
+        <li>+ name : string(100)</li><li>+ price : decimal(8,2)</li>
+        <li class="note">UNIQUE(listing_id, name); deleting a listing cascades to its options.</li>
+      </ul>
+      <ul><li class="note">navigation: listing</li></ul>
     </div>
 
     <div class="class-card">
@@ -649,6 +676,7 @@ footer{
         <li>+ broadcastId : ?int {FK} {XOR}</li>
         <li>+ quantity : int = 1</li>
         <li>+ agreedPrice : decimal(8,2)</li>
+        <li>+ selectedOption : ?string(100) {snapshot}</li>
         <li>+ notes : ?text</li>
         <li>+ status : enum</li>
         <li>+ orderDate : Carbon</li>
@@ -656,12 +684,12 @@ footer{
         <li>- TRANSITIONS : array</li>
       </ul>
       <ul>
-        <li>«static» + fromListing(Buyer, Listing, int, ?string) : Order</li>
+        <li>«static» + fromListing(Buyer, Listing, int, ?string, ?int) : Order</li>
         <li>«static» + fromBroadcastResponse(BroadcastResponse, int, ?string) : Order</li>
         <li class="derived">+ total() : string</li>
         <li class="derived">+ displayTotal() : string</li>
         <li>+ canTransitionTo(string) : bool</li>
-        <li>- transitionTo(string) : void</li>
+        <li>+ transitionTo(string, ?string) : void</li>
         <li>+ accept() / startWork() : void</li>
         <li>+ markDelivered() / markReceived() : void</li>
         <li>+ canBeCancelled() : bool · cancel() : void</li>
@@ -669,6 +697,7 @@ footer{
         <li>+ needsSellerAction() : bool</li>
         <li>+ involves(?User) : bool</li>
         <li>+ canBeReviewed() : bool</li>
+        <li>+ leaveReview(int, ?string) : Review</li>
         <li>+ scopeOpen / withStatus / autoCompletable</li>
       </ul>
     </div>
@@ -684,8 +713,9 @@ footer{
       </ul>
       <ul>
         <li class="derived">+ expectedAmount() : string</li>
-        <li>+ verify() : void</li>
-        <li>+ reject() : void</li>
+        <li>+ verify(?string receiptVersion) : void</li>
+        <li>+ reject(?string receiptVersion) : void</li>
+        <li>+ receiptVersion() : string</li>
         <li>+ canBeReplaced() : bool</li>
         <li>+ replaceReceipt(string) : void</li>
         <li>+ isPending / isVerified / isRejected : bool</li>
@@ -701,11 +731,13 @@ footer{
         <li>+ rating : tinyint {1..5}</li>
         <li>+ reviewText : ?text</li>
         <li>+ reviewDate : Carbon</li>
+        <li>+ moderationStatus : enum {visible, removed}</li>
       </ul>
       <ul>
         <li class="derived">+ seller() : ?Seller</li>
         <li class="derived">+ buyer() : ?Buyer</li>
         <li class="derived">+ stars() : string</li>
+        <li>+ removeByAdmin() / restoreByAdmin() : void</li>
         <li class="note">no buyer_id or seller_id column — both are reached through the order</li>
       </ul>
     </div>
@@ -728,7 +760,7 @@ footer{
         <li>+ close() : void · markExpired() : void</li>
         <li>+ targetSellers() : Builder</li>
         <li>+ scopeLive / scopeLapsed</li>
-        <li class="note">isLive() checks status AND expiresAt — a lapsed row may still say 'active' until the job runs</li>
+        <li class="note">isLive() checks status AND expiresAt — a lapsed row may still say 'active' until a future scheduled job updates it</li>
       </ul>
     </div>
 
@@ -741,7 +773,7 @@ footer{
         <li>+ message : ?text</li>
         <li>+ proposedPrice : decimal(8,2)</li>
         <li>+ status : enum</li>
-        <li>- acceptedMarker : ?tinyint {generated}</li>
+        <li>+ acceptedMarker : ?tinyint {generated}</li>
       </ul>
       <ul>
         <li>«static» + place(Broadcast, Seller, string, ?string) : BroadcastResponse</li>
@@ -789,7 +821,12 @@ footer{
       <defs>
         <marker id="crow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13"
                 orient="auto">
-          <path d="M13 7 L1 1 M13 7 L1 7 M13 7 L1 13" stroke="#16210f" stroke-width="1.3" fill="none"/>
+          <path d="M13 1 L5 7 L13 13 M5 7 L13 7" stroke="#16210f" stroke-width="1.3" fill="none"/>
+          <circle cx="2" cy="7" r="2" fill="#fff" stroke="#16210f"/>
+        </marker>
+        <marker id="optional" viewBox="0 0 16 14" refX="14" refY="7" markerWidth="16" markerHeight="14" orient="auto-start-reverse">
+          <circle cx="4" cy="7" r="3" fill="#fff" stroke="#16210f"/>
+          <path d="M13 1 L13 13" stroke="#16210f" stroke-width="1.6"/>
         </marker>
         <marker id="one" viewBox="0 0 10 14" refX="5" refY="7" markerWidth="10" markerHeight="14"
                 orient="auto">
@@ -870,7 +907,7 @@ footer{
 
       <!-- listings -->
       <g>
-        <rect class="box" x="740" y="210" width="240" height="200" rx="3"/>
+        <rect class="box" x="740" y="210" width="240" height="218" rx="3"/>
         <rect class="box-head" x="740" y="210" width="240" height="26" rx="3"/>
         <text class="cname" x="860" y="228">listings</text>
         <text class="attr-key" x="752" y="254">PK  id</text>
@@ -880,8 +917,9 @@ footer{
         <text class="attr" x="752" y="326">price · price_unit</text>
         <text class="attr" x="752" y="344">image_path</text>
         <text class="attr" x="752" y="362">availability_status</text>
-        <text class="role" x="752" y="382">seller CASCADE</text>
-        <text class="role" x="752" y="398">category RESTRICT</text>
+        <text class="attr" x="752" y="380">moderation_status</text>
+        <text class="attr" x="752" y="398">deleted_at (soft delete)</text>
+        <text class="role" x="752" y="416">seller CASCADE · category RESTRICT</text>
       </g>
 
       <!-- orders -->
@@ -896,8 +934,8 @@ footer{
         <text class="attr-fk" x="362" y="716">FK  broadcast_id → broadcasts  NULL</text>
         <text class="attr" x="362" y="734">quantity · agreed_price · notes</text>
         <text class="attr" x="362" y="752">status · order_date · delivered_at</text>
-        <text class="constraint" x="362" y="776">CHECK (listing_id IS NULL)</text>
-        <text class="constraint" x="362" y="792">   &lt;&gt; (broadcast_id IS NULL)</text>
+        <text class="attr" x="362" y="770">selected_option (nullable snapshot)</text>
+        <text class="constraint" x="362" y="792">CHECK: exactly one source (XOR)</text>
         <text class="role" x="362" y="812">all four FKs RESTRICT —</text>
         <text class="role" x="362" y="828">an order keeps its history</text>
       </g>
@@ -954,34 +992,33 @@ footer{
         <text class="attr-key" x="362" y="962">UK  order_id</text>
         <text class="attr-fk" x="362" y="980">FK  order_id → orders  CASCADE</text>
         <text class="attr" x="362" y="998">rating · review_text</text>
-        <text class="attr" x="362" y="1016">review_date</text>
+        <text class="attr" x="362" y="1016">review_date · moderation_status</text>
         <text class="constraint" x="362" y="1034">CHECK rating BETWEEN 1 AND 5</text>
       </g>
 
-      <!-- notifications -->
+      <!-- listing_options -->
       <g>
-        <rect class="box" x="1020" y="210" width="250" height="152" rx="3"/>
-        <rect class="box-head" x="1020" y="210" width="250" height="26" rx="3"/>
-        <text class="cname" x="1145" y="228">notifications</text>
-        <text class="attr-key" x="1032" y="254">PK  id (uuid)</text>
-        <text class="attr" x="1032" y="272">type</text>
-        <text class="attr" x="1032" y="290">notifiable_type</text>
-        <text class="attr" x="1032" y="308">notifiable_id</text>
-        <text class="attr" x="1032" y="326">data · read_at</text>
-        <text class="attr" x="1032" y="344">created_at · updated_at</text>
+        <rect class="box" x="1030" y="420" width="250" height="146" rx="3"/>
+        <rect class="box-head" x="1030" y="420" width="250" height="26" rx="3"/>
+        <text class="cname" x="1155" y="438">listing_options</text>
+        <text class="attr-key" x="1042" y="464">PK  id</text>
+        <text class="attr-fk" x="1042" y="482">FK  listing_id → listings</text>
+        <text class="attr" x="1042" y="500">name · price</text>
+        <text class="attr-key" x="1042" y="520">UK  (listing_id, name)</text>
+        <text class="role" x="1042" y="548">ON DELETE CASCADE</text>
       </g>
-      <path class="link-dash" d="M1020,286 L280,120"/>
-      <text class="role" x="620" y="196">polymorphic — no FK constraint</text>
+      <path class="link" d="M930,428 L930,470 L1030,470" marker-start="url(#one)" marker-end="url(#crow)"/>
+      <text class="role" x="937" y="455">CASCADE</text>
 
       <!-- ===== relationships ===== -->
       <!-- users → students -->
-      <path class="link" d="M160,182 L160,240" marker-start="url(#one)" marker-end="url(#crow)"/>
+      <path class="link" d="M160,182 L160,240" marker-start="url(#one)" marker-end="url(#optional)"/>
       <!-- users → admins -->
-      <path class="link" d="M160,182 L160,212 L450,212 L450,240" marker-end="url(#crow)"/>
+      <path class="link" d="M160,182 L160,212 L450,212 L450,240" marker-start="url(#one)" marker-end="url(#optional)"/>
       <!-- students → buyers -->
-      <path class="link" d="M160,350 L160,400" marker-start="url(#one)" marker-end="url(#crow)"/>
+      <path class="link" d="M160,350 L160,400" marker-start="url(#one)" marker-end="url(#optional)"/>
       <!-- students → sellers -->
-      <path class="link" d="M160,350 L160,376 L450,376 L450,400" marker-end="url(#crow)"/>
+      <path class="link" d="M160,350 L160,376 L450,376 L450,400" marker-start="url(#one)" marker-end="url(#optional)"/>
       <!-- buyers → orders -->
       <path class="link" d="M160,520 L160,562 L420,562 L420,600" marker-start="url(#one)" marker-end="url(#crow)"/>
       <text class="role" x="200" y="556">RESTRICT</text>
@@ -998,14 +1035,14 @@ footer{
       <path class="link" d="M980,95 L1000,95 L1000,680 L980,680" marker-start="url(#one)" marker-end="url(#crow)"/>
       <text class="role" x="1006" y="400">RESTRICT</text>
       <!-- buyers → broadcasts (over the top) -->
-      <path class="link" d="M40,450 L18,450 L18,14 L1090,14 L1090,760 L980,760"
+      <path class="link" d="M40,450 L18,450 L18,14 L1290,14 L1290,760 L980,760"
             marker-start="url(#one)" marker-end="url(#crow)"/>
       <text class="role" x="1000" y="754">CASCADE</text>
       <!-- listings → orders -->
-      <path class="link" d="M740,340 L690,340 L690,672 L640,672" marker-start="url(#one)" marker-end="url(#crow)"/>
+      <path class="link" d="M740,340 L690,340 L690,672 L640,672" marker-start="url(#optional)" marker-end="url(#crow)"/>
       <text class="role" x="654" y="500">RESTRICT</text>
       <!-- broadcasts → orders -->
-      <path class="link" d="M740,706 L640,706" marker-start="url(#one)" marker-end="url(#crow)"/>
+      <path class="link" d="M740,706 L640,706" marker-start="url(#optional)" marker-end="url(#crow)"/>
       <text class="role" x="656" y="700">RESTRICT</text>
       <!-- broadcasts → broadcast_responses -->
       <path class="link" d="M860,810 L860,880" marker-start="url(#one)" marker-end="url(#crow)"/>
@@ -1015,19 +1052,20 @@ footer{
             marker-start="url(#one)" marker-end="url(#crow)"/>
       <text class="role" x="540" y="1104">CASCADE</text>
       <!-- orders → payments -->
-      <path class="link" d="M400,840 L400,870 L165,870 L165,900" marker-start="url(#one)" marker-end="url(#one)"/>
-      <text class="role" x="212" y="864">CASCADE · 1:1</text>
+      <path class="link" d="M400,840 L400,870 L165,870 L165,900" marker-start="url(#one)" marker-end="url(#optional)"/>
+      <text class="role" x="212" y="864">CASCADE · 0..1</text>
       <!-- orders → reviews -->
-      <path class="link" d="M475,840 L475,900" marker-start="url(#one)" marker-end="url(#one)"/>
-      <text class="role" x="483" y="874">CASCADE · 1:1</text>
+      <path class="link" d="M475,840 L475,900" marker-start="url(#one)" marker-end="url(#optional)"/>
+      <text class="role" x="483" y="874">CASCADE · 0..1</text>
     </svg>
 
     <div class="figcap">
       <b>Figure 2 — Entity Relationship Diagram.</b>
-      A single bar is "exactly one"; the fork is "zero or many". A bar at both ends is 1:1,
-      enforced by a <code>UNIQUE</code> constraint on the foreign key. The delete rule is
-      printed beside every relationship because it is the schema's record of whether the
-      association is aggregation or composition.
+      A bar means one; a circle means optional. Circle + fork = 0..many; circle + bar = 0..1.
+      Shared primary keys limit each subtype to at most one row per parent. Unique order foreign
+      keys allow at most one payment and one review; an order can initially have neither.
+      Source foreign keys are individually optional, but the XOR check requires exactly one.
+      CASCADE deletes dependent rows; RESTRICT refuses deletion while references exist.
     </div>
   </div>
 
@@ -1059,102 +1097,93 @@ footer{
 <div class="wrap">
   <h2>4 · Data Dictionary</h2>
   <p class="lead">
-    Every column of the 13 domain tables, as read from <code>SHOW COLUMNS</code>. Laravel's own
-    infrastructure tables — <code>cache</code>, <code>jobs</code>,
-    <code>password_reset_tokens</code>, <code>sessions</code> — are omitted.
+    Every column of the 13 included tables, read from <code>SHOW FULL COLUMNS</code>,
+    with keys and constraints checked against <code>SHOW CREATE TABLE</code> and <code>SHOW INDEX</code>.
+    Push subscriptions and Laravel cache, queue, session, password-reset and migration tables are omitted.
   </p>
 
+  <div class="dictionary-scroll">
   <table>
-    <thead>
-      <tr><th style="width:16%">Table</th><th style="width:24%">Column</th>
-          <th style="width:26%">Type</th><th style="width:12%">Key</th><th>Notes</th></tr>
-    </thead>
+    <thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Key</th><th>Nullable</th><th>Defaults and constraints</th></tr></thead>
     <tbody>
-      <tr><td rowspan="8"><b>users</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>auto increment</td></tr>
-      <tr><td>name</td><td>varchar(255)</td><td></td><td></td></tr>
-      <tr><td>email</td><td>varchar(255)</td><td><span class="pill uk">UK</span></td><td>lowercased on registration</td></tr>
-      <tr><td>email_verified_at</td><td>timestamp</td><td></td><td>null until UC02 completes</td></tr>
-      <tr><td>password</td><td>varchar(255)</td><td></td><td>bcrypt, cast <code>hashed</code></td></tr>
-      <tr><td>role</td><td>enum(student, admin)</td><td></td><td>default <code>student</code>, guarded</td></tr>
-      <tr><td>account_status</td><td>enum(unverified, verified, suspended)</td><td></td><td>default <code>unverified</code>, guarded</td></tr>
-      <tr><td>remember_token</td><td>varchar(100)</td><td></td><td>unused — no "remember me"</td></tr>
-
-      <tr><td rowspan="2"><b>students</b></td><td>student_id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span> <span class="pill fk">FK</span></td><td>→ users.id, CASCADE</td></tr>
-      <tr><td>matric_no</td><td>varchar(15)</td><td><span class="pill uk">UK</span></td><td>exactly 10 digits, kept as a string</td></tr>
-
-      <tr><td rowspan="3"><b>buyers</b></td><td>buyer_id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span> <span class="pill fk">FK</span></td><td>→ students.student_id, CASCADE</td></tr>
-      <tr><td>default_delivery_location</td><td>varchar(255)</td><td></td><td>nullable</td></tr>
-      <tr><td>delivery_notes</td><td>text</td><td></td><td>nullable</td></tr>
-
-      <tr><td rowspan="3"><b>sellers</b></td><td>seller_id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span> <span class="pill fk">FK</span></td><td>→ students.student_id, CASCADE</td></tr>
-      <tr><td>qr_code_path</td><td>varchar(255)</td><td></td><td>DuitNow QR; a precondition of listing</td></tr>
-      <tr><td>is_available</td><td>tinyint(1)</td><td></td><td>default 1 — <b>broadcast targeting only</b></td></tr>
-
-      <tr><td rowspan="2"><b>admins</b></td><td>admin_id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span> <span class="pill fk">FK</span></td><td>→ users.id, CASCADE</td></tr>
-      <tr><td>staff_id</td><td>varchar(50)</td><td><span class="pill uk">UK</span></td><td>natural key from UiTM</td></tr>
-
-      <tr><td rowspan="5"><b>categories</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td></td></tr>
-      <tr><td>name</td><td>varchar(100)</td><td></td><td></td></tr>
-      <tr><td>slug</td><td>varchar(100)</td><td><span class="pill uk">UK</span></td><td>the route key, so links survive a rename</td></tr>
-      <tr><td>icon</td><td>varchar(50)</td><td></td><td>Lucide icon key</td></tr>
-      <tr><td>type</td><td>enum(service, product)</td><td></td><td>default <code>service</code></td></tr>
-
-      <tr><td rowspan="9"><b>listings</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td></td></tr>
-      <tr><td>seller_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>→ sellers, <b>CASCADE</b></td></tr>
-      <tr><td>category_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>→ categories, <b>RESTRICT</b></td></tr>
-      <tr><td>title</td><td>varchar(150)</td><td></td><td></td></tr>
-      <tr><td>description</td><td>text</td><td></td><td>searched alongside the title</td></tr>
-      <tr><td>price</td><td>decimal(8,2)</td><td></td><td>fixed point — never float</td></tr>
-      <tr><td>price_unit</td><td>varchar(30)</td><td></td><td>a label only, never arithmetic</td></tr>
-      <tr><td>image_path</td><td>varchar(255)</td><td></td><td>public disk</td></tr>
-      <tr><td>availability_status</td><td>enum(available, unavailable)</td><td></td><td>default <code>available</code></td></tr>
-
-      <tr><td rowspan="11"><b>orders</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td></td></tr>
-      <tr><td>buyer_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>→ buyers, RESTRICT</td></tr>
-      <tr><td>seller_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>→ sellers, RESTRICT</td></tr>
-      <tr><td>listing_id</td><td>bigint unsigned <b>null</b></td><td><span class="pill fk">FK</span></td><td>→ listings, RESTRICT · XOR</td></tr>
-      <tr><td>broadcast_id</td><td>bigint unsigned <b>null</b></td><td><span class="pill fk">FK</span></td><td>→ broadcasts, RESTRICT · XOR</td></tr>
-      <tr><td>quantity</td><td>int unsigned</td><td></td><td>default 1</td></tr>
-      <tr><td>agreed_price</td><td>decimal(8,2)</td><td></td><td>snapshot — never read live</td></tr>
-      <tr><td>notes</td><td>text</td><td></td><td>from the buyer</td></tr>
-      <tr><td>status</td><td>enum(pending, accepted, in_progress, delivered, completed, cancelled)</td><td></td><td>default <code>pending</code></td></tr>
-      <tr><td>order_date</td><td>timestamp</td><td></td><td>DEFAULT CURRENT_TIMESTAMP</td></tr>
-      <tr><td>delivered_at</td><td>timestamp</td><td></td><td>what the 60-minute job measures</td></tr>
-
-      <tr><td rowspan="5"><b>payments</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td></td></tr>
-      <tr><td>order_id</td><td>bigint unsigned</td><td><span class="pill uk">UK</span> <span class="pill fk">FK</span></td><td>→ orders, CASCADE — makes it 1:1</td></tr>
-      <tr><td>receipt_path</td><td>varchar(255)</td><td></td><td><b>private disk</b>, served by controller</td></tr>
-      <tr><td>status</td><td>enum(pending, verified, rejected)</td><td></td><td>default <code>pending</code></td></tr>
-      <tr><td>verified_at</td><td>timestamp</td><td></td><td>set by Payment::verify()</td></tr>
-
-      <tr><td rowspan="5"><b>reviews</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td></td></tr>
-      <tr><td>order_id</td><td>bigint unsigned</td><td><span class="pill uk">UK</span> <span class="pill fk">FK</span></td><td>→ orders, CASCADE — one review per order</td></tr>
-      <tr><td>rating</td><td>tinyint unsigned</td><td></td><td>CHECK 1–5</td></tr>
-      <tr><td>review_text</td><td>text</td><td></td><td>nullable</td></tr>
-      <tr><td>review_date</td><td>timestamp</td><td></td><td>DEFAULT CURRENT_TIMESTAMP</td></tr>
-
-      <tr><td rowspan="7"><b>broadcasts</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td></td></tr>
-      <tr><td>buyer_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>→ buyers, CASCADE</td></tr>
-      <tr><td>category_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>→ categories, RESTRICT</td></tr>
-      <tr><td>description</td><td>text</td><td></td><td>optional — only the category is required</td></tr>
-      <tr><td>compensation</td><td>decimal(8,2)</td><td></td><td>optional buyer suggestion</td></tr>
-      <tr><td>status</td><td>enum(active, closed, expired)</td><td></td><td>default <code>active</code></td></tr>
-      <tr><td>expires_at</td><td>timestamp</td><td></td><td>DEFAULT <code>NOW() + INTERVAL 5 MINUTE</code></td></tr>
-
-      <tr><td rowspan="7"><b>broadcast_<br>responses</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td></td></tr>
-      <tr><td>broadcast_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>→ broadcasts, CASCADE</td></tr>
-      <tr><td>seller_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>→ sellers, CASCADE</td></tr>
-      <tr><td>message</td><td>text</td><td></td><td>nullable</td></tr>
-      <tr><td>proposed_price</td><td>decimal(8,2)</td><td></td><td>required — the seller sets the price</td></tr>
-      <tr><td>status</td><td>enum(pending, accepted, declined)</td><td></td><td>default <code>pending</code></td></tr>
-      <tr><td>accepted_marker</td><td>tinyint unsigned <b>generated</b></td><td><span class="pill uk">UK</span></td><td><code>IF(status='accepted',1,NULL)</code></td></tr>
-
-      <tr><td rowspan="4"><b>notifications</b></td><td>id</td><td>char(36)</td><td><span class="pill pk">PK</span></td><td>uuid — Laravel's own table</td></tr>
-      <tr><td>notifiable_type / _id</td><td>varchar(255) / bigint</td><td></td><td>polymorphic, no FK constraint</td></tr>
-      <tr><td>type · data · read_at</td><td>varchar / text / timestamp</td><td></td><td></td></tr>
-      <tr><td>created_at · updated_at</td><td>timestamp</td><td></td><td><b>the only table keeping Eloquent timestamps</b></td></tr>
+      <tr><td rowspan="8"><b>users</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>NO</td><td>AUTO_INCREMENT</td></tr>
+      <tr><td>name</td><td>varchar(255)</td><td></td><td>NO</td><td></td></tr>
+      <tr><td>email</td><td>varchar(255)</td><td><span class="pill uk">UK</span></td><td>NO</td><td>UNIQUE(email)</td></tr>
+      <tr><td>email_verified_at</td><td>timestamp</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td>password</td><td>varchar(255)</td><td></td><td>NO</td><td></td></tr>
+      <tr><td>role</td><td>enum('student','admin')</td><td></td><td>NO</td><td>DEFAULT student</td></tr>
+      <tr><td>account_status</td><td>enum('unverified','verified','suspended')</td><td></td><td>NO</td><td>DEFAULT unverified</td></tr>
+      <tr><td>remember_token</td><td>varchar(100)</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td rowspan="2"><b>students</b></td><td>student_id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span> <span class="pill fk">FK</span></td><td>NO</td><td>→ users.id; ON DELETE CASCADE</td></tr>
+      <tr><td>matric_no</td><td>varchar(15)</td><td><span class="pill uk">UK</span></td><td>NO</td><td>UNIQUE(matric_no)</td></tr>
+      <tr><td rowspan="3"><b>buyers</b></td><td>buyer_id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span> <span class="pill fk">FK</span></td><td>NO</td><td>→ students.student_id; ON DELETE CASCADE</td></tr>
+      <tr><td>default_delivery_location</td><td>varchar(255)</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td>delivery_notes</td><td>text</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td rowspan="3"><b>sellers</b></td><td>seller_id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span> <span class="pill fk">FK</span></td><td>NO</td><td>→ students.student_id; ON DELETE CASCADE</td></tr>
+      <tr><td>qr_code_path</td><td>varchar(255)</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td>is_available</td><td>tinyint(1)</td><td></td><td>NO</td><td>DEFAULT 1</td></tr>
+      <tr><td rowspan="2"><b>admins</b></td><td>admin_id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span> <span class="pill fk">FK</span></td><td>NO</td><td>→ users.id; ON DELETE CASCADE</td></tr>
+      <tr><td>staff_id</td><td>varchar(50)</td><td><span class="pill uk">UK</span></td><td>NO</td><td>UNIQUE(staff_id)</td></tr>
+      <tr><td rowspan="5"><b>categories</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>NO</td><td>AUTO_INCREMENT</td></tr>
+      <tr><td>name</td><td>varchar(100)</td><td></td><td>NO</td><td></td></tr>
+      <tr><td>slug</td><td>varchar(100)</td><td><span class="pill uk">UK</span></td><td>NO</td><td>UNIQUE(slug)</td></tr>
+      <tr><td>icon</td><td>varchar(50)</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td>type</td><td>enum('service','product')</td><td></td><td>NO</td><td>DEFAULT service</td></tr>
+      <tr><td rowspan="11"><b>listings</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>NO</td><td>AUTO_INCREMENT</td></tr>
+      <tr><td>seller_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>NO</td><td>→ sellers.seller_id; ON DELETE CASCADE</td></tr>
+      <tr><td>category_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>NO</td><td>→ categories.id; ON DELETE RESTRICT</td></tr>
+      <tr><td>title</td><td>varchar(150)</td><td></td><td>NO</td><td></td></tr>
+      <tr><td>description</td><td>text</td><td></td><td>NO</td><td></td></tr>
+      <tr><td>price</td><td>decimal(8,2)</td><td></td><td>NO</td><td></td></tr>
+      <tr><td>price_unit</td><td>varchar(30)</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td>image_path</td><td>varchar(255)</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td>availability_status</td><td>enum('available','unavailable')</td><td></td><td>NO</td><td>DEFAULT available</td></tr>
+      <tr><td>moderation_status</td><td>enum('visible','removed')</td><td></td><td>NO</td><td>DEFAULT visible</td></tr>
+      <tr><td>deleted_at</td><td>timestamp</td><td></td><td>YES</td><td>DEFAULT NULL; seller soft delete</td></tr>
+      <tr><td rowspan="4"><b>listing_options</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>NO</td><td>AUTO_INCREMENT</td></tr>
+      <tr><td>listing_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span> <span class="pill uk">UK composite</span></td><td>NO</td><td>UNIQUE(listing_id, name)<br>→ listings.id; ON DELETE CASCADE</td></tr>
+      <tr><td>name</td><td>varchar(100)</td><td><span class="pill uk">UK composite</span></td><td>NO</td><td>UNIQUE(listing_id, name)</td></tr>
+      <tr><td>price</td><td>decimal(8,2)</td><td></td><td>NO</td><td></td></tr>
+      <tr><td rowspan="12"><b>orders</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>NO</td><td>AUTO_INCREMENT</td></tr>
+      <tr><td>buyer_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>NO</td><td>→ buyers.buyer_id; ON DELETE RESTRICT</td></tr>
+      <tr><td>seller_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>NO</td><td>→ sellers.seller_id; ON DELETE RESTRICT</td></tr>
+      <tr><td>listing_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>YES</td><td>→ listings.id; ON DELETE RESTRICT<br>DEFAULT NULL<br>CHECK: exactly one order source</td></tr>
+      <tr><td>broadcast_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>YES</td><td>→ broadcasts.id; ON DELETE RESTRICT<br>DEFAULT NULL<br>CHECK: exactly one order source</td></tr>
+      <tr><td>quantity</td><td>int unsigned</td><td></td><td>NO</td><td>DEFAULT 1</td></tr>
+      <tr><td>agreed_price</td><td>decimal(8,2)</td><td></td><td>NO</td><td></td></tr>
+      <tr><td>selected_option</td><td>varchar(100)</td><td></td><td>YES</td><td>DEFAULT NULL<br>Selected label snapshot; no option FK</td></tr>
+      <tr><td>notes</td><td>text</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td>status</td><td>enum('pending','accepted','in_progress','delivered','completed','cancelled')</td><td></td><td>NO</td><td>DEFAULT pending</td></tr>
+      <tr><td>order_date</td><td>timestamp</td><td></td><td>NO</td><td>DEFAULT CURRENT_TIMESTAMP</td></tr>
+      <tr><td>delivered_at</td><td>timestamp</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td rowspan="5"><b>payments</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>NO</td><td>AUTO_INCREMENT</td></tr>
+      <tr><td>order_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span> <span class="pill uk">UK</span></td><td>NO</td><td>UNIQUE(order_id)<br>→ orders.id; ON DELETE CASCADE</td></tr>
+      <tr><td>receipt_path</td><td>varchar(255)</td><td></td><td>NO</td><td></td></tr>
+      <tr><td>status</td><td>enum('pending','verified','rejected')</td><td></td><td>NO</td><td>DEFAULT pending</td></tr>
+      <tr><td>verified_at</td><td>timestamp</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td rowspan="6"><b>reviews</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>NO</td><td>AUTO_INCREMENT</td></tr>
+      <tr><td>order_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span> <span class="pill uk">UK</span></td><td>NO</td><td>UNIQUE(order_id)<br>→ orders.id; ON DELETE CASCADE</td></tr>
+      <tr><td>rating</td><td>tinyint unsigned</td><td></td><td>NO</td><td>CHECK rating BETWEEN 1 AND 5</td></tr>
+      <tr><td>review_text</td><td>text</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td>review_date</td><td>timestamp</td><td></td><td>NO</td><td>DEFAULT CURRENT_TIMESTAMP</td></tr>
+      <tr><td>moderation_status</td><td>enum('visible','removed')</td><td></td><td>NO</td><td>DEFAULT visible</td></tr>
+      <tr><td rowspan="7"><b>broadcasts</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>NO</td><td>AUTO_INCREMENT</td></tr>
+      <tr><td>buyer_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>NO</td><td>→ buyers.buyer_id; ON DELETE CASCADE</td></tr>
+      <tr><td>category_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>NO</td><td>→ categories.id; ON DELETE RESTRICT</td></tr>
+      <tr><td>description</td><td>text</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td>compensation</td><td>decimal(8,2)</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td>status</td><td>enum('active','closed','expired')</td><td></td><td>NO</td><td>DEFAULT active</td></tr>
+      <tr><td>expires_at</td><td>timestamp</td><td></td><td>NO</td><td>DEFAULT (now() + interval 5 minute)</td></tr>
+      <tr><td rowspan="7"><b>broadcast_responses</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>NO</td><td>AUTO_INCREMENT</td></tr>
+      <tr><td>broadcast_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span> <span class="pill uk">UK composite</span> <span class="pill uk">UK composite</span></td><td>NO</td><td>UNIQUE(broadcast_id, seller_id)<br>UNIQUE(broadcast_id, accepted_marker)<br>→ broadcasts.id; ON DELETE CASCADE</td></tr>
+      <tr><td>seller_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span> <span class="pill uk">UK composite</span></td><td>NO</td><td>UNIQUE(broadcast_id, seller_id)<br>→ sellers.seller_id; ON DELETE CASCADE</td></tr>
+      <tr><td>message</td><td>text</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td>proposed_price</td><td>decimal(8,2)</td><td></td><td>NO</td><td></td></tr>
+      <tr><td>status</td><td>enum('pending','accepted','declined')</td><td></td><td>NO</td><td>DEFAULT pending</td></tr>
+      <tr><td>accepted_marker</td><td>tinyint unsigned</td><td><span class="pill uk">UK composite</span></td><td>YES</td><td>UNIQUE(broadcast_id, accepted_marker)<br>STORED GENERATED: IF(status='accepted', 1, NULL)</td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="callout">
     <h4>No Eloquent timestamps on any domain table</h4>
@@ -1177,7 +1206,7 @@ footer{
   <h2>5 · Rules the Database Enforces Itself</h2>
   <p class="lead">
     These are not application checks. They hold even if every line of PHP is bypassed, which
-    is the point — application code can be wrong, and a constraint cannot.
+    is the point: the database rejects rows that violate these explicit constraints.
   </p>
 
   <table>
@@ -1202,6 +1231,7 @@ footer{
       <tr><td>6</td><td>At most <b>one accepted</b> offer per broadcast</td>
         <td><code>UNIQUE(broadcast_id, accepted_marker)</code> over a generated column <code>IF(status='accepted',1,NULL)</code></td>
         <td>A partial unique index, which MySQL does not support directly. Because <code>UNIQUE</code> permits many <code>NULL</code>s, every non-accepted row is invisible to the constraint and only the accepted one is policed.</td></tr>
+      <tr><td>7</td><td>Unique option names within each listing</td><td><code>UNIQUE(listing_id, name)</code></td><td>The case-insensitive collation also rejects case-only duplicate names within one listing.</td></tr>
     </tbody>
   </table>
 
@@ -1213,6 +1243,10 @@ footer{
       rule lives in <code>Order::TRANSITIONS</code>, and every change passes through
       <code>Order::transitionTo()</code>, which throws on an illegal move. The database
       constrains the vocabulary; the model constrains the grammar.
+      The application also keeps Student and Admin disjoint, creates a Buyer at registration,
+      and creates at most one order per accepted broadcast. The database has no cross-table
+      subtype exclusion constraint and no UNIQUE constraint on <code>orders.broadcast_id</code>.
+      Option mode requires 2–10 choices in application validation; the database permits 0..many.
     </p>
   </div>
 </div>
@@ -1252,12 +1286,13 @@ footer{
   </table>
 
   <div class="callout green">
-    <h4>The one place a value is copied on purpose</h4>
+    <h4>Historical snapshots and the listing display price</h4>
     <p>
-      <code>orders.agreed_price</code> duplicates <code>listings.price</code> — deliberately.
-      It is a <strong>snapshot</strong>, not a cache: the price agreed at the moment of the
-      order must not change when the seller later edits the listing. Everything else in this
-      schema is derived; this one is frozen, and for the opposite reason.
+      <code>orders.agreed_price</code> snapshots the listing price, selected option price, or
+      accepted response price. <code>orders.selected_option</code> snapshots the option name,
+      so editing or deleting an option cannot rewrite the agreement. There is no option FK on orders.
+      For listings with choices, <code>listings.price</code> is maintained as the cheapest option
+      price for the “From” display. Seller ratings use only visible reviews.
     </p>
   </div>
 </div>
@@ -1267,9 +1302,10 @@ footer{
   <div class="wrap">
     <p>
       SMEB · Student Marketplace with Emergency Broadcast System · CSP650 Final Year Project,
-      UiTM. Generated from the live MySQL schema on 8 September 2026 — 13 domain tables,
-      15 migrations, 4 Laravel infrastructure tables. Where this document and
-      <code>docs/data-model.html</code>'s predecessor disagree, this one and the migrations win.
+      UiTM. Verified against the live <code>smeb</code> MySQL schema on 6 October 2026 and updated on
+      28 October 2026: 13 included tables, 75 columns, 17 foreign keys, 21 applied migrations.
+      Push subscriptions are excluded from this document only.
+      Current migrations and executable code remain authoritative.
     </p>
   </div>
 </footer>

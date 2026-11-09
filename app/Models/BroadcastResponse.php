@@ -120,31 +120,6 @@ class BroadcastResponse extends Model
         return $this->status === 'declined';
     }
 
-    /**
-     * A seller may revise their own offer while it is still pending and the
-     * request is still open. This is an update to the existing row, so the
-     * one-bid-per-seller rule is untouched.
-     */
-    public function canBeEdited(): bool
-    {
-        return $this->isPending() && $this->broadcast->isLive();
-    }
-
-    public function revise(string $price, ?string $message = null): void
-    {
-        if (! $this->canBeEdited()) {
-            throw new RuntimeException('This offer can no longer be changed.');
-        }
-
-        $this->proposed_price = $price;
-
-        // Assign even when null so a seller can remove an earlier optional
-        // message while editing their one response.
-        $this->message = $message;
-
-        $this->save();
-    }
-
     /*
     |--------------------------------------------------------------------------
     | Acceptance

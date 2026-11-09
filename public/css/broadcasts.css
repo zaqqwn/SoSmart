@@ -9,7 +9,7 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    margin-top: 26px;
+    margin-top: var(--page-top);
     margin-bottom: 22px;
     padding: 22px;
     border: 1px solid var(--gold-border);
@@ -68,21 +68,8 @@
     color: #4e340a;
 }
 
-/* --- BUYER / SELLER BROADCAST WORKSPACE --- */
-.broadcast-workspace-tabs {
-    margin-top: 24px;
-}
-
-.broadcast-workspace-tabs .category-tab.is-active {
-    background: var(--gold);
-    border-color: var(--gold);
-    color: #4e340a;
-}
-
-.broadcast-workspace-tabs .ui-icon {
-    width: 16px;
-    height: 16px;
-}
+/* The My requests / Available work tabs are the shared .subnav in
+   components.css (amber variant .subnav-broadcast). */
 
 .broadcast-list {
     display: flex;
@@ -358,6 +345,18 @@
 .category-choice input:focus-visible + .category-choice-card {
     outline: 2px solid var(--forest);
     outline-offset: 2px;
+}
+
+/* Submitted without a category: every card is outlined in red, because no
+   single card is "the" wrong one. The red goes as soon as any card is
+   chosen, without waiting for another submit. */
+.category-picker.has-error:not(:has(input:checked)) .category-choice-card {
+    border-color: var(--danger);
+    box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.category-picker.has-error:not(:has(input:checked)) .category-choice input:focus-visible + .category-choice-card {
+    outline-color: var(--danger);
 }
 
 .category-choice-icon {

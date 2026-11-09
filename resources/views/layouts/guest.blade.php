@@ -26,8 +26,9 @@
     <header class="site-header">
         <div class="wrapper-wide">
 
-            <a href="{{ route('home') }}" class="site-logo" aria-label="SMEB home">
+            <a href="{{ route('home') }}" class="site-logo" aria-label="SMEBS home">
                 @include('partials.brand-logo', ['class' => 'site-logo-image'])
+                <span class="site-logo-text">SMEBS</span>
             </a>
 
             {{-- Signed out: Log in / Register, supplied by the page. --}}
@@ -52,6 +53,9 @@
     </footer>
 
 </div>
+
+<script src="{{ asset('js/alerts.js') }}?v={{ filemtime(public_path('js/alerts.js')) }}"></script>
+<script src="{{ asset('js/form-errors.js') }}?v={{ filemtime(public_path('js/form-errors.js')) }}"></script>
 
 {{-- Page specific scripts go here --}}
 @yield('scripts')

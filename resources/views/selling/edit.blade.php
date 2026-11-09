@@ -25,6 +25,27 @@
         </p>
     </div>
 
+    {{-- --- AVAILABILITY ---
+         A separate form, because HTML forms cannot be nested inside the edit form.
+         Pausing keeps the listing; deleting (on the Selling page) withdraws it for good. --}}
+    <section class="panel listing-availability" aria-labelledby="availability-heading">
+        <div class="listing-availability-text">
+            <h2 id="availability-heading">Availability</h2>
+            @if ($listing->isAvailable())
+                <p><span class="status-badge status-live">Live</span> Buyers can see and order this listing.</p>
+            @else
+                <p><span class="status-badge status-paused">Paused</span> Hidden from buyers until you resume it.</p>
+            @endif
+        </div>
+
+        <form method="POST" action="{{ route('selling.toggle', $listing) }}">
+            @csrf
+            <button type="submit" class="btn btn-secondary">
+                {{ $listing->isAvailable() ? 'Pause listing' : 'Resume listing' }}
+            </button>
+        </form>
+    </section>
+
     <section class="panel">
         <form method="POST" action="{{ route('selling.update', $listing) }}" enctype="multipart/form-data">
             @csrf

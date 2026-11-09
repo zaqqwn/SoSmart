@@ -8,6 +8,10 @@
     <link rel="stylesheet" href="{{ asset('css/payments.css') }}?v={{ filemtime(public_path('css/payments.css')) }}">
 @endsection
 
+@section('subnav')
+    @include('partials.selling-nav')
+@endsection
+
 @section('content')
 
 <div class="wrapper">
@@ -23,10 +27,8 @@
         </p>
     </div>
 
-    @include('partials.selling-nav', ['actionCount' => $actionCount])
-
     {{-- ================= FILTERS ================= --}}
-    <nav class="category-tabs filter-tabs" aria-label="Filter orders">
+    <nav class="category-tabs" aria-label="Filter orders">
         <a href="{{ route('selling.orders.index', ['filter' => 'action']) }}"
            class="category-tab @if ($filter === 'action') is-active @endif">
             Needs attention <span class="tab-count">{{ $actionCount }}</span>
@@ -59,6 +61,8 @@
                     You are all caught up. We will show new requests and receipts here.
                 @elseif ($filter === 'open')
                     Nobody has an order open with you at the moment.
+                @elseif ($filter === 'all')
+                    Nobody has ordered from you yet.
                 @else
                     No {{ $filter }} orders.
                 @endif
@@ -81,13 +85,11 @@
                             &middot; {{ $order->buyer->user->name }}
                             &middot; {{ $order->order_date?->format('j M Y, g:ia') }}
                         </p>
+                        @include('partials.order-turn', ['order' => $order, 'viewer' => 'seller'])
                     </div>
 
                     <div class="order-side">
-                        @include('partials.order-status', ['status' => $order->status])
-                        @if ($order->status === 'accepted' && $order->payment?->isPending())
-                            <p class="order-action-label">Check payment receipt</p>
-                        @endif
+                        @include('partials.order-status', ['status' => $order->status, 'viewer' => 'seller'])
                         <p class="order-amount">
                             {{ $order->displayTotal() }}
                             @if ($order->quantity > 1)

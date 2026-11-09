@@ -6,11 +6,13 @@
     <link rel="stylesheet" href="{{ asset('css/broadcasts.css') }}?v={{ filemtime(public_path('css/broadcasts.css')) }}">
 @endsection
 
+@section('subnav')
+    @include('partials.broadcast-nav')
+@endsection
+
 @section('content')
 
 <div class="wrapper">
-
-    @include('partials.broadcast-nav')
 
     <header class="broadcast-hero">
         <span class="broadcast-hero-icon">@include('partials.ui-icon', ['name' => 'broadcast'])</span>

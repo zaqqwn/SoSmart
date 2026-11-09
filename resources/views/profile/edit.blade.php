@@ -22,6 +22,8 @@
         <form method="POST" action="{{ route('profile.details') }}">
             @csrf
 
+            @include('partials.error-summary', ['fields' => ['name', 'default_delivery_location', 'delivery_notes']])
+
             <div class="form-group">
                 <label for="name">Full name</label>
                 <input type="text" id="name" name="name"
@@ -99,10 +101,11 @@
                 </div>
             </div>
         @else
-            <div class="alert alert-warning">
-                You have no DuitNow QR on file. Upload one before you publish a listing &mdash;
-                buyers need it to pay you.
-            </div>
+            @include('partials.alert', [
+                'type' => 'warning',
+                'title' => 'No DuitNow QR yet',
+                'message' => 'Upload one before you publish a listing. Buyers need it to pay you.',
+            ])
         @endif
 
         {{-- enctype is required for a file to be sent at all. Without it the
@@ -166,6 +169,9 @@
                     <button type="submit" class="btn btn-secondary">Save preference</button>
                 </div>
             </form>
+
+            {{-- Notification setting: phone alerts for matching emergency requests. --}}
+            @include('partials.push-settings')
         @endif
     </section>
 
@@ -234,4 +240,7 @@
 @section('scripts')
     <script src="{{ asset('js/password-toggle.js') }}?v={{ filemtime(public_path('js/password-toggle.js')) }}"></script>
     <script src="{{ asset('js/modal.js') }}?v={{ filemtime(public_path('js/modal.js')) }}"></script>
+    @if ($seller)
+        <script src="{{ asset('js/push-settings.js') }}?v={{ filemtime(public_path('js/push-settings.js')) }}" defer></script>
+    @endif
 @endsection

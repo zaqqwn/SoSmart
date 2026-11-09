@@ -6,14 +6,21 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Something a seller offers — a service or a physical item. Both live here
  * because the ordering flow is identical; categories.type records which is
  * which.
+ *
+ * SoftDeletes: a seller's Delete only stamps deleted_at. Every ordinary query
+ * (browse, the seller's own list, broadcast matching, admin directory) then
+ * skips the row automatically, while orders still reach it for history.
  */
 class Listing extends Model
 {
+    use SoftDeletes;
+
     public $timestamps = false;
 
     /**
@@ -178,9 +185,8 @@ class Listing extends Model
     }
 
     /**
-     * A seller withdraws a listing by marking it unavailable, never by
-     * deleting it — orders reference listings with RESTRICT, so deleting one
-     * that has sold would be refused anyway.
+     * Pause: the listing stays in the seller's list and can be resumed.
+     * Deleting (soft delete) is the permanent withdrawal.
      */
     public function markUnavailable(): void
     {

@@ -326,4 +326,45 @@ class ManageProfileTest extends TestCase
 
         $this->assertFalse($user->student->refresh()->isSeller());
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Notification setting (the inbox page was removed)
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_a_seller_finds_the_phone_notification_setting_on_the_profile_page(): void
+    {
+        $user = $this->student();
+        $user->student->seller()->create(['qr_code_path' => 'qr/aina.png']);
+
+        $this->actingAs($user->refresh())->get('/profile')
+            ->assertOk()
+            ->assertSee('Phone notifications')
+            ->assertSee('Enable phone notifications')
+            ->assertSee('data-push-settings', false)
+            ->assertSee('js/push-settings.js', false);
+    }
+
+    /** Push alerts are only sent to sellers, so a buyer-only student is not offered them. */
+    public function test_a_buyer_only_student_is_not_offered_phone_notifications(): void
+    {
+        $this->actingAs($this->student())->get('/profile')
+            ->assertOk()
+            ->assertDontSee('Enable phone notifications')
+            ->assertDontSee('js/push-settings.js', false);
+    }
+
+    public function test_the_notifications_page_and_navigation_link_no_longer_exist(): void
+    {
+        $user = $this->student();
+
+        $this->actingAs($user)->get('/notifications')->assertNotFound();
+        $this->actingAs($user)->post('/notifications/read-all')->assertNotFound();
+
+        $this->actingAs($user)->get('/browse')
+            ->assertOk()
+            ->assertDontSee('/notifications"', false)
+            ->assertDontSee('unread notification');
+    }
 }

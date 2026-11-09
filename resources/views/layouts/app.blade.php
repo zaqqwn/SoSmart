@@ -30,23 +30,16 @@
     @yield('styles')
 </head>
 @php
-    // One place decides the visual context for each family of pages.
+    // One place decides the background tint for each family of pages. The
+    // area's name is not repeated in a label: the active item in the
+    // navigation bar already says where you are.
     $area = match (true) {
         request()->routeIs('broadcasts.*') => 'broadcasts',
         request()->routeIs('selling.*') => 'selling',
         request()->routeIs('orders.*', 'payments.*') => 'orders',
-        request()->routeIs('notifications.*') => 'notifications',
         request()->routeIs('profile.*') => 'profile',
         default => 'marketplace',
     };
-    $areaDetails = [
-        'marketplace' => ['bag', 'Home', 'Find a little help on campus.'],
-        'broadcasts' => ['broadcast', 'Emergency broadcast', 'Five minutes to reach matching available sellers.'],
-        'orders' => ['orders', 'My orders', 'From the first request to the final handover.'],
-        'selling' => ['store', 'Seller workspace', 'Your listings, your customers, your next move.'],
-        'profile' => ['user', 'Your account', 'Keep your details and payment QR up to date.'],
-        'notifications' => ['bell', 'Notifications', 'Updates from your orders and emergency broadcasts.'],
-    ];
 @endphp
 <body class="app-page area-{{ $area }}">
 
@@ -58,10 +51,17 @@
     {{-- ================= PAGE CONTENT ================= --}}
     <a class="skip-link" href="#main-content">Skip to content</a>
     <main class="page-body" id="main-content">
-        <div class="wrapper section-context">
-            <span class="section-label">@include('partials.ui-icon', ['name' => $areaDetails[$area][0]]) {{ $areaDetails[$area][1] }}</span>
-            <span class="section-caption">{{ $areaDetails[$area][2] }}</span>
-        </div>
+        {{--
+            Second-level tabs for an area with two list pages: My listings /
+            Incoming orders, My requests / Available work. Printed here, above
+            any message and above the page heading, so the tabs stay in the
+            same place when you switch between the two pages.
+        --}}
+        @hasSection('subnav')
+            <div class="wrapper">
+                @yield('subnav')
+            </div>
+        @endif
 
         {{--
             Flash messages live in the layout, not in each page.
@@ -71,20 +71,14 @@
             ->with('status', '...'), and it is printed here. Every screen gets
             that for free instead of repeating the same block.
 
-            'status' is good news, 'problem' is bad news that is not a form
-            validation error. Form errors still print next to their field.
+            'status' is good news (green), 'problem' is an action that did not
+            happen (red). Form errors still print next to their field.
         --}}
         {{-- Content width, so a flash message lines up with the page below it
              rather than with the wider navigation bar. --}}
-        @if (session('status'))
+        @if (session('status') || session('problem'))
             <div class="wrapper">
-                <div class="alert alert-success flash-message" role="status">{{ session('status') }}</div>
-            </div>
-        @endif
-
-        @if (session('problem'))
-            <div class="wrapper">
-                <div class="alert alert-warning flash-message" role="alert">{{ session('problem') }}</div>
+                @include('partials.flash-messages')
             </div>
         @endif
 
@@ -99,6 +93,9 @@
     </footer>
 
 </div>
+
+<script src="{{ asset('js/alerts.js') }}?v={{ filemtime(public_path('js/alerts.js')) }}"></script>
+<script src="{{ asset('js/form-errors.js') }}?v={{ filemtime(public_path('js/form-errors.js')) }}"></script>
 
 {{-- Page specific scripts go here --}}
 @yield('scripts')

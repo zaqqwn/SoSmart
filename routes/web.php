@@ -14,10 +14,10 @@ use App\Http\Controllers\BroadcastAcceptanceController;
 use App\Http\Controllers\BroadcastController;
 use App\Http\Controllers\BroadcastResponseController;
 use App\Http\Controllers\ListingController;
-use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReviewController;
 // Aliased: there are two ListingController classes, one for browsing and one
 // for the seller's own listings.
@@ -31,7 +31,6 @@ Route::pattern('order', '[0-9]+');
 Route::pattern('listing', '[0-9]+');
 Route::pattern('broadcast', '[0-9]+');
 Route::pattern('response', '[0-9]+');
-Route::pattern('notification', '[0-9a-fA-F-]{36}');
 Route::pattern('user', '[0-9]+');
 Route::pattern('review', '[0-9]+');
 
@@ -72,11 +71,14 @@ Route::middleware('guest')->group(function () {
  | inside this group.
  */
 Route::middleware(['auth', 'active'])->group(function () {
-    // UC05 View Notifications. Opening is POST because it changes read_at;
-    // the controller then chooses a safe internal destination by type.
-    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.readAll');
-    Route::post('/notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/push/status', [PushSubscriptionController::class, 'status'])
+        ->middleware('throttle:30,1')->name('push.status');
+    Route::post('/notifications/push/subscribe', [PushSubscriptionController::class, 'store'])
+        ->middleware('throttle:10,1')->name('push.subscribe');
+    Route::post('/notifications/push/unsubscribe', [PushSubscriptionController::class, 'destroy'])
+        ->middleware('throttle:10,1')->name('push.unsubscribe');
+    // Phone (push) notification setup lives on the Profile page; there is no
+    // in-app notification inbox.
 
     // UC06 Browse & Search Listings
     Route::get('/browse', [ListingController::class, 'index'])->name('browse');

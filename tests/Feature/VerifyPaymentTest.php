@@ -283,7 +283,7 @@ class VerifyPaymentTest extends TestCase
         $this->actingAs($this->seller)->get('/selling/orders?filter=action')->assertOk()
             ->assertSee('Order #'.$needsReview->id)
             ->assertDontSee('Order #'.$waitingForBuyer->id)
-            ->assertSee('Check payment receipt');
+            ->assertSee('check the payment receipt.');
     }
 
     public function test_review_controls_disappear_after_verification_and_delivery_clears_count(): void

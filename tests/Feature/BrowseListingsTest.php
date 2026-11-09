@@ -93,7 +93,7 @@ class BrowseListingsTest extends TestCase
             ->assertSee('All listings')
             ->assertSee('href="'.route('browse').'" class="site-logo"', false)
             ->assertSee('src="'.asset('images/smeb-logo.png'), false)
-            ->assertDontSee('<span>Student Marketplace</span>', false)
+            ->assertSee('<span class="site-logo-text">SMEBS</span>', false)
             ->assertSee('Search services, goods, descriptions, or seller names...')
             ->assertSee('Broadcast now')
             ->assertSee('href="'.route('broadcasts.create').'"', false)

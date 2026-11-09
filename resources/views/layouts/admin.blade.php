@@ -45,7 +45,7 @@
                    class="admin-menu-link @if (request()->routeIs('admin.users.*')) is-active @endif"
                    @if (request()->routeIs('admin.users.*')) aria-current="page" @endif>
                     @include('partials.ui-icon', ['name' => 'users'])
-                    Manage users
+                    Users
                 </a>
 
                 <span class="admin-menu-label admin-menu-label-spaced">Marketplace</span>
@@ -53,7 +53,7 @@
                    class="admin-menu-link @if (request()->routeIs('admin.listings.*')) is-active @endif"
                    @if (request()->routeIs('admin.listings.*')) aria-current="page" @endif>
                     @include('partials.ui-icon', ['name' => 'store'])
-                    Listings
+                    Products &amp; services
                 </a>
                 <a href="{{ route('admin.categories.index') }}"
                    class="admin-menu-link @if (request()->routeIs('admin.categories.*')) is-active @endif"
@@ -85,19 +85,15 @@
         </aside>
 
         <main class="admin-content" id="admin-content">
-            @if (session('status'))
-                <div class="alert alert-success" role="status">{{ session('status') }}</div>
-            @endif
-
-            @if (session('problem'))
-                <div class="alert alert-warning" role="alert">{{ session('problem') }}</div>
-            @endif
+            @include('partials.flash-messages')
 
             @yield('content')
         </main>
     </div>
 </div>
 
+<script src="{{ asset('js/alerts.js') }}?v={{ filemtime(public_path('js/alerts.js')) }}"></script>
+<script src="{{ asset('js/form-errors.js') }}?v={{ filemtime(public_path('js/form-errors.js')) }}"></script>
 @yield('scripts')
 </body>
 </html>

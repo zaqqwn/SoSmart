@@ -22,6 +22,11 @@
     color: var(--ink);
 }
 
+/* --- MESSAGE UNDER THE PAGE INTRO --- */
+.wrapper-narrow > .alert {
+    margin-top: 20px;
+}
+
 /* --- SECONDARY LINKS UNDER A FORM --- */
 .form-divider {
     margin-top: 14px;

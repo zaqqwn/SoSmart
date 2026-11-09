@@ -67,7 +67,11 @@
         <dl class="admin-detail-list">
             <div><dt>Source</dt><dd>{{ $order->isFromListing() ? 'Marketplace listing' : 'Emergency broadcast' }}</dd></div>
             @if ($order->listing)
-                <div><dt>Listing</dt><dd><a href="{{ route('admin.listings.show', $order->listing) }}">{{ $order->listing->title }}</a></dd></div>
+                @if ($order->listing->trashed())
+                    <div><dt>Listing</dt><dd>{{ $order->listing->title }} <span class="field-hint">(deleted by seller)</span></dd></div>
+                @else
+                    <div><dt>Listing</dt><dd><a href="{{ route('admin.listings.show', $order->listing) }}">{{ $order->listing->title }}</a></dd></div>
+                @endif
                 <div><dt>Category</dt><dd>{{ $order->listing->category->name }}</dd></div>
                 @if ($order->selected_option)
                     <div><dt>Selected option</dt><dd>{{ $order->selected_option }}</dd></div>

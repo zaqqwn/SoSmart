@@ -22,6 +22,10 @@
     }
 @endphp
 
+@include('partials.error-summary', ['fields' => [
+    'category_id', 'title', 'description', 'pricing_mode', 'price', 'options', 'options.*', 'price_unit', 'image',
+]])
+
 {{-- --- CATEGORY --- --}}
 <div class="form-group">
     <label for="category_id">Category</label>
@@ -59,19 +63,19 @@
               class="input-field @error('description') input-error @enderror"
               placeholder="What you are offering, when you are available, where to collect."
               required>{{ old('description', $listing?->description) }}</textarea>
-    <p class="field-hint">Buyers search this text as well as the title.</p>
     <span class="error-msg @error('description') show @enderror">
         @error('description'){{ $message }}@enderror
     </span>
+    <p class="field-hint">Buyers search this text as well as the title.</p>
 </div>
 
 {{-- --- PRICING --- --}}
-<fieldset class="listing-pricing-mode">
+<fieldset class="listing-pricing-mode @error('pricing_mode') has-error @enderror">
     <legend>Pricing</legend>
     <p class="field-hint">Use one price, or give buyers named choices such as different destinations.</p>
     <div class="listing-pricing-choices">
         <label>
-            <input type="radio" name="pricing_mode" value="single" @checked($pricingMode === 'single')>
+            <input type="radio" name="pricing_mode" value="single" id="pricing_mode" @checked($pricingMode === 'single')>
             <span><strong>One price</strong><small>Every buyer pays the same unit price.</small></span>
         </label>
         <label>
@@ -97,7 +101,7 @@
     <div></div>
 </div>
 
-<section class="listing-option-editor" data-option-prices @if ($pricingMode !== 'options') hidden @endif>
+<section class="listing-option-editor" id="options" data-option-prices @if ($pricingMode !== 'options') hidden @endif>
     <div class="listing-option-heading">
         <div>
             <h2>Buyer choices</h2>
@@ -111,9 +115,11 @@
     <div class="listing-option-list" data-option-list>
         @foreach ($optionRows as $index => $option)
             <div class="listing-option-row" data-option-row>
+                {{-- Ids match the error keys (options.0.name -> options_0_name)
+                     so the error summary can link straight to the box. --}}
                 <div class="form-group">
-                    <label for="option_name_{{ $index }}">Choice name</label>
-                    <input type="text" id="option_name_{{ $index }}" name="options[{{ $index }}][name]"
+                    <label for="options_{{ $index }}_name">Choice name</label>
+                    <input type="text" id="options_{{ $index }}_name" name="options[{{ $index }}][name]"
                            maxlength="100" value="{{ $option['name'] ?? '' }}"
                            placeholder="UiTM to Melaka Sentral"
                            class="input-field @error('options.'.$index.'.name') input-error @enderror"
@@ -121,8 +127,8 @@
                     @error('options.'.$index.'.name')<span class="error-msg show">{{ $message }}</span>@enderror
                 </div>
                 <div class="form-group listing-option-price">
-                    <label for="option_price_{{ $index }}">Price <span class="label-hint">&mdash; RM</span></label>
-                    <input type="number" id="option_price_{{ $index }}" name="options[{{ $index }}][price]"
+                    <label for="options_{{ $index }}_price">Price <span class="label-hint">&mdash; RM</span></label>
+                    <input type="number" id="options_{{ $index }}_price" name="options[{{ $index }}][price]"
                            step="0.01" min="0.01" max="9999.99" value="{{ $option['price'] ?? '' }}"
                            placeholder="10.00"
                            class="input-field @error('options.'.$index.'.price') input-error @enderror"
@@ -137,13 +143,13 @@
     <template data-option-template>
         <div class="listing-option-row" data-option-row>
             <div class="form-group">
-                <label for="option_name___INDEX__">Choice name</label>
-                <input type="text" id="option_name___INDEX__" name="options[__INDEX__][name]"
+                <label for="options___INDEX___name">Choice name</label>
+                <input type="text" id="options___INDEX___name" name="options[__INDEX__][name]"
                        maxlength="100" placeholder="UiTM to Melaka Sentral" class="input-field" required>
             </div>
             <div class="form-group listing-option-price">
-                <label for="option_price___INDEX__">Price <span class="label-hint">&mdash; RM</span></label>
-                <input type="number" id="option_price___INDEX__" name="options[__INDEX__][price]"
+                <label for="options___INDEX___price">Price <span class="label-hint">&mdash; RM</span></label>
+                <input type="number" id="options___INDEX___price" name="options[__INDEX__][price]"
                        step="0.01" min="0.01" max="9999.99" placeholder="10.00" class="input-field" required>
             </div>
             <button type="button" class="listing-option-remove" data-remove-option aria-label="Remove this choice">&times;</button>
@@ -157,10 +163,10 @@
            class="input-field @error('price_unit') input-error @enderror"
            value="{{ old('price_unit', $listing?->price_unit) }}"
            placeholder="per trip">
-    <p class="field-hint">A display label only, never used in price calculations.</p>
     <span class="error-msg @error('price_unit') show @enderror">
         @error('price_unit'){{ $message }}@enderror
     </span>
+    <p class="field-hint">A display label only, never used in price calculations.</p>
 </div>
 
 {{-- --- PHOTO --- --}}
@@ -178,8 +184,8 @@
 
     <input type="file" id="image" name="image" accept="image/jpeg,image/png"
            class="input-field @error('image') input-error @enderror">
-    <p class="field-hint">Without a photo, the category symbol is shown instead.</p>
     <span class="error-msg @error('image') show @enderror">
         @error('image'){{ $message }}@enderror
     </span>
+    <p class="field-hint">Without a photo, the category symbol is shown instead.</p>
 </div>

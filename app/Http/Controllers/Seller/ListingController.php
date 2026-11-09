@@ -7,7 +7,6 @@ use App\Models\Category;
 use App\Models\Listing;
 use App\Models\Seller;
 use App\Models\Student;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +15,8 @@ use Illuminate\View\View;
 use Throwable;
 
 /**
- * UC11 Manage Listing — create, edit, delete and toggle availability.
+ * Manage Product and Service — create, view, edit (including pause/resume on
+ * the edit page) and soft delete the seller's own listings.
  *
  * Separate from App\Http\Controllers\ListingController, which is the public
  * browse side. Same table, opposite audience: that one reads every seller's
@@ -206,6 +206,11 @@ class ListingController extends Controller
             : '"'.$listing->title.'" is paused and no longer orderable.');
     }
 
+    /**
+     * Soft delete: stamps deleted_at instead of removing the row, so it works
+     * even when orders exist. The photo is kept because those orders still
+     * show it; the listing simply stops appearing anywhere it could be bought.
+     */
     public function destroy(Request $request, int $listing): RedirectResponse
     {
         $listing = $this->ownListing($request, $listing);
@@ -214,34 +219,14 @@ class ListingController extends Controller
             return back()->with('problem', 'An administrator removed this listing. It is retained for moderation and order history.');
         }
 
-        /*
-         | orders.listing_id is a RESTRICT foreign key, so the database would
-         | refuse this anyway — an order must keep pointing at what was bought.
-         | Checking here turns a 500 into an explanation, and points at the
-         | thing the seller actually wants, which is to stop selling it.
-         */
-        if ($listing->orders()->exists()) {
-            return back()->with('problem',
-                'That listing has orders against it, so it cannot be deleted. Pause it instead — '
-                .'the orders keep their record of what was bought.');
-        }
+        // Lock the row so a buyer checking out at the same moment either
+        // finishes first or finds the listing gone (Order::fromListing locks it too).
+        DB::transaction(function () use ($listing) {
+            Listing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail()->delete();
+        });
 
-        $title = $listing->title;
-
-        try {
-            $listing->delete();
-        } catch (QueryException $e) {
-            // An order may have been placed since the exists() check above.
-            if ((int) ($e->errorInfo[1] ?? 0) !== 1451) {
-                throw $e;
-            }
-            return back()->with('problem', 'That listing now has an order. Pause it instead.');
-        }
-        if ($listing->image_path) {
-            Storage::disk('public')->delete($listing->image_path);
-        }
-
-        return back()->with('status', '"'.$title.'" has been deleted.');
+        return redirect()->route('selling.index')
+            ->with('status', '"'.$listing->title.'" has been deleted. Orders already placed keep their record.');
     }
 
     /*

@@ -67,6 +67,12 @@
             <path d="M21.73 18 13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
             <path d="M12 9v4M12 17h.01" />
             @break
+        @case('circle-x')
+            <circle cx="12" cy="12" r="10" /><path d="m15 9-6 6M9 9l6 6" />
+            @break
+        @case('x')
+            <path d="M18 6 6 18M6 6l12 12" />
+            @break
         @case('clock')
             <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
             @break

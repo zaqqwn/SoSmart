@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\BroadcastResponse;
 use App\Models\Student;
-use App\Notifications\BroadcastOfferAccepted;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,18 +29,16 @@ class BroadcastAcceptanceController extends Controller
                 // A broadcast offer is the agreed total for the described job,
                 // so its order has one unit. Request fields cannot alter the
                 // seller, price, quantity, source or initial status.
-                $order = $response->accept();
-
-                $response->load(['seller.user', 'broadcast.category', 'broadcast.buyer.user']);
-                $response->seller->user->notify(new BroadcastOfferAccepted($response, $order));
-
-                return $order;
+                // The winning seller sees the new order in Incoming orders.
+                return $response->accept();
             });
         } catch (RuntimeException $exception) {
             return redirect()
                 ->route('broadcasts.show', $broadcast)
                 ->with('problem', $exception->getMessage());
         }
+
+        $response->load('seller.user');
 
         return redirect()
             ->route('orders.show', $order)

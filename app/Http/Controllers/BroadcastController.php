@@ -5,11 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Broadcast;
 use App\Models\Category;
 use App\Models\Student;
-use App\Notifications\BroadcastPosted;
+use App\Services\BroadcastPush;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\View\View;
 
 /**
@@ -74,7 +73,7 @@ class BroadcastController extends Controller
     }
 
     // --- POST FOR FIVE MINUTES ---
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, BroadcastPush $push): RedirectResponse
     {
         $student = $this->studentOrFail($request);
 
@@ -99,7 +98,7 @@ class BroadcastController extends Controller
         // imported/student fixture somehow has no buyer row yet.
         $buyer = $student->asBuyer();
 
-        [$broadcast, $notifiedCount] = DB::transaction(function () use ($buyer, $validated) {
+        [$broadcast, $recipientIds] = DB::transaction(function () use ($buyer, $validated) {
             $broadcast = Broadcast::raise(
                 $buyer,
                 (int) $validated['category_id'],
@@ -107,23 +106,23 @@ class BroadcastController extends Controller
                 isset($validated['compensation']) ? (string) $validated['compensation'] : null
             );
 
-            $sellers = $broadcast->targetSellers()->with('user')->get();
+            // Matching sellers see the request in Available work; subscribed
+            // phones also get a best-effort push alert below.
+            $sellerIds = $broadcast->targetSellers()->pluck('seller_id')->all();
 
-            Notification::send(
-                $sellers->pluck('user'),
-                new BroadcastPosted($broadcast->load('category'))
-            );
-
-            return [$broadcast, $sellers->count()];
+            return [$broadcast, $sellerIds];
         });
 
-        $sellerWord = $notifiedCount === 1 ? 'seller was' : 'sellers were';
+        $push->queue($broadcast, $recipientIds);
+
+        $matchedCount = count($recipientIds);
+        $sellerWord = $matchedCount === 1 ? 'seller' : 'sellers';
 
         return redirect()
             ->route('broadcasts.show', $broadcast)
             ->with(
                 'status',
-                "Emergency request posted for five minutes. {$notifiedCount} matching {$sellerWord} notified."
+                "Emergency request posted for five minutes. {$matchedCount} matching {$sellerWord} can see it under Available work."
             );
     }
 

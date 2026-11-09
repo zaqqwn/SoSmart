@@ -76,10 +76,13 @@ class Order extends Model
         return $this->belongsTo(Seller::class, 'seller_id', 'seller_id');
     }
 
-    /** Null on a broadcast-derived order. */
+    /**
+     * Null on a broadcast-derived order. Includes listings the seller has
+     * since deleted, so an order always shows what was bought.
+     */
     public function listing(): BelongsTo
     {
-        return $this->belongsTo(Listing::class, 'listing_id', 'id');
+        return $this->belongsTo(Listing::class, 'listing_id', 'id')->withTrashed();
     }
 
     /** Null on a listing-derived order. */
@@ -346,6 +349,22 @@ class Order extends Model
     {
         return in_array($this->status, ['pending', 'in_progress'], true)
             || ($this->status === 'accepted' && $this->payment?->isPending());
+    }
+
+    /**
+     * The mirror image: whether the buyer is the one holding this order up.
+     *
+     * accepted  - no receipt yet, or the seller rejected the last one, so
+     *             the buyer has to pay and upload.
+     * delivered - the buyer has to confirm they received it.
+     *
+     * Display only. It marks rows on My orders; the open-order count in the
+     * navigation keeps its own meaning and does not use it.
+     */
+    public function needsBuyerAction(): bool
+    {
+        return $this->status === 'delivered'
+            || ($this->status === 'accepted' && ($this->payment === null || $this->payment->isRejected()));
     }
 
     /** Same rule for counts and filters, without loading every order. */

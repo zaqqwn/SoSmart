@@ -18,11 +18,7 @@
     <h1>Log in</h1>
     <p class="page-intro">Welcome back to the campus marketplace.</p>
 
-    @if (session('status'))
-        <div class="alert alert-success" style="margin-top: 20px;">
-            {{ session('status') }}
-        </div>
-    @endif
+    @include('partials.flash-messages')
 
     <form method="POST" action="{{ route('login.store') }}" style="margin-top: 24px;">
         @csrf

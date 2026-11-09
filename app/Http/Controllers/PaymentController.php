@@ -87,7 +87,7 @@ class PaymentController extends Controller
         $path = $validated['receipt']->store('receipts', self::DISK);
 
         if (! $path) {
-            return back()->with('problem', 'Your receipt could not be saved. Please try again.');
+            return back()->with('problem', 'Your receipt was not saved. Choose the screenshot again and upload it.');
         }
 
         try {
@@ -109,7 +109,7 @@ class PaymentController extends Controller
             });
         } catch (RuntimeException $e) {
             Storage::disk(self::DISK)->delete($path);
-            return back()->with('problem', 'This order or receipt has changed. Reload the page before uploading again.');
+            return back()->with('problem', 'This order changed while the page was open. Check its latest status before uploading again.');
         } catch (Throwable $e) {
             Storage::disk(self::DISK)->delete($path);
             throw $e;

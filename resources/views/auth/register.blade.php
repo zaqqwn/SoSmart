@@ -24,6 +24,8 @@
     <form method="POST" action="{{ route('register.store') }}" style="margin-top: 28px;">
         @csrf
 
+        @include('partials.error-summary', ['fields' => ['name', 'matric_no', 'email', 'password', 'password_confirmation']])
+
         {{-- --- FULL NAME --- --}}
         <div class="form-group">
             <label for="name">Full name</label>

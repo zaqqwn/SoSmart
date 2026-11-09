@@ -12,6 +12,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // The local ngrok agent forwards HTTPS requests to Laravel over HTTP.
+        // Trust its original scheme only when the proxy connects via loopback.
+        $middleware->trustProxies(
+            at: ['127.0.0.1', '::1'],
+            headers: Request::HEADER_X_FORWARDED_PROTO,
+        );
+
         // Short names that routes/web.php can refer to, the same way
         // 'auth' and 'guest' are already used there.
         $middleware->alias([
