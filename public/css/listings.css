@@ -998,6 +998,11 @@
     .category-rail { order: 3; flex: 0 0 auto; min-width: 0; max-width: 100%; margin-bottom: 0; }
     .feed-heading { order: 4; margin-top: 18px; }
     .search-summary, .listing-grid, .empty-state, .pagination { order: 5; }
+
+    /* With the feed dissolved, each child must fill the column itself. */
+    .feed-greeting, .feed-heading, .search-summary, .listing-grid, .empty-state, .pagination {
+        width: 100%;
+    }
 }
 
 @media (max-width: 560px) {
