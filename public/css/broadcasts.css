@@ -14,9 +14,10 @@
     margin-top: var(--page-top);
     margin-bottom: 22px;
     padding: 22px;
-    border: 1px solid var(--gold-border);
-    border-radius: var(--radius);
-    background: linear-gradient(120deg, #fff5d8, var(--gold-light));
+    border: 0;
+    border-radius: var(--r);
+    background: var(--urgent);
+    color: var(--urgent-ink);
 }
 
 .broadcast-hero > div,
@@ -32,8 +33,14 @@
 .broadcast-hero p,
 .broadcast-form-heading p {
     margin-top: 5px;
-    color: var(--ink-soft);
+    opacity: 0.9;
     font-size: 0.86rem;
+}
+
+.broadcast-hero .eyebrow-label,
+.broadcast-form-heading .eyebrow-label {
+    color: inherit;
+    opacity: 0.8;
 }
 
 .broadcast-hero-icon {
@@ -43,8 +50,8 @@
     height: 48px;
     flex: 0 0 48px;
     border-radius: 13px;
-    background: var(--gold);
-    color: #573600;
+    background: rgba(255, 255, 255, 0.2);
+    color: var(--urgent-ink);
 }
 
 .broadcast-hero-icon .ui-icon {
@@ -52,22 +59,31 @@
     height: 24px;
 }
 
+/* Inside the pink-red hero the button is white, so it still reads as the
+   action; elsewhere .btn-amber is the pink-red urgent button. */
 .btn-amber {
-    background: var(--gold);
-    border-color: #e99b1e;
-    color: #4e340a;
+    background: var(--urgent);
+    color: var(--urgent-ink);
     font-weight: 700;
 }
 
 .btn-amber:hover {
-    background: #ed9d1f;
-    color: #392500;
+    background: var(--urgent-dark);
+}
+
+.broadcast-hero .btn-amber {
+    background: var(--card);
+    color: var(--urgent);
+}
+
+.broadcast-hero .btn-amber:hover {
+    background: var(--urgent-tint);
 }
 
 .broadcast-tabs .category-tab.is-active {
-    background: var(--gold);
-    border-color: var(--gold);
-    color: #4e340a;
+    background: var(--urgent);
+    border-color: var(--urgent);
+    color: var(--urgent-ink);
 }
 
 /* The My requests / Available work tabs are the shared .subnav in
@@ -84,14 +100,14 @@
 .broadcast-detail {
     position: relative;
     padding: 20px;
-    border: 1px solid var(--gold-border);
+    border: 1px solid var(--urgent-tint);
     border-radius: var(--radius);
     background: #fff;
-    box-shadow: 0 3px 16px rgba(92, 58, 0, 0.04);
+    box-shadow: 0 3px 16px rgba(36, 20, 63, 0.04);
 }
 
 .broadcast-card:hover {
-    border-color: var(--gold);
+    border-color: var(--urgent);
 }
 
 .broadcast-card-closed,
@@ -127,8 +143,8 @@
 }
 
 .broadcast-status-active {
-    background: var(--gold);
-    color: #4e340a;
+    background: var(--urgent);
+    color: var(--urgent-ink);
 }
 
 .broadcast-status-active::before {
@@ -164,7 +180,7 @@
 .broadcast-time {
     margin-left: auto;
     font-size: 0.76rem;
-    color: var(--gold-dark);
+    color: var(--urgent-dark);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -190,7 +206,7 @@
 }
 
 .broadcast-title a:hover {
-    color: var(--gold-dark);
+    color: var(--urgent-dark);
     text-decoration: none;
 }
 
@@ -207,13 +223,13 @@
 }
 
 .broadcast-offer {
-    color: var(--gold-dark);
+    color: var(--urgent-dark);
     font-weight: 700;
 }
 
 .broadcast-empty .empty-state-icon {
-    background: var(--gold-light);
-    color: var(--gold-dark);
+    background: var(--urgent-tint);
+    color: var(--urgent-dark);
 }
 
 /* --- SELLER OPPORTUNITY FEED --- */
@@ -255,7 +271,7 @@
 }
 
 .seller-broadcast-action strong {
-    color: var(--gold-dark);
+    color: var(--urgent-dark);
     font-size: 1.1rem;
 }
 
@@ -287,7 +303,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: #fff;
-    box-shadow: 0 4px 18px rgba(22, 33, 15, 0.04);
+    box-shadow: 0 4px 18px rgba(36, 20, 63, 0.04);
 }
 
 .category-picker {
@@ -333,15 +349,15 @@
 }
 
 .category-choice:hover .category-choice-card {
-    border-color: var(--gold-border);
-    background: var(--gold-light);
+    border-color: var(--urgent-tint);
+    background: var(--urgent-tint);
 }
 
 .category-choice input:checked + .category-choice-card {
-    border-color: var(--gold);
-    background: var(--gold-light);
-    color: var(--gold-dark);
-    box-shadow: 0 0 0 2px rgba(252, 171, 40, 0.17);
+    border-color: var(--urgent);
+    background: var(--urgent-tint);
+    color: var(--urgent-dark);
+    box-shadow: 0 0 0 2px rgba(232, 39, 75, 0.18);
 }
 
 .category-choice input:focus-visible + .category-choice-card {
@@ -369,7 +385,7 @@
     flex: 0 0 30px;
     border-radius: 8px;
     background: #fff;
-    color: var(--gold-dark);
+    color: var(--urgent-dark);
 }
 
 .category-choice-icon svg {
@@ -383,15 +399,15 @@
     align-items: flex-start;
     gap: 12px;
     padding: 15px;
-    border: 1px solid var(--gold-border);
+    border: 1px solid var(--urgent-tint);
     border-radius: var(--radius-sm);
-    background: var(--gold-light);
+    background: var(--urgent-tint);
 }
 
 .expiry-notice > span {
     display: grid;
     place-items: center;
-    color: var(--gold-dark);
+    color: var(--urgent-dark);
 }
 
 .expiry-notice .ui-icon {
@@ -400,7 +416,7 @@
 }
 
 .expiry-notice strong {
-    color: var(--gold-dark);
+    color: var(--urgent-dark);
     font-size: 0.84rem;
 }
 
@@ -512,10 +528,10 @@
     gap: 16px;
     align-items: center;
     padding: 16px;
-    border: 1px solid var(--gold-border);
+    border: 1px solid var(--urgent-tint);
     border-radius: var(--radius);
     background: #fff;
-    box-shadow: 0 3px 14px rgba(92, 58, 0, 0.035);
+    box-shadow: 0 3px 14px rgba(36, 20, 63, 0.035);
 }
 
 .offer-card-accepted {
@@ -542,8 +558,8 @@
     height: 38px;
     flex: 0 0 38px;
     border-radius: 50%;
-    background: var(--gold-light);
-    color: var(--gold-dark);
+    background: var(--urgent-tint);
+    color: var(--urgent-dark);
     font-size: 0.75rem;
     font-weight: 700;
 }
@@ -579,8 +595,8 @@
     display: inline-flex;
     padding: 3px 8px;
     border-radius: 999px;
-    background: var(--gold-light);
-    color: var(--gold-dark);
+    background: var(--urgent-tint);
+    color: var(--urgent-dark);
     font-size: 0.65rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -612,7 +628,7 @@
 }
 
 .offer-choice strong {
-    color: var(--gold-dark);
+    color: var(--urgent-dark);
     font-size: 1.08rem;
 }
 
@@ -624,27 +640,27 @@
 }
 
 .confirm-modal-amber .modal-head {
-    background: linear-gradient(110deg, var(--gold-light), #fff);
+    background: linear-gradient(110deg, var(--urgent-tint), #fff);
 }
 
 .confirm-modal-amber .confirm-modal-symbol {
-    background: var(--gold);
-    color: #4e340a;
+    background: var(--urgent);
+    color: var(--urgent-ink);
 }
 
 .confirm-modal-amber .confirm-modal-note {
-    border-color: var(--gold-border);
-    background: var(--gold-light);
-    color: var(--gold-dark);
+    border-color: var(--urgent-tint);
+    background: var(--urgent-tint);
+    color: var(--urgent-dark);
 }
 
 /* --- SELLER RESPONSE FORM --- */
 .response-request-summary {
     margin-bottom: 14px;
     padding: 18px 20px;
-    border: 1px solid var(--gold-border);
+    border: 1px solid var(--urgent-tint);
     border-radius: var(--radius);
-    background: var(--gold-light);
+    background: var(--urgent-tint);
 }
 
 .response-request-summary > p {
@@ -659,14 +675,14 @@
     gap: 10px;
     margin-top: 13px;
     padding-top: 12px;
-    border-top: 1px solid var(--gold-border);
+    border-top: 1px solid var(--urgent-tint);
     color: var(--ink-muted);
     font-size: 0.74rem;
 }
 
 .response-request-meta strong {
     margin-right: auto;
-    color: var(--gold-dark);
+    color: var(--urgent-dark);
     font-size: 0.86rem;
 }
 

@@ -56,7 +56,7 @@
     background: var(--forest);
     color: #fff;
     font-weight: 600;
-    box-shadow: 0 4px 14px rgba(13, 99, 27, 0.16);
+    box-shadow: none;
 }
 
 .category-rail-icon {
@@ -75,9 +75,9 @@
 .broadcast-preview {
     margin-top: 22px;
     padding: 17px;
-    border: 1px solid var(--gold-border);
-    border-radius: var(--radius);
-    background: var(--gold-light);
+    border: 1px solid var(--urgent-tint);
+    border-radius: var(--r);
+    background: var(--urgent-tint);
 }
 
 .broadcast-preview-icon {
@@ -87,8 +87,8 @@
     height: 36px;
     margin-bottom: 12px;
     border-radius: 10px;
-    background: var(--gold);
-    color: #573600;
+    background: var(--urgent);
+    color: var(--urgent-ink);
 }
 
 .broadcast-preview-icon .ui-icon {
@@ -114,7 +114,7 @@
     margin-top: 12px;
     font-size: 0.72rem;
     font-weight: 700;
-    color: var(--gold-dark);
+    color: var(--urgent);
 }
 
 .broadcast-preview-link .ui-icon {
@@ -123,7 +123,7 @@
 }
 
 .broadcast-preview-link:hover {
-    color: #623b05;
+    color: var(--urgent-dark);
 }
 
 .marketplace-feed {
@@ -241,8 +241,8 @@
     place-items: center;
     position: relative;
     height: 132px;
-    background: linear-gradient(135deg, #2e7d32, #88d982);
-    color: #fff;
+    background: var(--warm);
+    color: var(--warm-dark);
     border-bottom: 1px solid var(--border);
     overflow: hidden;
 }
@@ -260,7 +260,8 @@
 }
 
 .listing-thumb-product {
-    background: linear-gradient(135deg, #3f5d47, #aabca4);
+    background: var(--tint);
+    color: var(--pri);
 }
 
 .listing-category {
@@ -463,17 +464,17 @@
     display: grid;
     place-items: center;
     height: 290px;
-    border: 1px solid var(--forest-border);
-    border-radius: 18px;
-    background: linear-gradient(135deg, #28763b, #91d58c);
-    color: #fff;
-    box-shadow: 0 8px 25px rgba(22, 33, 15, 0.08);
+    border: 1px solid var(--warm-border);
+    border-radius: var(--r);
+    background: var(--warm);
+    color: var(--warm-dark);
     overflow: hidden;
 }
 
 .listing-detail-media-product {
-    border-color: #aebfae;
-    background: linear-gradient(135deg, #3f5d47, #b4c7ad);
+    border-color: var(--tint-border);
+    background: var(--tint);
+    color: var(--pri);
 }
 
 .listing-detail-media > svg {

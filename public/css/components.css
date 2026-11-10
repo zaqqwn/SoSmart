@@ -105,8 +105,8 @@
 
 .detail-main {
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: #fff;
+    border-radius: var(--r);
+    background: var(--card);
     overflow: hidden;
 }
 
@@ -120,8 +120,8 @@
 .seller-card {
     padding: 18px 20px 20px;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: #fff;
+    border-radius: var(--r);
+    background: var(--card);
 }
 
 .seller-card h2 {
@@ -249,11 +249,11 @@
     border-radius: var(--radius);
     background: #fff;
     color: var(--ink);
-    box-shadow: 0 24px 70px rgba(22, 33, 15, 0.22);
+    box-shadow: 0 24px 70px rgba(36, 20, 63, 0.22);
 }
 
 .modal::backdrop {
-    background: rgba(22, 33, 15, 0.52);
+    background: rgba(36, 20, 63, 0.52);
     backdrop-filter: blur(2px);
 }
 
@@ -380,26 +380,12 @@
     white-space: nowrap;
 }
 
-/* --- AREA BACKGROUND: SAME THEME, DIFFERENT TASK --- */
-/* The area's name is no longer printed as a label above the page; the
-   active navigation item already says it. The tint remains. */
+/* --- AREA BACKGROUND --- */
+/* Plain white everywhere (design brief §7): calm, and the Emergency
+   Broadcast's pink-red is the only colour allowed to shout. The area
+   classes stay on <body> for any page that needs to know where it is. */
 .app-page {
-    background: linear-gradient(180deg, #f0f5ed 0, var(--cream) 400px);
-}
-/* Selling was tinted amber, which left the amber "your move" markers on its
-   order list with nothing to stand out against. A quiet warm neutral keeps
-   the area distinct from Home without spending the action colour. */
-.area-selling {
-    background: linear-gradient(180deg, #f5f1e7 0, var(--cream) 430px);
-}
-.area-broadcasts {
-    background: linear-gradient(180deg, #fff1cc 0, var(--cream) 430px);
-}
-.area-orders {
-    background: linear-gradient(180deg, #edf3ec 0, var(--cream) 400px);
-}
-.area-profile {
-    background: linear-gradient(180deg, #f3eee3 0, var(--cream) 400px);
+    background: var(--bg);
 }
 /* --- SUB-NAVIGATION (partials/selling-nav, partials/broadcast-nav) --- */
 /* Two list pages of one area, printed by layouts/app under the header.
@@ -442,23 +428,22 @@
     height: 18px;
 }
 
-/* Emergency Broadcast keeps its own amber. */
+/* Emergency Broadcast keeps its own pink-red. */
 .subnav-broadcast .subnav-link.is-active {
-    color: var(--gold-dark);
-    border-bottom-color: var(--gold);
+    color: var(--urgent);
+    border-bottom-color: var(--urgent);
 }
 
 .subnav-broadcast .subnav-link:hover {
-    color: var(--gold-dark);
-    border-bottom-color: var(--gold-border);
+    color: var(--urgent-dark);
+    border-bottom-color: var(--urgent-tint);
 }
 
-/* A count of work waiting on you, inside a sub-nav tab. Amber rather than
-   grey because it is your move. Lived in selling.css, so the Broadcast tab's
-   count used to render grey. */
+/* A count of work waiting on you, inside a sub-nav tab. Peach rather than
+   grey because it is your move. */
 .tab-count-alert {
-    background: var(--gold);
-    color: var(--gold-dark);
+    background: var(--warm);
+    color: var(--warm-dark);
 }
 
 .browse-header {
@@ -468,15 +453,16 @@
 .browse-header h1 {
     font-size: 1.85rem;
 }
+/* Cards are told apart by their border, not a shadow (brief §7). */
 .detail-main, .seller-card {
-    box-shadow: 0 3px 16px rgba(22, 33, 15, 0.025);
+    box-shadow: none;
 }
 .detail-grid > * {
     min-width: 0;
 }
 .empty-state {
-    background: rgba(255, 255, 255, 0.72);
-    border-color: #cccdbd;
+    background: var(--cream-dark);
+    border-color: var(--tint-border);
 }
 .category-tabs {
     gap: 8px;
@@ -500,8 +486,8 @@
     height: 42px;
     flex-shrink: 0;
     border-radius: 11px;
-    background: #ffe5ad;
-    color: var(--gold-dark);
+    background: var(--warm);
+    color: var(--warm-dark);
 }
 @media (max-width: 640px) {
     .subnav-link {

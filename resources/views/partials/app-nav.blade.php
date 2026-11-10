@@ -28,11 +28,17 @@
                 aria-current tells a screen reader the same thing the colour
                 tells everybody else.
             --}}
+            {{--
+                On a desktop this is the row of links in the top bar. On a
+                phone (header.css, below 760px) the same nav drops to the
+                bottom of the screen as a tab bar, with Broadcast raised in
+                the middle: the one pink-red thing on an otherwise calm page.
+            --}}
             <nav class="main-nav" aria-label="Main navigation">
                 <a href="{{ route('browse') }}"
                    class="main-nav-link @if (request()->routeIs('browse', 'listings.*')) is-active @endif"
                    @if (request()->routeIs('browse', 'listings.*')) aria-current="page" @endif>
-                    @include('partials.ui-icon', ['name' => 'bag'])
+                    @include('partials.ui-icon', ['name' => 'home'])
                     Home
                 </a>
 
@@ -52,7 +58,7 @@
                 <a href="{{ route('broadcasts.index') }}"
                    class="main-nav-link broadcast-link @if (request()->routeIs('broadcasts.*')) is-active @endif"
                    @if (request()->routeIs('broadcasts.*')) aria-current="page" @endif>
-                    @include('partials.ui-icon', ['name' => 'broadcast'])
+                    <span class="broadcast-mark">@include('partials.ui-icon', ['name' => 'broadcast'])</span>
                     Broadcast
                     @if ($broadcastOpportunityCount > 0)
                         <span class="nav-count"
@@ -70,6 +76,15 @@
                     @if ($sellingActionCount > 0)
                         <span class="nav-count" aria-label="{{ $sellingActionCount }} orders need your attention">{{ $sellingActionCount }}</span>
                     @endif
+                </a>
+
+                {{-- Phone only: the fifth tab. On desktop the name in the
+                     user box is the way to the profile, so this is hidden. --}}
+                <a href="{{ route('profile.edit') }}"
+                   class="main-nav-link profile-tab @if (request()->routeIs('profile.*')) is-active @endif"
+                   @if (request()->routeIs('profile.*')) aria-current="page" @endif>
+                    @include('partials.ui-icon', ['name' => 'user'])
+                    Profile
                 </a>
             </nav>
 

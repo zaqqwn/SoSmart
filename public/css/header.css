@@ -4,9 +4,8 @@
    ========================================================================== */
 
 .site-header {
-    background: #fff;
-    border-bottom: 1px solid var(--border);
-    box-shadow: 0 2px 14px rgba(22, 33, 15, 0.035);
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
 }
 
 .site-header .wrapper-wide {
@@ -36,10 +35,11 @@
 }
 
 .site-logo-text {
-    color: var(--forest);
-    font-size: 1.08rem;
+    color: var(--pri);
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 1.3rem;
     font-weight: 800;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
 }
 
 /* --- RIGHT HAND NAVIGATION --- */
@@ -115,9 +115,20 @@
 
 /* The page you are currently on. */
 .main-nav-link.is-active {
-    background: var(--forest);
-    color: #fff;
-    font-weight: 600;
+    background: var(--pri);
+    color: var(--pri-ink);
+    font-weight: 700;
+}
+
+/* The Broadcast link's icon. On desktop it is an ordinary icon; on a phone
+   it becomes the raised pink-red circle in the middle of the tab bar. */
+.broadcast-mark {
+    display: contents;
+}
+
+/* Profile is reached from the user box on desktop, so the tab is hidden. */
+.profile-tab {
+    display: none;
 }
 
 /* --- WHO IS SIGNED IN, THE RIGHT OF THE BAR --- */
@@ -174,25 +185,31 @@ a.user-name.is-active {
     height: 22px;
     padding: 0 6px;
     border-radius: 999px;
-    background: var(--gold);
-    color: #4e340a;
+    background: var(--warm);
+    color: var(--warm-dark);
     font-size: 0.72rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 
+.main-nav-link.is-active .nav-count {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+}
+
+/* Emergency Broadcast keeps its own colour everywhere, including here. */
 .main-nav-link.broadcast-link {
-    color: var(--gold-dark);
+    color: var(--urgent);
 }
 
 .main-nav-link.broadcast-link:hover {
-    background: var(--gold-light);
-    color: var(--gold-dark);
+    background: var(--urgent-tint);
+    color: var(--urgent-dark);
 }
 
 .main-nav-link.broadcast-link.is-active {
-    background: var(--gold);
-    color: #4e340a;
+    background: var(--urgent);
+    color: var(--urgent-ink);
 }
 .header-left {
     display: flex;
@@ -206,7 +223,8 @@ a.user-name.is-active {
 .site-header .wrapper-wide {
     gap: 20px;
 }
-@media (max-width: 1100px) {
+/* A tablet-width window: the links wrap under the logo as a second row. */
+@media (max-width: 1100px) and (min-width: 761px) {
     .site-header .wrapper-wide {
         flex-wrap: wrap;
         gap: 10px;
@@ -216,52 +234,113 @@ a.user-name.is-active {
         flex-basis: 100%;
         justify-content: center;
         padding-top: 8px;
-        border-top: 1px solid var(--cream-dark);
-    }
-}
-@media (max-width: 520px) {
-    .site-header .wrapper-wide {
-        padding: 12px 16px;
-    }
-    .site-logo {
-        flex: 0 0 auto;
-    }
-    .site-logo-image {
-        width: 48px;
-        height: 40px;
-    }
-    .site-logo-text {
-        font-size: 1rem;
-    }
-    .user-box {
-        gap: 4px;
-    }
-    a.user-name {
-        max-width: 120px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        padding: 6px;
-    }
-    /* The four items share the row equally instead of being centred, so
-       none of them is pushed off the edge of a phone screen. */
-    .main-nav {
-        gap: 2px;
-        justify-content: space-between;
-    }
-    .main-nav-link {
-        flex: 1 1 auto;
-        justify-content: center;
-        padding: 9px 7px;
-        font-size: 0.8rem;
-        gap: 5px;
+        border-top: 1px solid var(--line);
     }
 }
 
-/* Below about 460px the four labels, their icons and two counts no longer
-   fit on one line. The words carry the meaning, so the icons go first. */
-@media (max-width: 460px) {
-    .main-nav .ui-icon {
+/* ==========================================================================
+   PHONE: THE BOTTOM TAB BAR
+   The same five links move to the bottom edge, where a thumb reaches them.
+   The header keeps only the logo and Log out. The page gets bottom padding
+   so the bar never covers the last button on a screen.
+   ========================================================================== */
+@media (max-width: 760px) {
+    .site-header .wrapper-wide {
+        padding: 10px 16px;
+    }
+    .site-logo-image {
+        width: 44px;
+        height: 36px;
+    }
+    .site-logo-text {
+        font-size: 1.15rem;
+    }
+    /* The name is now the Profile tab; only Log out stays up here. */
+    .user-box a.user-name {
         display: none;
+    }
+    .app-page {
+        padding-bottom: 84px;
+    }
+
+    .main-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        justify-content: space-around;
+        align-items: flex-end;
+        gap: 0;
+        height: 68px;
+        padding: 0 4px calc(8px + env(safe-area-inset-bottom));
+        background: var(--card);
+        border-top: 1px solid var(--line);
+        font-size: 0.66rem;
+    }
+    .main-nav-link,
+    .main-nav-link.is-active {
+        flex: 1 1 0;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 3px;
+        padding: 6px 2px;
+        border-radius: 0;
+        background: none;
+        color: var(--soft);
+        font-weight: 600;
+    }
+    .main-nav-link.is-active {
+        color: var(--pri);
+    }
+    .main-nav .ui-icon {
+        width: 23px;
+        height: 23px;
+    }
+    .profile-tab {
+        display: flex;
+    }
+    /* Counts sit on the icon's corner, like an app badge. */
+    .main-nav-link {
+        position: relative;
+    }
+    .nav-count {
+        position: absolute;
+        top: 0;
+        left: calc(50% + 6px);
+        min-width: 18px;
+        height: 18px;
+        font-size: 0.64rem;
+        background: var(--urgent);
+        color: var(--urgent-ink);
+    }
+
+    /* The Broadcast tab: a raised pink-red circle, the only loud thing on
+       a calm screen. */
+    .main-nav-link.broadcast-link,
+    .main-nav-link.broadcast-link.is-active {
+        background: none;
+        color: var(--soft);
+    }
+    .main-nav-link.broadcast-link.is-active {
+        color: var(--urgent);
+    }
+    .broadcast-mark {
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        margin-top: -26px;
+        border-radius: 50%;
+        background: var(--urgent);
+        color: var(--urgent-ink);
+        box-shadow: 0 0 0 5px var(--card);
+    }
+    .broadcast-mark .ui-icon {
+        width: 26px;
+        height: 26px;
+    }
+    .broadcast-link .nav-count {
+        top: -24px;
     }
 }

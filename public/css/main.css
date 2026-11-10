@@ -5,32 +5,74 @@
    ========================================================================== */
 
 /* --- COLOUR AND SPACING VARIABLES --- */
+/*
+ | The "Manis" palette from docs/design-brief.md §7 (11 November 2026).
+ |
+ | One purple for everything the student does, one peach for pictures and
+ | "your move", and one pink-red kept for the Emergency Broadcast alone.
+ |
+ | The older names (--forest, --gold, --cream ...) are kept as aliases of the
+ | new tokens so every stylesheet keeps working. New rules should use the
+ | new names; the old ones go as each screen is restyled.
+ */
 :root {
-    --forest: #0d631b;
-    --forest-dark: #0a5417;
-    --forest-light: #eef6ef;
-    --forest-border: #a9d3b0;
+    /* Primary: buttons, active tab, links, prices */
+    --pri: #4b2a86;
+    --pri-dark: #3a1f6b;
+    --pri-ink: #ffffff;
+    --tint: #f1ebfb;
+    --tint-border: #d9cbf0;
 
-    --gold: #fcab28;
-    --gold-dark: #8a530a;
-    --gold-light: #fef8ea;
-    --gold-border: #fcdd95;
+    /* Warm: picture panels, "your move", avatars */
+    --warm: #ffe3d1;
+    --warm-dark: #9a4a1e;
+    --warm-border: #ffc9a8;
 
-    --cream: #fcf9f2;
-    --cream-dark: #f4efe2;
-    --border: #e0d9c8;
+    /* Urgent: the Emergency Broadcast only */
+    --urgent: #e8274b;
+    --urgent-dark: #c11d3d;
+    --urgent-ink: #ffffff;
+    --urgent-tint: #ffe9ed;
 
-    --ink: #16210f;
-    --ink-soft: #3d4a33;
-    --ink-muted: #6b7860;
+    /* Surfaces and text */
+    --bg: #ffffff;
+    --card: #ffffff;
+    --ink: #24143f;
+    --soft: #73668c;
+    --line: #ece6f5;
 
-    --danger: #b91c1c;
-    --danger-border: #f87171;
-    --danger-border-soft: #f3c4c4;
-    --danger-light: #fef2f2;
+    /* Success (messages only) */
+    --ok: #1f8a5b;
+    --ok-tint: #e6f5ed;
+    --ok-border: #a9dcc1;
 
-    --radius: 12px;
-    --radius-sm: 8px;
+    /* Shape */
+    --r: 26px;
+    --radius: 18px;
+    --radius-sm: 12px;
+
+    /* --- Aliases for the older names used across the stylesheets --- */
+    --forest: var(--pri);
+    --forest-dark: var(--pri-dark);
+    --forest-light: var(--tint);
+    --forest-border: var(--tint-border);
+
+    --gold: var(--warm-border);
+    --gold-dark: var(--warm-dark);
+    --gold-light: var(--warm);
+    --gold-border: var(--warm-border);
+
+    --cream: var(--bg);
+    --cream-dark: #f6f3fb;
+    --border: var(--line);
+
+    --ink-soft: #4a3a66;
+    --ink-muted: var(--soft);
+
+    --danger: #c2183c;
+    --danger-border: #f08aa0;
+    --danger-border-soft: #f7c3cf;
+    --danger-light: #ffe9ed;
 
     /* The gap between the header (or sub-navigation, or a message) and the
        first thing on a page. One value, so every screen starts the same way. */
@@ -82,7 +124,7 @@ dialog {
 }
 
 body {
-    font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+    font-family: 'Figtree', -apple-system, 'Segoe UI', sans-serif;
     background: var(--cream);
     color: var(--ink);
     min-height: 100vh;
@@ -160,14 +202,25 @@ a:hover {
 }
 
 /* --- HEADINGS --- */
+/* Baloo 2 is the one "fun" element: heavy, rounded and friendly. Body text
+   stays in Figtree so the two never compete. */
+h1, h2, h3 {
+    font-family: 'Baloo 2', 'Figtree', sans-serif;
+    line-height: 1.15;
+}
+
 h1 {
-    font-size: 1.6rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.25;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
 }
 
 h2 {
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+h3 {
     font-size: 1.05rem;
     font-weight: 600;
 }
@@ -179,17 +232,19 @@ h2 {
 }
 
 /* --- BUTTONS --- */
+/* Pills, like the mock-ups: one solid purple for the main action, an
+   outline for the quiet one, pink-red only inside the Emergency Broadcast. */
 .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 12px 20px;
-    border: 1px solid transparent;
-    border-radius: var(--radius);
+    padding: 13px 22px;
+    border: 1.5px solid transparent;
+    border-radius: 999px;
     font-family: inherit;
-    font-size: 0.92rem;
-    font-weight: 500;
+    font-size: 0.95rem;
+    font-weight: 700;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
 }
@@ -199,22 +254,38 @@ h2 {
 }
 
 .btn-primary {
-    background: var(--forest);
-    color: #fff;
+    background: var(--pri);
+    color: var(--pri-ink);
 }
 
 .btn-primary:hover {
-    background: var(--forest-dark);
+    background: var(--pri-dark);
 }
 
 .btn-secondary {
-    background: #fff;
-    border-color: var(--border);
-    color: var(--ink);
+    background: var(--card);
+    border-color: var(--line);
+    color: var(--pri);
 }
 
 .btn-secondary:hover {
-    border-color: var(--forest-border);
+    border-color: var(--pri);
+}
+
+.btn-urgent {
+    background: var(--urgent);
+    color: var(--urgent-ink);
+}
+
+.btn-urgent:hover {
+    background: var(--urgent-dark);
+}
+
+/* "Pay now ... RM4.00": the label on the left, the value on the right. */
+.btn-value {
+    margin-left: auto;
+    font-weight: 600;
+    opacity: 0.9;
 }
 
 .btn-block {
@@ -259,7 +330,7 @@ h2 {
 
 .input-field:focus {
     border-color: var(--forest);
-    box-shadow: 0 0 0 3px rgba(13, 99, 27, 0.12);
+    box-shadow: 0 0 0 3px rgba(75, 42, 134, 0.14);
 }
 
 /* Turns red as soon as the field is wrong: added by Blade for a server error
@@ -271,7 +342,7 @@ h2 {
 }
 
 .input-field.input-error:focus {
-    box-shadow: inset 0 0 0 1px var(--danger), 0 0 0 3px rgba(220, 38, 38, 0.12);
+    box-shadow: inset 0 0 0 1px var(--danger), 0 0 0 3px rgba(194, 24, 60, 0.14);
 }
 
 /* The keyboard outline below is green for every other field. On a field
@@ -402,14 +473,14 @@ h2 {
 }
 
 .alert-success {
-    background: var(--forest-light);
-    border-color: var(--forest-border);
-    border-left-color: var(--forest);
+    background: var(--ok-tint);
+    border-color: var(--ok-border);
+    border-left-color: var(--ok);
 }
 
 .alert-success .alert-icon,
 .alert-success .alert-title {
-    color: var(--forest-dark);
+    color: var(--ok);
 }
 
 .alert-danger {
@@ -455,7 +526,7 @@ h2 {
 }
 
 .alert-close:hover {
-    background: rgba(22, 33, 15, 0.07);
+    background: rgba(36, 20, 63, 0.07);
     color: var(--ink);
 }
 

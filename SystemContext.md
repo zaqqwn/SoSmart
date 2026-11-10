@@ -148,11 +148,23 @@ Layout widths are deliberately separate:
 
 ### Visual language
 
-- Forest green `#0d631b`
-- Amber gold `#fcab28`
-- Cream `#fcf9f2`
-- Inter typeface
-- Emergency Broadcast uses stronger amber so it is visually distinct from ordinary trade.
+The “Manis” direction, chosen on 11 November 2026 with the supervisor's approval; the full
+brief and token sheet are in `docs/design-brief.md` and the three candidate directions in
+`docs/design-directions.html`. Rule of the design: the app is calm, and the Emergency Broadcast
+is the only loud thing.
+
+- Purple `--pri #4b2a86` for actions, links, prices and the active tab
+- Peach `--warm #ffe3d1` for picture panels, "your move" and avatars
+- Pink-red `--urgent #e8274b` for the Emergency Broadcast **only**
+- White pages, cards told apart by a `--line` border, not shadows; `--r` 26px cards, pill buttons
+- Baloo 2 (headings) and Figtree (text)
+- The older token names (`--forest`, `--gold`, `--cream` …) remain in `main.css` as aliases of
+  the new tokens so untouched stylesheets keep working; new rules use the new names
+- The logo was recoloured in place (`public/images/smeb-logo.png`); the green original is kept as
+  `docs/moodboard/smeb-logo-original-green.png`
+- On phones (≤760px) the main navigation is a fixed bottom tab bar (Home, My orders, Broadcast
+  raised in the middle, Selling, Profile); desktop keeps the top bar. `.app-page` gets bottom
+  padding so the bar never covers a button.
 - Use icons, active navigation, restrained shadows, and contextual background tints. The result
   should be neither maximalist nor bare. (The separate area label line above each page was
   removed on 2 November 2026: the active navigation item already names the area.)
@@ -842,6 +854,13 @@ These are resolved behaviours that must not regress:
 ---
 
 ## 12. Test evidence
+
+11 November UI/UX enhancement step 1 (foundation): new `:root` tokens, fonts, pill buttons,
+flat white areas, recoloured logo, pink-red broadcast hero/sub-nav and the phone bottom tab bar
+(`header.css`). Full MySQL suite **337 tests, 1,718 assertions**; 5 Node browser tests pass.
+Headless-Edge renders checked at 1280px (Home, order page) and 390px (Home, My orders, Broadcast
+list, Create Broadcast, Incoming orders). Per-screen stylesheets still carry some hard-coded
+green/amber values; those are replaced screen by screen in the following steps.
 
 10 November use-case numbering and stale-comment clean-up: every `UCnn` reference in `app/`,
 `routes/`, views, CSS and tests was remapped to the 30-use-case diagram (§9); Log In and the OTP

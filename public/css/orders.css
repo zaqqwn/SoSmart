@@ -481,7 +481,7 @@
     outline-offset: 3px;
 }
 .order-head {
-    background: linear-gradient(110deg, #f7faf4, #fff);
+    background: var(--cream-dark);
     border-bottom: 1px solid var(--cream-dark);
     margin-bottom: 18px;
 }
