@@ -12,12 +12,13 @@
 
     <p class="back-link"><a href="{{ route('broadcasts.index') }}">&larr; My emergency requests</a></p>
 
+    {{-- The one loud block in the app: pink-red, like the raised tab that
+         brought the student here. --}}
     <header class="broadcast-form-heading">
         <span class="broadcast-hero-icon">@include('partials.ui-icon', ['name' => 'broadcast'])</span>
         <div>
-            <span class="eyebrow-label">Emergency broadcast</span>
-            <h1>What do you need right now?</h1>
-            <p>Matching available sellers will receive this request immediately.</p>
+            <h1>Need it now?</h1>
+            <p>Matching sellers get five minutes to send you an offer.</p>
         </div>
     </header>
 
@@ -26,9 +27,9 @@
 
         @include('partials.error-summary', ['fields' => ['category_id', 'description', 'compensation']])
 
+        {{-- --- CATEGORY TILES --- --}}
         <fieldset class="category-picker @error('category_id') has-error @enderror">
-            <legend>Choose one category <span aria-hidden="true">*</span></legend>
-            <p class="field-hint">This is the only required field and decides which sellers are notified.</p>
+            <legend>What kind of help?</legend>
 
             <div class="category-choice-grid">
                 @foreach ($categories as $category)
@@ -48,41 +49,60 @@
             @error('category_id')<span class="error-msg show">{{ $message }}</span>@enderror
         </fieldset>
 
+        {{-- --- NOTE --- --}}
         <div class="form-group">
-            <label for="description">Describe your request <span class="label-hint">(optional)</span></label>
+            <label for="description">Add a note <span class="label-hint">(optional)</span></label>
             <textarea id="description" name="description" class="input-field @error('description') input-error @enderror"
-                      rows="5" maxlength="1000"
-                      placeholder="Example: Need a ride to KTM in the next 15 minutes. I have one suitcase.">{{ old('description') }}</textarea>
+                      rows="3" maxlength="1000"
+                      placeholder="20 pages, before 2pm class">{{ old('description') }}</textarea>
             @error('description')<span class="error-msg show">{{ $message }}</span>@enderror
-            <span class="field-hint">Include useful meeting or timing details. Do not share private account information.</span>
         </div>
 
-        <div class="form-group">
-            <label for="compensation">Suggested compensation (RM) <span class="label-hint">(optional)</span></label>
-            <input type="number" id="compensation" name="compensation"
-                   class="input-field @error('compensation') input-error @enderror"
-                   value="{{ old('compensation') }}" min="0.01" max="999999.99" step="0.01"
-                   inputmode="decimal" placeholder="Leave blank for seller offers">
-            @error('compensation')<span class="error-msg show">{{ $message }}</span>@enderror
-            <span class="field-hint">This is only your suggestion. A seller may respond with a different price.</span>
-        </div>
+        {{-- --- OFFER --- --}}
+        {{-- Quick picks fill the same optional compensation field; "Other"
+             reveals the number box. Nothing new is stored. --}}
+        <div class="form-group offer-picker" data-offer-picker>
+            <label for="compensation">Your offer <span class="label-hint">(optional)</span></label>
 
-        <div class="expiry-notice">
-            <span>@include('partials.ui-icon', ['name' => 'clock'])</span>
-            <div>
-                <strong>Automatically expires after five minutes</strong>
-                <p>The deadline is fixed by the system because this feature is only for urgent requests.</p>
+            <div class="offer-chips" role="group" aria-label="Suggested amounts">
+                @foreach (['3', '5', '10'] as $amount)
+                    <button type="button" class="offer-chip @if (old('compensation') === $amount) is-on @endif"
+                            data-offer="{{ $amount }}">RM{{ $amount }}</button>
+                @endforeach
+                <button type="button" class="offer-chip @if (old('compensation') !== null && old('compensation') !== '' && ! in_array(old('compensation'), ['3', '5', '10'], true)) is-on @endif"
+                        data-offer="other">Other</button>
             </div>
+
+            <div class="offer-amount @if (old('compensation') === null || old('compensation') === '' || in_array(old('compensation'), ['3', '5', '10'], true)) is-hidden @endif"
+                 data-offer-amount>
+                <span class="offer-amount-prefix">RM</span>
+                <input type="number" id="compensation" name="compensation"
+                       class="input-field @error('compensation') input-error @enderror"
+                       value="{{ old('compensation') }}" min="0.01" max="999999.99" step="0.01"
+                       inputmode="decimal" placeholder="0.00">
+            </div>
+            @error('compensation')<span class="error-msg show">{{ $message }}</span>@enderror
+            <span class="field-hint">Sellers may offer a different price.</span>
         </div>
 
-        <div class="form-actions broadcast-form-actions">
-            <a href="{{ route('broadcasts.index') }}" class="btn btn-secondary">Cancel</a>
-            <button type="submit" class="btn btn-amber">
-                @include('partials.ui-icon', ['name' => 'send']) Broadcast now
+        {{-- The five-minute limit is the system's, not the buyer's. --}}
+        <p class="expiry-line">
+            @include('partials.ui-icon', ['name' => 'clock'])
+            Automatically expires after five minutes
+        </p>
+
+        {{-- On a phone this sits above the tab bar, where a thumb reaches. --}}
+        <div class="broadcast-submit">
+            <button type="submit" class="btn btn-urgent btn-block">
+                Broadcast now <span class="btn-value">5:00</span>
             </button>
         </div>
     </form>
 
 </div>
 
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/broadcast-offer.js') }}?v={{ filemtime(public_path('js/broadcast-offer.js')) }}"></script>
 @endsection

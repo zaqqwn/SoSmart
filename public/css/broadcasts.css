@@ -298,30 +298,29 @@
     padding-top: 26px;
 }
 
+/* The form has no box of its own: the pink-red heading above is the frame,
+   and the fields sit on plain white under it. */
 .broadcast-form {
-    padding: 24px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: #fff;
-    box-shadow: 0 4px 18px rgba(36, 20, 63, 0.04);
+    padding: 0;
 }
 
 .category-picker {
-    margin: 0 0 22px;
+    margin: 0 0 20px;
     padding: 0;
     border: 0;
 }
 
-.category-picker legend {
-    font-size: 0.88rem;
-    font-weight: 600;
+.category-picker legend,
+.broadcast-form .form-group > label {
+    font-size: 0.95rem;
+    font-weight: 700;
 }
 
 .category-choice-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    margin-top: 12px;
+    margin-top: 10px;
 }
 
 .category-choice {
@@ -334,17 +333,20 @@
     pointer-events: none;
 }
 
+/* A tile: icon above the name, like the mock-up. */
 .category-choice-card {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 10px;
-    min-height: 54px;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--ink-soft);
-    font-size: 0.84rem;
-    font-weight: 600;
+    gap: 6px;
+    padding: 14px 10px 12px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--ink);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-align: center;
     transition: border-color 0.15s, background 0.15s;
 }
 
@@ -357,11 +359,10 @@
     border-color: var(--urgent);
     background: var(--urgent-tint);
     color: var(--urgent-dark);
-    box-shadow: 0 0 0 2px rgba(232, 39, 75, 0.18);
 }
 
 .category-choice input:focus-visible + .category-choice-card {
-    outline: 2px solid var(--forest);
+    outline: 2px solid var(--pri);
     outline-offset: 2px;
 }
 
@@ -380,17 +381,186 @@
 .category-choice-icon {
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
-    flex: 0 0 30px;
-    border-radius: 8px;
-    background: #fff;
-    color: var(--urgent-dark);
+    width: 40px;
+    height: 40px;
+    color: var(--urgent);
 }
 
 .category-choice-icon svg {
+    width: 30px;
+    height: 30px;
+}
+
+/* --- OFFER QUICK PICKS --- */
+.offer-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.offer-chip {
+    padding: 9px 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.offer-chip:hover {
+    border-color: var(--urgent);
+}
+
+.offer-chip.is-on {
+    border-color: var(--urgent);
+    background: var(--urgent-tint);
+    color: var(--urgent-dark);
+}
+
+.offer-amount {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.offer-amount.is-hidden {
+    display: none;
+}
+
+.offer-amount-prefix {
+    font-weight: 700;
+    color: var(--soft);
+}
+
+.offer-picker .field-hint {
+    display: block;
+    margin-top: 8px;
+}
+
+.expiry-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 18px;
+    color: var(--soft);
+    font-size: 0.86rem;
+}
+
+.expiry-line .ui-icon {
     width: 18px;
     height: 18px;
+    color: var(--urgent);
+}
+
+/* --- LIVE REQUEST BLOCK --- */
+.live-block {
+    margin-top: 16px;
+    padding: 22px 20px 20px;
+    border-radius: var(--r);
+    background: var(--urgent);
+    color: var(--urgent-ink);
+    text-align: center;
+}
+
+.live-block-closed,
+.live-block-expired {
+    background: var(--tint);
+    color: var(--ink);
+}
+
+.live-block-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    opacity: 0.92;
+}
+
+.live-block-line svg {
+    width: 16px;
+    height: 16px;
+}
+
+.live-countdown,
+.live-word {
+    display: block;
+    margin-top: 10px;
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 4rem;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.live-countdown.is-final-minute {
+    animation: live-pulse 1s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+    50% { opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .live-countdown.is-final-minute {
+        animation: none;
+    }
+}
+
+.live-bar {
+    height: 8px;
+    margin: 14px auto 0;
+    max-width: 320px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.3);
+    overflow: hidden;
+}
+
+.live-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: currentColor;
+    transition: width 1s linear;
+}
+
+.live-block-sub {
+    margin-top: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    opacity: 0.9;
+}
+
+.live-note {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.25);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.live-block-closed .live-note,
+.live-block-expired .live-note {
+    border-top-color: var(--tint-border);
+    color: var(--soft);
+}
+
+/* The submit button: in the page on desktop, pinned above the tab bar on a
+   phone so the thumb always has it. */
+.broadcast-submit {
+    margin-top: 6px;
+}
+
+.broadcast-submit .btn {
+    justify-content: flex-start;
+    padding: 16px 22px;
+    font-size: 1.05rem;
 }
 
 .expiry-notice,
@@ -527,21 +697,25 @@
     grid-template-columns: 170px minmax(0, 1fr) 135px;
     gap: 16px;
     align-items: center;
-    padding: 16px;
-    border: 1px solid var(--urgent-tint);
+    padding: 14px 16px;
+    border: 1.5px solid var(--line);
     border-radius: var(--radius);
-    background: #fff;
-    box-shadow: 0 3px 14px rgba(36, 20, 63, 0.035);
+    background: var(--card);
+}
+
+/* Cheapest first, so the first card is the one to look at. */
+.buyer-offer-list .buyer-offer-card:first-child {
+    border-color: var(--pri);
 }
 
 .offer-card-accepted {
-    border-color: var(--forest-border);
-    background: linear-gradient(110deg, var(--forest-light), #fff 48%);
+    border-color: var(--pri);
+    background: var(--tint);
 }
 
 .offer-card-declined {
-    border-color: var(--border);
-    background: rgba(255, 255, 255, 0.68);
+    border-color: var(--line);
+    opacity: 0.7;
 }
 
 .offer-seller {
@@ -558,8 +732,8 @@
     height: 38px;
     flex: 0 0 38px;
     border-radius: 50%;
-    background: var(--urgent-tint);
-    color: var(--urgent-dark);
+    background: var(--warm);
+    color: var(--warm-dark);
     font-size: 0.75rem;
     font-weight: 700;
 }
@@ -578,58 +752,49 @@
 
 .offer-message {
     min-width: 0;
-    padding: 0 16px;
-    border-right: 1px solid var(--cream-dark);
-    border-left: 1px solid var(--cream-dark);
 }
 
 .offer-message p {
-    margin-top: 6px;
-    color: var(--ink-soft);
-    font-size: 0.78rem;
+    margin-top: 4px;
+    color: var(--soft);
+    font-size: 0.82rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
 .offer-status {
     display: inline-flex;
-    padding: 3px 8px;
+    padding: 3px 9px;
     border-radius: 999px;
-    background: var(--urgent-tint);
-    color: var(--urgent-dark);
-    font-size: 0.65rem;
+    background: var(--cream-dark);
+    color: var(--soft);
+    font-size: 0.7rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
 }
 
 .offer-status-accepted {
-    background: var(--forest-light);
-    color: var(--forest-dark);
-}
-
-.offer-status-declined {
-    background: var(--cream-dark);
-    color: var(--ink-muted);
+    background: var(--pri);
+    color: var(--pri-ink);
 }
 
 .offer-choice {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 5px;
+    gap: 6px;
 }
 
-.offer-choice > span,
 .offer-choice small {
-    color: var(--ink-muted);
-    font-size: 0.66rem;
+    color: var(--soft);
+    font-size: 0.7rem;
     text-align: right;
 }
 
 .offer-choice strong {
-    color: var(--urgent-dark);
-    font-size: 1.08rem;
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1;
 }
 
 .offer-choice .btn {
@@ -639,19 +804,21 @@
     padding-left: 10px;
 }
 
+/* Accepting an offer creates an ordinary order, so the dialog is purple:
+   the urgency ended the moment the buyer chose. */
 .confirm-modal-amber .modal-head {
-    background: linear-gradient(110deg, var(--urgent-tint), #fff);
+    background: var(--tint);
 }
 
 .confirm-modal-amber .confirm-modal-symbol {
-    background: var(--urgent);
-    color: var(--urgent-ink);
+    background: var(--pri);
+    color: var(--pri-ink);
 }
 
 .confirm-modal-amber .confirm-modal-note {
-    border-color: var(--urgent-tint);
-    background: var(--urgent-tint);
-    color: var(--urgent-dark);
+    border-color: var(--tint-border);
+    background: var(--tint);
+    color: var(--pri);
 }
 
 /* --- SELLER RESPONSE FORM --- */
@@ -697,7 +864,7 @@
         width: 100%;
     }
 
-    .category-choice-grid,
+    /* The tiles stay 2x2 on a phone: four tiles, one glance. */
     .broadcast-summary {
         grid-template-columns: 1fr;
     }
@@ -718,8 +885,27 @@
         gap: 4px;
     }
 
+    /* Room for the pinned button above the tab bar. */
     .broadcast-form {
-        padding: 18px;
+        padding: 0 0 80px;
+    }
+
+    .broadcast-submit {
+        position: fixed;
+        left: 16px;
+        right: 16px;
+        bottom: calc(76px + env(safe-area-inset-bottom));
+        z-index: 40;
+        margin: 0;
+    }
+
+    .broadcast-submit .btn {
+        box-shadow: 0 8px 24px rgba(232, 39, 75, 0.35);
+    }
+
+    .live-countdown,
+    .live-word {
+        font-size: 3.4rem;
     }
 
     .seller-broadcast-body {
@@ -750,29 +936,36 @@
         text-align: left;
     }
 
+    /* One compact row per offer: who, then price and Accept on the right.
+       The message, if any, wraps underneath. */
     .buyer-offer-card {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 12px;
+        padding: 12px 14px;
     }
 
     .offer-message {
-        padding: 12px 0;
-        border-top: 1px solid var(--cream-dark);
-        border-right: 0;
-        border-bottom: 1px solid var(--cream-dark);
-        border-left: 0;
+        grid-column: 1 / -1;
+    }
+
+    .offer-message.is-empty {
+        display: none;
     }
 
     .offer-choice {
-        align-items: flex-start;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
     }
 
-    .offer-choice > span,
-    .offer-choice small {
-        text-align: left;
+    .offer-choice strong {
+        font-size: 1.15rem;
     }
 
     .offer-choice .btn {
         width: auto;
+        padding: 9px 14px;
+        font-size: 0.85rem;
     }
 
     .broadcast-form-actions {

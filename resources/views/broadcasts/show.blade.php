@@ -14,38 +14,43 @@
 
     @php
         $effectiveStatus = $broadcast->effectiveStatus();
+        $seconds = $broadcast->secondsRemaining();
     @endphp
-    <article class="broadcast-detail broadcast-card-{{ $effectiveStatus }}">
-        <div class="broadcast-card-top">
-            <span class="broadcast-status broadcast-status-{{ $effectiveStatus }}">{{ ucfirst($effectiveStatus) }}</span>
-            <span class="broadcast-category">
-                @include('partials.category-icon', ['icon' => $broadcast->category->icon])
-                {{ $broadcast->category->name }}
-            </span>
-            @if ($effectiveStatus === 'active')
-                <time class="broadcast-countdown" data-expires-at="{{ $broadcast->expires_at->toIso8601String() }}">
-                    {{ intdiv($broadcast->secondsRemaining(), 60) }}m {{ $broadcast->secondsRemaining() % 60 }}s left
-                </time>
+
+    {{--
+        The live block. While the request is active it is pink-red with the
+        countdown as its hero: the one moment in the app that is allowed to
+        be loud. Once closed or expired it calms down to lilac.
+    --}}
+    <article class="live-block live-block-{{ $effectiveStatus }}">
+        <p class="live-block-line">
+            @include('partials.category-icon', ['icon' => $broadcast->category->icon])
+            {{ $broadcast->category->name }}
+            &middot;
+            {{ $broadcast->responses_count }} offer{{ $broadcast->responses_count === 1 ? '' : 's' }}
+            @if ($broadcast->compensation !== null)
+                &middot; you offered RM{{ $broadcast->compensation }}
             @endif
-        </div>
+        </p>
 
-        <span class="eyebrow-label">Request #{{ $broadcast->id }}</span>
-        <h1>{{ $broadcast->description ?: 'Urgent '.$broadcast->category->name.' request' }}</h1>
+        @if ($effectiveStatus === 'active')
+            {{-- data-total lets the bar below shrink in step with the digits. --}}
+            <time class="live-countdown" data-expires-at="{{ $broadcast->expires_at->toIso8601String() }}" data-total="300">
+                {{ intdiv($seconds, 60) }}:{{ str_pad((string) ($seconds % 60), 2, '0', STR_PAD_LEFT) }}
+            </time>
+            <div class="live-bar" aria-hidden="true"><i style="width: {{ min(100, $seconds / 3) }}%"></i></div>
+            <p class="live-block-sub">left for offers</p>
+        @elseif ($effectiveStatus === 'expired')
+            <h1 class="live-word">Time's up</h1>
+            <p class="live-block-sub">Deadline was {{ $broadcast->expires_at->format('g:ia, j M') }}</p>
+        @else
+            <h1 class="live-word">Done</h1>
+            <p class="live-block-sub">Deadline was {{ $broadcast->expires_at->format('g:ia, j M') }}</p>
+        @endif
 
-        <dl class="broadcast-summary">
-            <div>
-                <dt>Your suggested price</dt>
-                <dd>{{ $broadcast->compensation !== null ? 'RM'.$broadcast->compensation : 'Open to seller offers' }}</dd>
-            </div>
-            <div>
-                <dt>Seller responses</dt>
-                <dd>{{ $broadcast->responses_count }}</dd>
-            </div>
-            <div>
-                <dt>Deadline</dt>
-                <dd>{{ $broadcast->expires_at->format('j M Y, g:ia') }}</dd>
-            </div>
-        </dl>
+        @if ($broadcast->description)
+            <p class="live-note">&ldquo;{{ $broadcast->description }}&rdquo;</p>
+        @endif
     </article>
 
     @if ($broadcast->responses->isEmpty())
@@ -67,13 +72,10 @@
     @else
         <section class="buyer-offers" aria-labelledby="offers-heading">
             <header class="buyer-offers-heading">
-                <div>
-                    <span class="eyebrow-label">Sealed seller offers</span>
-                    <h2 id="offers-heading">Compare {{ $broadcast->responses_count }} offer{{ $broadcast->responses_count === 1 ? '' : 's' }}</h2>
-                </div>
+                <h2 id="offers-heading">Compare {{ $broadcast->responses_count }} offer{{ $broadcast->responses_count === 1 ? '' : 's' }}</h2>
                 <p>
                     @if ($effectiveStatus === 'active')
-                        Sellers may update their own offer until the timer ends.
+                        Cheapest first. Each seller sends one final price.
                     @elseif ($effectiveStatus === 'expired')
                         The response window ended, but you can still choose an offer received in time.
                     @else
@@ -109,23 +111,26 @@
                             </div>
                         </div>
 
-                        <div class="offer-message">
-                            <span class="offer-status offer-status-{{ $response->status }}">
-                                @if ($response->isAccepted()) Selected
-                                @elseif ($response->isDeclined()) Not selected
-                                @elseif (! $sellerVerified) Unavailable
-                                @else Available
-                                @endif
-                            </span>
-                            <p>{{ $response->message ?: 'No additional message.' }}</p>
+                        @php $plainOffer = $response->isPending() && $sellerVerified && ! $response->message; @endphp
+                        <div class="offer-message @if ($plainOffer) is-empty @endif">
+                            @unless ($response->isPending() && $sellerVerified)
+                                <span class="offer-status offer-status-{{ $response->status }}">
+                                    @if ($response->isAccepted()) Selected
+                                    @elseif ($response->isDeclined()) Not selected
+                                    @else Unavailable
+                                    @endif
+                                </span>
+                            @endunless
+                            @if ($response->message)
+                                <p>{{ $response->message }}</p>
+                            @endif
                         </div>
 
                         <div class="offer-choice">
-                            <span>Seller's price</span>
                             <strong>RM{{ $response->proposed_price }}</strong>
 
                             @if ($canAccept)
-                                <button type="button" class="btn btn-amber" data-dialog="acceptOfferDialog{{ $response->id }}">
+                                <button type="button" class="btn btn-primary" data-dialog="acceptOfferDialog{{ $response->id }}">
                                     Accept offer
                                 </button>
                             @elseif ($response->isAccepted() && $broadcast->order)
@@ -169,7 +174,7 @@
                       class="modal-actions">
                     @csrf
                     <button type="button" class="btn btn-secondary" data-close>Compare again</button>
-                    <button type="submit" class="btn btn-amber">
+                    <button type="submit" class="btn btn-primary">
                         @include('partials.ui-icon', ['name' => 'check']) Accept and create order
                     </button>
                 </form>

@@ -249,7 +249,8 @@ class PostBroadcastTest extends TestCase
         $this->actingAs($arif)->get("/broadcasts/{$broadcast->id}")->assertNotFound();
         $this->actingAs($mei)->get("/broadcasts/{$broadcast->id}")
             ->assertOk()
-            ->assertSee('Deadline')
+            ->assertSee('left for offers')
+            ->assertSee('class="live-countdown"', false)
             ->assertSee('data-expires-at=', false);
     }
 

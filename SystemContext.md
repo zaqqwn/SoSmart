@@ -855,6 +855,19 @@ These are resolved behaviours that must not regress:
 
 ## 12. Test evidence
 
+11 November UI/UX enhancement step 3 (Create Broadcast and the live request page): the
+create form is a pink-red heading, 2×2 category tiles, a short note, RM3/RM5/RM10/Other
+quick-pick chips that fill the existing optional `compensation` field (`public/js/broadcast-offer.js`;
+without JavaScript the number box is simply shown), and a “Broadcast now · 5:00” button pinned above
+the phone tab bar. The request page opens with a `.live-block`: pink-red while active with a big
+`M:SS` countdown and a shrinking bar (`broadcast-countdown.js` drives both; digits pulse in the
+final minute, not under reduced motion), lilac “Time's up” / “Done” once over. Offers are compact
+rows, cheapest first with the first outlined in purple; accepting is purple because the urgency
+ends at the choice. Two tests updated for new wording (“Sellers may offer a different price.”,
+“left for offers”). Full MySQL suite **337 tests, 1,720 assertions**; Node 5/5. Renders checked at
+390px (create, live request) and 1280px (create, expired request with offers); the live render
+rewound a closed broadcast inside a rolled-back transaction, so no data changed.
+
 11 November UI/UX enhancement step 2 (Home feed and order-list rows): phone Home now reads
 greeting → lilac search pill (magnifier submits, × clears) → one scrolling chip row → “Available
 now” → a two-column card grid (description and seller hidden at that width; `display: contents`

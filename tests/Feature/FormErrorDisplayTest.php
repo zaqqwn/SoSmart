@@ -88,7 +88,7 @@ class FormErrorDisplayTest extends TestCase
             ->assertSeeInOrder([
                 'id="compensation"',
                 'The suggested amount must be at least RM0.01.',
-                'This is only your suggestion.',
+                'Sellers may offer a different price.',
             ], false);
     }
 
