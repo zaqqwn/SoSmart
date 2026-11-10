@@ -22,7 +22,7 @@
 
 <p class="admin-evidence-note">
     @include('partials.ui-icon', ['name' => 'shield'])
-    UC19 is read-only. Administrators can inspect this evidence but cannot change the order, payment or review.
+    This page is read-only. Administrators can inspect this evidence but cannot change the order, payment or review.
 </p>
 
 <div class="admin-profile-grid">

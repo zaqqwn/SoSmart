@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * UC03 Log In.
+ * Log in (a precondition of the use cases, not a use case on the diagram).
  */
 class LoginTest extends TestCase
 {

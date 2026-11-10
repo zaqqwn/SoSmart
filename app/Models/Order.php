@@ -41,8 +41,9 @@ class Order extends Model
     }
 
     /**
-     * How long a delivered order waits for the buyer to confirm before the
-     * scheduled job completes it on their behalf.
+     * How long a delivered order waits for the buyer to confirm before it is
+     * completed on their behalf. The scheduled job that will do this is
+     * planned but NOT built yet, so today the buyer must confirm by hand.
      */
     public const AUTO_COMPLETE_AFTER_MINUTES = 60;
 
@@ -423,7 +424,7 @@ class Order extends Model
     |--------------------------------------------------------------------------
     */
 
-    /** Delivered orders the buyer never confirmed. The scheduled job's query. */
+    /** Delivered orders the buyer never confirmed. The query for the planned (not yet built) scheduled job. */
     public function scopeAutoCompletable(Builder $query): Builder
     {
         return $query->where('status', 'delivered')

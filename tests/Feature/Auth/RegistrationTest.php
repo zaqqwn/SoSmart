@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * UC01 Register Account, which «include»s UC02 Verify Email OTP.
+ * UC01 Register Account, which always ends with its email OTP step.
  */
 class RegistrationTest extends TestCase
 {

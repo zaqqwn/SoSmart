@@ -196,7 +196,7 @@ select.input-field {
 }
 
 /* ==========================================================================
-   UC12 Manage Incoming Order
+   UC16 View Incoming Order, UC17 Accept Incoming Order, UC19 Mark as Delivered
    ========================================================================== */
 
 /* The Selling sub-navigation and its amber count are now the shared .subnav

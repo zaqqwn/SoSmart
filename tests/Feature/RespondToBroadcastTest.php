@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** UC15 Respond to Broadcast. */
+/** UC20 View Available Request and UC21 Respond Request. */
 class RespondToBroadcastTest extends TestCase
 {
     use RefreshDatabase;

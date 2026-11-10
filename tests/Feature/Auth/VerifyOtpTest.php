@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * UC02 Verify Email OTP.
+ * The email OTP step of UC01 Register Account.
  */
 class VerifyOtpTest extends TestCase
 {

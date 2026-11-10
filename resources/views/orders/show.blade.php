@@ -115,7 +115,7 @@
                 @endswitch
             </div>
 
-            {{-- --- UC10 LEAVE REVIEW --- --}}
+            {{-- --- UC11 LEAVE REVIEW --- --}}
             @if ($order->canBeReviewed())
                 <section class="review-panel" aria-labelledby="review-form-heading">
                     <div class="review-panel-heading">
@@ -218,7 +218,7 @@
                 legal. The controller checks again on submit, because the
                 seller may have changed the order since this page loaded.
             --}}
-            {{-- UC08. Payment is only possible while the order is accepted,
+            {{-- UC09 Make Payment. Payment is only possible while the order is accepted,
                  and only until a receipt is with the seller or verified. --}}
             @if ($order->status === 'accepted' && ! $order->payment?->isPending())
                 <a href="{{ route('payments.create', $order) }}" class="btn btn-primary btn-block">

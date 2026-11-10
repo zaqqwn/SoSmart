@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * One-time codes for UC02 Verify Email OTP.
+ * One-time codes for the email check inside UC01 Register Account.
  *
  * Codes live in Laravel's cache layer with a time-to-live, not in a table of
  * their own. A cache entry expires by itself, so there is no housekeeping job

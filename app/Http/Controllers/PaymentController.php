@@ -14,12 +14,13 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * UC08 Make Payment — the buyer's side.
+ * UC09 Make Payment - create(), store()  (the buyer's side)
+ * UC04 View Receipt - receipt()
  *
  * The platform never touches the money. The buyer scans the seller's DuitNow
  * QR in their own banking app and uploads the receipt as evidence; the seller
- * confirms it against their own account (UC13). This controller only stores
- * the evidence and the claim.
+ * confirms it against their own account (UC18 Verify Payment). This
+ * controller only stores the evidence and the claim.
  */
 class PaymentController extends Controller
 {
@@ -127,12 +128,12 @@ class PaymentController extends Controller
     }
 
     /**
-     * Streams a receipt image.
+     * UC04 View Receipt: streams a receipt image.
      *
      * The file sits outside the web root, so this is the only way to see it,
      * and every request is checked. Both parties need it — the buyer to review
-     * what they sent, the seller to verify it in UC13 — and an administrator
-     * to adjudicate a dispute (UC19).
+     * what they sent, the seller to verify it in UC18 Verify Payment — and an
+     * administrator to adjudicate a dispute (UC29 View Order and Payment).
      */
     public function receipt(Request $request, int $order): StreamedResponse
     {

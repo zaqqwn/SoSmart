@@ -1,6 +1,6 @@
 /* ==========================================================================
    SMEB - listings.css
-   UC06 Browse & Search Listings, and the listing detail page.
+   UC05 View Product and Service: the marketplace list and the listing detail page.
 
    Shared page furniture - headings, filter tabs, empty state, the two column
    detail layout, sidebar panels and pagination - lives in components.css.
@@ -410,7 +410,7 @@
 }
 
 /* ==========================================================================
-   BUYER 05 - LISTING DETAIL + UC07 ORDER ENTRY
+   BUYER 05 - LISTING DETAIL + UC06 PLACE ORDER
    ========================================================================== */
 
 .listing-detail-shell {

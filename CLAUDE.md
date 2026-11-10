@@ -11,7 +11,7 @@ implementation changes. Preserve unrelated worktree changes.
 
 - CSP650 development: the supervisor-reviewed 30-use-case diagram (27 October 2026) is the use-case
   inventory; see `SystemContext.md` §9. The latest recorded full MySQL run passed 337 tests and
-  1,717 assertions; 71 routes (`route:list --except-vendor`). These are documented results, not
+  1,718 assertions; 71 routes (`route:list --except-vendor`). These are documented results, not
   a claim that a later session reran them.
 - The marketplace, buyer and seller flows and the custom Admin workspace are implemented. The
   in-app notification inbox and Update Offer were removed; seller listing Delete is a soft delete.

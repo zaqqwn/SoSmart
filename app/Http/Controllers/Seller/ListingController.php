@@ -15,7 +15,7 @@ use Illuminate\View\View;
 use Throwable;
 
 /**
- * Manage Product and Service — create, view, edit (including pause/resume on
+ * UC15 Manage Product and Service — create, view, edit (including pause/resume on
  * the edit page) and soft delete the seller's own listings.
  *
  * Separate from App\Http\Controllers\ListingController, which is the public
@@ -361,7 +361,7 @@ class ListingController extends Controller
      *
      * A buyer pays by scanning the seller's DuitNow QR, so a listing published
      * without one could be ordered and then never paid for. The QR is
-     * collected in UC04 Manage Profile, which is also where uploading it
+     * collected in UC03 Edit Profile, which is also where uploading it
      * creates the sellers row — so having a QR and being a seller are the
      * same condition.
      */

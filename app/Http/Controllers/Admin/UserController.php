@@ -10,7 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use RuntimeException;
 
-/** UC17 Manage User Accounts. */
+/**
+ *   UC23 View Users            - index(), show()
+ *   UC24 Update Account Status - verify(), suspend(), reinstate()
+ */
 class UserController extends Controller
 {
     private const PER_PAGE = 10;

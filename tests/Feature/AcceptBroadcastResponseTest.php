@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** UC16 Accept Broadcast Response. */
+/** UC14 Accept Response. */
 class AcceptBroadcastResponseTest extends TestCase
 {
     use RefreshDatabase;
@@ -151,7 +151,7 @@ class AcceptBroadcastResponseTest extends TestCase
         $httpResponse = $this->actingAs($buyer)->post(
             "/broadcasts/{$broadcast->id}/responses/{$winningOffer->id}/accept",
             [
-                // None of these client-controlled values belongs to UC16.
+                // None of these client-controlled values belongs to UC14.
                 'quantity' => 99,
                 'agreed_price' => '0.01',
                 'seller_id' => $loser->id,

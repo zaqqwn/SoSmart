@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * UC06 Browse & Search Listings.
+ * UC05 View Product and Service (list, search and category filter).
  */
 class BrowseListingsTest extends TestCase
 {

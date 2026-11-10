@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * UC01 Register Account, which always includes UC02 Verify Email OTP.
+ * UC01 Register Account, which always finishes with the email OTP check
+ * in VerifyOtpController.
  */
 class RegisterController extends Controller
 {

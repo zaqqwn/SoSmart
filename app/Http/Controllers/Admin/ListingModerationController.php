@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
-/** UC18 marketplace listing moderation. */
+/** UC25 Moderate Product and Service — listing list and detail, remove, restore. */
 class ListingModerationController extends Controller
 {
     private const PER_PAGE = 10;

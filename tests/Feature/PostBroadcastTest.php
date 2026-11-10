@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** UC14 Post Emergency Broadcast. */
+/** UC12 Create Broadcast. */
 class PostBroadcastTest extends TestCase
 {
     use RefreshDatabase;

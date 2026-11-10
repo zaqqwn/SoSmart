@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * UC04 Manage Profile.
+ * UC02 View Profile and UC03 Edit Profile.
  */
 class ManageProfileTest extends TestCase
 {

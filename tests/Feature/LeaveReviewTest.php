@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** UC10 Leave Review. */
+/** UC11 Leave Review. */
 class LeaveReviewTest extends TestCase
 {
     use RefreshDatabase;

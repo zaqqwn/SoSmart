@@ -8,7 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use RuntimeException;
 
-/** UC10 Leave Review — one final review from the order's buyer. */
+/** UC11 Leave Review — one final review from the order's buyer. */
 class ReviewController extends Controller
 {
     // --- STORE THE COMPLETED ORDER'S ONE REVIEW ---

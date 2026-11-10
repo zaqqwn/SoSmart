@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * UC09 Track Order, including the Cancel Order alternate flow.
+ * UC07 View Order and UC08 Cancel Order.
  */
 class TrackOrderTest extends TestCase
 {
@@ -365,7 +365,7 @@ class TrackOrderTest extends TestCase
 
     /*
     |--------------------------------------------------------------------------
-    | UC07 now lands here
+    | UC06 Place Order now lands here
     |--------------------------------------------------------------------------
     */
 

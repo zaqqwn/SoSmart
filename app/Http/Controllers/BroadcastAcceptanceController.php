@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-/** UC16 Accept Broadcast Response — the buyer chooses one sealed offer. */
+/** UC14 Accept Response — the buyer chooses one sealed offer; the others are declined automatically. */
 class BroadcastAcceptanceController extends Controller
 {
     // --- ACCEPT ONE OFFER AND CREATE ITS ORDER ---

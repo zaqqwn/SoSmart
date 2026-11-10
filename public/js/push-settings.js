@@ -35,7 +35,7 @@
                 body: JSON.stringify(body), signal: controller.signal
             });
             if (response.redirected || response.status === 401 || response.status === 419) {
-                throw new Error('Your session ended. Sign in again and reopen Notifications.');
+                throw new Error('Your session ended. Sign in again and reopen your Profile.');
             }
             if (response.status === 409) {
                 throw new Error('This subscription belongs to another account or changed. Press Disable on this device, then Enable again.');

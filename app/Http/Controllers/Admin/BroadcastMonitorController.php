@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** UC19 read-only monitoring for the flagship Emergency Broadcast flow. */
+/** UC30 View Broadcast Details — read-only monitoring for the flagship Emergency Broadcast flow. */
 class BroadcastMonitorController extends Controller
 {
     private const PER_PAGE = 15;

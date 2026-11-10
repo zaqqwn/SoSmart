@@ -111,7 +111,8 @@ class Broadcast extends Model
     |--------------------------------------------------------------------------
     | Expiry has two representations: the `status` column and `expires_at`.
     | `expires_at` is the truth — it is correct the instant the deadline
-    | passes. `status` only becomes correct once a scheduled job updates it,
+    | passes. `status` would only become correct once a scheduled job updated
+    | it, and that job is planned but not built yet,
     | so every query checks both and never trusts `status` alone.
     */
 

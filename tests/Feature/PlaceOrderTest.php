@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * UC07 Place Order, listing path.
+ * UC06 Place Order, listing path.
  */
 class PlaceOrderTest extends TestCase
 {
@@ -204,7 +204,7 @@ class PlaceOrderTest extends TestCase
 
         $order = Order::firstOrFail();
 
-        // A new order lands on its own tracking page, which UC09 owns.
+        // A new order lands on its own order page, which UC07 View Order owns.
         $response->assertRedirect("/orders/{$order->id}")
                  ->assertSessionHas('status');
 

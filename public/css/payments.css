@@ -1,6 +1,6 @@
 /* ==========================================================================
    SMEB - payments.css
-   UC08 Make Payment.
+   UC09 Make Payment, and the seller's UC18 Verify Payment panel.
    ========================================================================== */
 
 /* --- PAYMENT STATUS COLOURS --- */
@@ -116,7 +116,7 @@
     font-size: 0.8rem;
 }
 
-/* --- UC13: REVIEW BEFORE THE WORK STARTS --- */
+/* --- UC18 VERIFY PAYMENT: REVIEW BEFORE THE WORK STARTS --- */
 .payment-review {
     margin: 0 24px 24px;
     padding: 22px;

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMEBS design directions</title>
+<!--
+    Three visual directions for the same four phone screens, built from
+    docs/design-brief.md. Mock-up only: nothing here is wired to the system.
+    Emoji stand in for real listing photos.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700&family=Instrument+Sans:wght@400;600;700&family=Manrope:wght@400;600;800&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* --- PAGE AROUND THE PHONES --- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Instrument Sans', system-ui, sans-serif; background: #e9e9e6; color: #1c1c1a; padding: 40px 24px 80px; }
+.page-head { max-width: 1560px; margin: 0 auto 40px; }
+.page-head h1 { font-size: 1.7rem; }
+.page-head p { margin-top: 6px; max-width: 70ch; color: #55554f; }
+.direction { max-width: 1560px; margin: 0 auto 64px; }
+.direction-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 18px; }
+.direction-head h2 { font-size: 1.5rem; }
+.direction-head p { color: #55554f; }
+.swatches { display: flex; gap: 6px; margin-left: auto; }
+.swatches span { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
+.phones { display: flex; flex-wrap: wrap; gap: 28px; }
+.phone-wrap { width: 360px; }
+.phone-wrap > p { margin-bottom: 8px; font-size: .85rem; font-weight: 600; color: #55554f; }
+
+/* --- THE THREE THEMES --- */
+.t-tenang { --bg:#f3f6f5; --card:#fff; --ink:#10302d; --soft:#5d7572; --line:#dbe5e2; --pri:#0b4f4a; --pri-ink:#fff; --tint:#e1eeeb; --warm:#f1e4c8;
+    --urgent:#ef4a0c; --urgent-ink:#fff; --urgent-tint:#ffeee5; --head:'Bricolage Grotesque'; --body:'Instrument Sans'; --r:18px; --hw:800; }
+.t-malam { --bg:#0f1f2b; --card:#182c3a; --ink:#eaf4f1; --soft:#8fa9a8; --line:#27414f; --pri:#7fe0c3; --pri-ink:#0b2420; --tint:#1f3a47; --warm:#243f4c;
+    --urgent:#ffc21a; --urgent-ink:#2b1e00; --urgent-tint:#39310f; --head:'Unbounded'; --body:'Manrope'; --r:14px; --hw:700; }
+.t-manis { --bg:#fff; --card:#fff; --ink:#24143f; --soft:#73668c; --line:#ece6f5; --pri:#4b2a86; --pri-ink:#fff; --tint:#f1ebfb; --warm:#ffe3d1;
+    --urgent:#e8274b; --urgent-ink:#fff; --urgent-tint:#ffe9ed; --head:'Baloo 2'; --body:'Figtree'; --r:26px; --hw:800; }
+
+/* --- PHONE FRAME --- */
+.phone { position: relative; width: 360px; height: 740px; overflow: hidden; border-radius: 36px; border: 6px solid #1c1c1a;
+    background: var(--bg); color: var(--ink); font-family: var(--body), sans-serif; font-size: 14px; line-height: 1.4; }
+.screen { height: 100%; padding: 22px 16px 150px; overflow: hidden; }
+.phone h3 { font-family: var(--head), sans-serif; font-weight: var(--hw); font-size: 26px; line-height: 1.1; letter-spacing: -.01em; }
+.t-malam h3 { font-size: 21px; letter-spacing: 0; }
+.t-manis h3 { font-size: 30px; }
+.soft { color: var(--soft); }
+.btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 15px 20px; border: 0; border-radius: 999px;
+    background: var(--pri); color: var(--pri-ink); font: 700 15px var(--body), sans-serif; }
+.t-malam .btn { border-radius: var(--r); }
+.btn-urgent { background: var(--urgent); color: var(--urgent-ink); }
+.sticky { position: absolute; left: 16px; right: 16px; bottom: 86px; }
+
+/* --- BOTTOM TAB BAR --- */
+.tabs { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; align-items: flex-end;
+    height: 70px; padding: 0 6px 10px; background: var(--card); border-top: 1px solid var(--line); }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 58px; font-size: 10.5px; font-weight: 600; color: var(--soft); }
+.tab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tab.on { color: var(--pri); }
+/* The only urgent colour on a calm screen: the way into a broadcast. */
+.tab-sos span { display: grid; place-items: center; width: 50px; height: 50px; margin-top: -22px; border-radius: 50%;
+    background: var(--urgent); color: var(--urgent-ink); box-shadow: 0 0 0 5px var(--card); }
+.tab-sos.on { color: var(--urgent); }
+.t-malam .tab-sos.on { color: var(--urgent); }
+
+/* --- HOME --- */
+.hello { display: flex; justify-content: space-between; align-items: center; }
+.avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--warm); font-weight: 700; font-size: 13px; }
+.search { margin: 14px 0; padding: 12px 16px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--soft); }
+.t-manis .search { background: var(--tint); border-color: transparent; }
+.chips { display: flex; gap: 8px; margin-bottom: 14px; overflow: hidden; white-space: nowrap; }
+.chip { padding: 8px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 13px; }
+.chip.on { background: var(--pri); border-color: var(--pri); color: var(--pri-ink); }
+.home-rail { display: flex; gap: 12px; margin: 0 -16px; }
+.rail { width: 74px; flex: 0 0 74px; background: var(--card); border-radius: 0 var(--r) var(--r) 0; padding: 6px 0; }
+.rail div { padding: 10px 4px; text-align: center; font-size: 10.5px; font-weight: 600; color: var(--soft); border-left: 3px solid transparent; }
+.rail div.on { color: var(--pri); border-left-color: var(--pri); }
+.rail b { display: block; font-size: 22px; font-weight: 400; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; flex: 1; padding-right: 16px; }
+.home-plain .grid { padding-right: 0; }
+.item .pic { display: grid; place-items: center; aspect-ratio: 1; font-size: 46px; background: var(--tint); }
+.t-tenang .item .pic { border-radius: 50%; }
+.t-manis .item .pic { border-radius: var(--r); background: var(--warm); aspect-ratio: 1 / .9; }
+.item .name { margin-top: 8px; font-weight: 700; }
+.item .price { font-weight: 700; color: var(--pri); }
+.t-tenang .item { text-align: center; }
+/* Night theme: rows, easier to scan in the dark than a grid. */
+.t-malam .grid { grid-template-columns: 1fr; gap: 10px; }
+.t-malam .item { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; padding: 10px; background: var(--card); border-radius: var(--r); }
+.t-malam .item .pic { border-radius: 10px; font-size: 30px; }
+.t-malam .item .name { margin: 0; }
+
+/* --- CREATE BROADCAST --- */
+.urgent-top { margin: -22px -16px 18px; padding: 26px 16px 22px; background: var(--urgent); color: var(--urgent-ink); border-radius: 0 0 var(--r) var(--r); }
+.urgent-top p { margin-top: 4px; font-weight: 600; opacity: .9; }
+.label { margin: 16px 0 8px; font-weight: 700; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { padding: 14px 10px; text-align: center; border-radius: var(--r); background: var(--card); border: 2px solid var(--line); font-weight: 700; }
+.tile b { display: block; font-size: 30px; font-weight: 400; }
+.tile.on { border-color: var(--urgent); background: var(--urgent-tint); }
+.field { padding: 13px 16px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); color: var(--soft); }
+.chip.on-urgent { background: var(--urgent-tint); border-color: var(--urgent); }
+
+/* --- LIVE BROADCAST --- */
+.live { text-align: center; }
+.cd { --p: 74%; margin: 14px auto 6px; font-family: var(--head), sans-serif; font-weight: var(--hw); font-size: 58px; line-height: 1; font-variant-numeric: tabular-nums; }
+.cd-bar { height: 8px; margin-top: 12px; border-radius: 99px; background: rgba(255,255,255,.3); overflow: hidden; }
+.cd-bar i { display: block; height: 100%; width: var(--p); background: currentColor; border-radius: 99px; }
+/* Calm direction: a ring that empties, like a kitchen timer. */
+.t-tenang .cd { display: grid; place-items: center; width: 168px; height: 168px; border-radius: 50%; font-size: 44px;
+    background: radial-gradient(var(--urgent) 62%, transparent 63%), conic-gradient(#fff var(--p), rgba(255,255,255,.28) 0); }
+.t-tenang .cd-bar { display: none; }
+.t-malam .cd { font-size: 50px; }
+.t-malam .cd-bar { background: rgba(43,30,0,.22); }
+.offer { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 12px; padding: 12px; margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
+.offer .price { font-family: var(--head), sans-serif; font-weight: var(--hw); font-size: 18px; }
+.t-malam .offer .price { font-size: 14px; }
+.offer .go { padding: 9px 14px; border-radius: 999px; background: var(--pri); color: var(--pri-ink); font-weight: 700; font-size: 13px; }
+.offer:first-of-type { border: 2px solid var(--pri); }
+@media (prefers-reduced-motion: no-preference) {
+    .tab-sos.on span { animation: beat 1.6s ease-in-out infinite; }
+    @keyframes beat { 50% { box-shadow: 0 0 0 5px var(--card), 0 0 0 11px var(--urgent-tint); } }
+}
+
+/* --- ORDER --- */
+.status-word { margin-top: 6px; }
+.steps { display: flex; gap: 5px; margin: 16px 0 6px; }
+.steps i { flex: 1; height: 8px; border-radius: 99px; background: var(--line); }
+.steps i.done { background: var(--pri); }
+.steps i.now { background: var(--warm); outline: 2px solid var(--pri); }
+.t-malam .steps i.now { background: var(--pri); opacity: .45; outline: 0; }
+.row { display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 12px; padding: 12px; margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
+.row .pic { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 14px; background: var(--tint); font-size: 28px; }
+.move { margin-top: 14px; padding: 14px 16px; border-radius: var(--r); background: var(--warm); font-weight: 600; }
+.kv { display: flex; justify-content: space-between; padding: 11px 2px; border-bottom: 1px solid var(--line); }
+</style>
+</head>
+<body>
+
+<header class="page-head">
+    <h1>SMEBS: three design directions</h1>
+    <p>The same four phone screens, drawn three ways. Every direction follows the brief: calm everywhere, and the Emergency Broadcast is the only loud thing. Emoji stand in for real listing photos.</p>
+</header>
+
+<main id="directions"></main>
+
+<script>
+// --- CONTENT, THE SAME FOR EVERY DIRECTION ---
+var listings = [
+    ['🍛', 'Nasi Lemak Run', 'RM5.00', 'Aina'],
+    ['🖨️', 'Cheap Printing', 'RM0.10', 'Danish'],
+    ['🛵', 'Campus Ride', 'From RM10', 'Mei Ling'],
+    ['📚', 'Report Binding', 'RM3.50', 'Danish']
+];
+var cats = [['✨', 'All'], ['🍛', 'Food'], ['📦', 'Goods'], ['🖨️', 'Printing'], ['🛵', 'Transport']];
+
+var directions = [
+    { key: 'tenang', name: 'A. Tenang', line: 'Tidy and formal, closest to ZUS: category rail, round pictures, a timer ring.', rail: true,
+      sw: ['#0b4f4a', '#f1e4c8', '#f3f6f5', '#ef4a0c'], fonts: 'Bricolage Grotesque + Instrument Sans' },
+    { key: 'malam', name: 'B. Malam', line: 'Made for scrolling in bed: dark, list rows, and an amber beacon for emergencies.', rail: false,
+      sw: ['#0f1f2b', '#7fe0c3', '#182c3a', '#ffc21a'], fonts: 'Unbounded + Manrope' },
+    { key: 'manis', name: 'C. Manis', line: 'Warm and friendly, closest to Crumbl: big rounded headings and big picture panels.', rail: false,
+      sw: ['#4b2a86', '#ffe3d1', '#f1ebfb', '#e8274b'], fonts: 'Baloo 2 + Figtree' }
+];
+
+var icons = {
+    home: '<path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    orders: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/>',
+    sos: '<path d="m3 11 18-5v12L3 14z"/><path d="M11.6 16.5 13 21H8l-1.3-5.8"/>',
+    sell: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6M9 20v-6h6v6"/>',
+    me: '<circle cx="12" cy="8" r="4.5"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+};
+
+function tabs(on) {
+    var list = [['home', 'Home'], ['orders', 'Orders'], ['sos', 'Broadcast'], ['sell', 'Selling'], ['me', 'Profile']];
+    return '<nav class="tabs">' + list.map(function (t) {
+        var svg = '<svg viewBox="0 0 24 24">' + icons[t[0]] + '</svg>';
+        return '<div class="tab ' + (t[0] === 'sos' ? 'tab-sos ' : '') + (t[0] === on ? 'on' : '') + '">'
+            + (t[0] === 'sos' ? '<span>' + svg + '</span>' : svg) + t[1] + '</div>';
+    }).join('') + '</nav>';
+}
+
+function home(d) {
+    var items = listings.map(function (l) {
+        return '<div class="item"><div class="pic">' + l[0] + '</div><div><div class="name">' + l[1]
+            + '</div><div class="soft">' + l[3] + '</div></div><div class="price">' + l[2] + '</div></div>';
+    }).join('');
+    var nav = d.rail
+        ? '<div class="rail">' + cats.map(function (c, i) { return '<div class="' + (i ? '' : 'on') + '"><b>' + c[0] + '</b>' + c[1] + '</div>'; }).join('') + '</div>'
+        : '';
+    var chips = d.rail ? '' : '<div class="chips">' + cats.map(function (c, i) { return '<span class="chip ' + (i ? '' : 'on') + '">' + c[1] + '</span>'; }).join('') + '</div>';
+    return '<div class="screen"><div class="hello"><h3>Hi, Arif</h3><span class="avatar">AI</span></div>'
+        + '<div class="search">Search food, printing, rides</div>' + chips
+        + '<div class="' + (d.rail ? 'home-rail' : 'home-plain') + '">' + nav + '<div class="grid">' + items + '</div></div></div>' + tabs('home');
+}
+
+function create() {
+    return '<div class="screen"><div class="urgent-top"><h3>Need it now?</h3><p>Sellers get 5 minutes to offer.</p></div>'
+        + '<div class="label">What kind of help?</div><div class="tiles">'
+        + '<div class="tile"><b>🍛</b>Food</div><div class="tile on"><b>🖨️</b>Printing</div><div class="tile"><b>📦</b>Goods</div><div class="tile"><b>🛵</b>Transport</div></div>'
+        + '<div class="label">Add a note <span class="soft">(optional)</span></div><div class="field">20 pages, before 2pm class</div>'
+        + '<div class="label">Your offer <span class="soft">(optional)</span></div><div class="chips">'
+        + '<span class="chip">RM3</span><span class="chip on-urgent">RM5</span><span class="chip">RM10</span><span class="chip">Other</span></div>'
+        + '<div class="sticky"><button class="btn btn-urgent">Broadcast now <span>5:00</span></button></div></div>' + tabs('sos');
+}
+
+function live() {
+    function offer(i, n, r, p) {
+        return '<div class="offer"><span class="avatar">' + i + '</span><div style="text-align:left"><b>' + n + '</b><div class="soft">★ ' + r
+            + '</div></div><div style="display:flex;align-items:center;gap:10px"><span class="price">' + p + '</span><span class="go">Accept</span></div></div>';
+    }
+    return '<div class="screen live"><div class="urgent-top"><p>Printing · sent to 6 sellers</p><div class="cd" data-cd>3:42</div>'
+        + '<div class="cd-bar"><i></i></div><p>left for offers</p></div>'
+        + '<div class="label" style="text-align:left">2 offers so far</div>'
+        + offer('DH', 'Danish Haikal', '4.9', 'RM4') + offer('ML', 'Mei Ling', '4.7', 'RM5') + '</div>' + tabs('sos');
+}
+
+function order() {
+    return '<div class="screen"><div class="soft">Order #2</div><h3 class="status-word">Pay Danish</h3>'
+        + '<div class="steps"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i></div><div class="soft">Step 3 of 5 · Accepted</div>'
+        + '<div class="row"><div class="pic">🖨️</div><div><b>Cheap Printing</b><div class="soft">40 pages · Danish Haikal</div></div><b>RM4.00</b></div>'
+        + '<div class="move">Your move: scan the QR, then upload the receipt.</div>'
+        + '<div style="margin-top:14px"><div class="kv"><span class="soft">Placed</span><span>29 Sep, 12:30am</span></div>'
+        + '<div class="kv"><span class="soft">Note</span><span>Single sided</span></div></div>'
+        + '<div class="sticky"><button class="btn">Pay now <span>RM4.00</span></button></div></div>' + tabs('orders');
+}
+
+// --- DRAW EACH DIRECTION ---
+var root = document.getElementById('directions');
+directions.forEach(function (d) {
+    var screens = [['Home', home(d)], ['Create broadcast', create()], ['Live broadcast', live()], ['Order', order()]];
+    root.insertAdjacentHTML('beforeend',
+        '<section class="direction"><div class="direction-head"><h2>' + d.name + '</h2><p>' + d.line + ' Fonts: ' + d.fonts + '.</p>'
+        + '<div class="swatches">' + d.sw.map(function (c) { return '<span style="background:' + c + '"></span>'; }).join('') + '</div></div>'
+        + '<div class="phones">' + screens.map(function (s) {
+            return '<div class="phone-wrap"><p>' + s[0] + '</p><div class="phone t-' + d.key + '">' + s[1] + '</div></div>';
+        }).join('') + '</div></section>');
+});
+
+// --- THE COUNTDOWN TICKS, SO THE URGENCY CAN BE JUDGED LIVE ---
+var left = 222;
+setInterval(function () {
+    left = left > 0 ? left - 1 : 300;
+    var text = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
+    document.querySelectorAll('[data-cd]').forEach(function (el) {
+        el.textContent = text;
+        el.style.setProperty('--p', (left / 3) + '%');
+        if (el.nextElementSibling) { el.nextElementSibling.style.setProperty('--p', (left / 3) + '%'); }
+    });
+}, 1000);
+</script>
+</body>
+</html>

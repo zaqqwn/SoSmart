@@ -26,9 +26,10 @@ class BroadcastPush
                     }
                 });
         } catch (Throwable) {
-            // The broadcast and inbox records have already been committed.
+            // The broadcast has already been committed and matching sellers
+            // still see it under Available work; only the phone alert is lost.
             // Never put endpoints or key-bearing exception messages in the log.
-            Log::warning('Broadcast push could not be queued; inbox records retained.', ['broadcast_id' => $broadcast->id]);
+            Log::warning('Broadcast push could not be queued; the broadcast was kept.', ['broadcast_id' => $broadcast->id]);
         }
     }
 }

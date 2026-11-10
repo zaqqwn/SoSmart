@@ -12,7 +12,8 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * UC03 Log In.
+ * Log in. Not a use case on the diagram: being logged in is the
+ * precondition of every use case except UC01 Register Account.
  */
 class LoginController extends Controller
 {
@@ -56,7 +57,8 @@ class LoginController extends Controller
         if (! $user->isVerified()) {
             $this->forceLogout($request);
 
-            // Send them on to finish UC02 rather than leaving them stuck.
+            // Send them on to finish registration's OTP step rather than
+            // leaving them stuck.
             $request->session()->put(VerifyOtpController::SESSION_KEY, $user->email);
             VerifyOtpController::sendCode($this->otp, $user);
 

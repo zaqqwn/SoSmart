@@ -439,7 +439,7 @@ a.admin-menu-link:hover {
     padding-top: 22px;
 }
 
-/* --- UC18 MARKETPLACE CONTENT --- */
+/* --- UC25-UC28 MARKETPLACE CONTENT: LISTINGS, CATEGORIES, REVIEWS --- */
 .admin-search-with-filter .admin-select {
     flex: 0 0 190px;
     padding-left: 12px;
@@ -752,7 +752,7 @@ a.admin-menu-link:hover {
     font-size: 0.72rem;
 }
 
-/* --- UC19 TRANSACTION MONITORING --- */
+/* --- UC29 / UC30 TRANSACTION AND BROADCAST MONITORING --- */
 .admin-readonly-note,
 .admin-readonly-footer {
     display: inline-flex;

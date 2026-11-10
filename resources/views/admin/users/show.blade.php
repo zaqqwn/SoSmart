@@ -74,7 +74,7 @@
         <div class="admin-role-summary">
             @if ($managedUser->isAdmin())
                 <span class="role-card is-active">Administrator</span>
-                <p>Administrator accounts are protected from UC17 student status actions.</p>
+                <p>Administrator accounts cannot be verified, suspended or reinstated here.</p>
             @else
                 <span class="role-card @if ($buyer) is-active @endif">Buyer {{ $buyer ? 'enabled' : 'not enabled' }}</span>
                 <span class="role-card @if ($seller) is-active @endif">Seller {{ $seller ? 'enabled' : 'not enabled' }}</span>

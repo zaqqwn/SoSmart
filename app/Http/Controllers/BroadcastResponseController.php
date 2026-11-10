@@ -13,7 +13,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use RuntimeException;
 
-/** UC15 Respond to Broadcast — the matching seller side. */
+/**
+ * The matching seller's side of an emergency request:
+ *
+ *   UC20 View Available Request - index()
+ *   UC21 Respond Request        - create(), store()  (one final offer)
+ */
 class BroadcastResponseController extends Controller
 {
     private const PER_PAGE = 10;

@@ -10,7 +10,9 @@ use Illuminate\View\View;
 use Throwable;
 
 /**
- * UC04 Manage Profile.
+ * UC02 View Profile - edit()
+ * UC03 Edit Profile - updateDetails(), updatePassword(), updateQr(),
+ *                     updateAvailability()
  *
  * Four separate forms on one page, each posting to its own action. One giant
  * form would mean a failed password change also discarding an edited name,
@@ -50,7 +52,8 @@ class ProfileController extends Controller
          | Name only. Email and matric number are deliberately absent:
          |
          |   email      - proved by OTP at registration. Changing it would mean
-         |                re-running UC02, which is a different use case.
+         |                repeating UC01's email check, which this use case
+         |                does not cover.
          |   matric_no  - issued by the university, not chosen by the student.
          |
          | Neither appears here, and neither is in any $fillable, so a hand

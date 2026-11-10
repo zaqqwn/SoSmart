@@ -2,7 +2,7 @@
 
 Last consolidated: **12 October 2026**
 Current phase: **CSP650 development**  
-Current verified result (2 November 2026): **332 tests, 1,669 assertions, all passing; 71 routes
+Current verified result (10 November 2026): **337 tests, 1,718 assertions, all passing; 71 routes
 (`route:list --except-vendor`)**
 
 This is the single authoritative project context for the Student Marketplace with Emergency
@@ -666,8 +666,11 @@ On 27 October 2026 the use-case inventory was replaced by the student's supervis
 Supervisor rule: a “Manage …” use case must cover full CRUD; otherwise the operations are
 separate use cases. Both Manage use cases below satisfy it. Log In is not a use case on the
 diagram; being logged in is a precondition. Numbers follow the diagram's reading order (left
-column top to bottom, then right column). The older 19-use-case numbering (UC01–UC19) still used
-in §12 evidence entries and some test names is historical and does not match these numbers.
+column top to bottom, then right column). The older 19-use-case numbering (UC01–UC19) in §12
+evidence entries and some test class names is historical and does not match these numbers.
+Since 10 November 2026 every code comment, route comment, CSS section header and test header uses
+the numbering below; `routes/web.php` labels every route group with its use case(s), so it doubles
+as the traceability index from diagram to code.
 
 | UC | Use case | Actor(s) | Covers | Main implementation |
 |---|---|---|---|---|
@@ -839,6 +842,18 @@ These are resolved behaviours that must not regress:
 ---
 
 ## 12. Test evidence
+
+10 November use-case numbering and stale-comment clean-up: every `UCnn` reference in `app/`,
+`routes/`, views, CSS and tests was remapped to the 30-use-case diagram (§9); Log In and the OTP
+step are described as a precondition and part of UC01 rather than numbered. Stale claims were
+corrected: “one editable response” (Update Offer was removed), “will be a separate controller”,
+the “scheduled job does this automatically” comments (now stated as planned, not built), the
+“inbox records retained” push log message, and the push setup message telling users to reopen the
+removed Notifications page (now “your Profile”). Two admin-visible strings no longer show
+internal numbers (“This page is read-only.”, “Administrator accounts cannot be verified,
+suspended or reinstated here.”). Full MySQL suite **337 tests, 1,718 assertions** in 88.2 seconds;
+`MonitorTransactionsTest` now also asserts “UC19” is absent; `php -l` clean on `routes/web.php`
+and all of `app/`; 5 Node browser tests pass. No route, flow or schema change.
 
 2 November UI clean-up Phase 4 (page tops and phone width): full MySQL suite passed **337 tests,
 1,717 assertions** in **52.7 seconds**. New `PageTopLayoutTest` (**5 tests, 48 assertions**)

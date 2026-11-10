@@ -10,7 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
-/** UC18 review moderation. */
+/**
+ *   UC27 View Reviews    - index()
+ *   UC28 Moderate Review - remove(), restore()
+ */
 class ReviewModerationController extends Controller
 {
     private const PER_PAGE = 12;

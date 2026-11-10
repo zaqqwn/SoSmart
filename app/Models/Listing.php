@@ -93,7 +93,7 @@ class Listing extends Model
 
     /*
     |--------------------------------------------------------------------------
-    | Scopes — the browse screen (UC06) is built from these
+    | Scopes — the browse screen (UC05 View Product and Service) is built from these
     |--------------------------------------------------------------------------
     */
 

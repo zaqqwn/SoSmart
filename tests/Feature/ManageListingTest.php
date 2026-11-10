@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * UC11 Manage Listing — create, edit, delete, toggle.
+ * UC15 Manage Product and Service — create, view, edit (with pause/resume), soft delete.
  */
 class ManageListingTest extends TestCase
 {

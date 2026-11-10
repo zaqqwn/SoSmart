@@ -123,7 +123,7 @@ class Seller extends Model
      *
      * A seller who wants to stop selling altogether marks their individual
      * listings unavailable, which is a per-listing decision they already
-     * control. So UC06 Browse filters on listings.availability_status, and
+     * control. So UC05 View Product and Service filters on listings.availability_status, and
      * only broadcast routing filters on this.
      */
     public function scopeAvailable(Builder $query): Builder

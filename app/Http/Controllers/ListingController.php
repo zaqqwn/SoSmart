@@ -8,11 +8,13 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * UC06 Browse & Search Listings - the marketplace as a buyer sees it.
+ * UC05 View Product and Service - the marketplace list and one listing's
+ * detail, as a buyer sees them.
  *
- * Seller side listing management (UC11 Manage Listing) will live in its own
- * controller. Same table, different audience: this one is read only and shows
- * every seller's work, that one writes and only ever touches your own rows.
+ * Seller-side listing management (UC15 Manage Product and Service) is
+ * Seller\ListingController. Same table, different audience: this one is read
+ * only and shows every seller's work, that one writes and only ever touches
+ * your own rows.
  */
 class ListingController extends Controller
 {

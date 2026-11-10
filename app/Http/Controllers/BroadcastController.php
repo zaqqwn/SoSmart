@@ -12,10 +12,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * UC14 Post Emergency Broadcast — the buyer's request pages.
+ * The buyer's emergency request pages:
  *
- * UC15 seller responses and UC16 buyer acceptance use separate controllers,
- * keeping each party's authorization rule visible.
+ *   UC12 Create Broadcast - create(), store()
+ *   UC13 View Broadcast   - index(), show()
+ *
+ * Seller responses (UC20 View Available Request, UC21 Respond Request) and
+ * UC14 Accept Response use separate controllers, keeping each party's
+ * authorization rule visible.
  */
 class BroadcastController extends Controller
 {

@@ -12,19 +12,23 @@ use Illuminate\View\View;
 use RuntimeException;
 
 /**
- * UC12 Manage Incoming Order — the seller's side of an order.
+ * The seller's side of an order:
+ *
+ *   UC16 View Incoming Order    - index(), show()
+ *   UC17 Accept Incoming Order  - accept(), decline()
+ *   UC19 Mark as Delivered      - markDelivered()
  *
  * The mirror of App\Http\Controllers\OrderController, which is the buyer's.
  * Same rows, opposite party, and a different set of legal moves:
  *
  *   pending      seller accepts or declines
- *   accepted     the BUYER's move — pay and upload a receipt (UC08)
+ *   accepted     the BUYER's move — pay and upload a receipt (UC09 Make Payment)
  *   in_progress  seller delivers
- *   delivered    the BUYER's move — confirm receipt, or the scheduled job does
+ *   delivered    the BUYER's move — confirm receipt (UC10 Mark as Received)
  *
  * in_progress is never reached from here. Payment::verify() calls
- * Order::startWork(), so work begins the moment money is confirmed (UC13)
- * rather than when a seller remembers to press a button.
+ * Order::startWork(), so work begins the moment money is confirmed
+ * (UC18 Verify Payment) rather than when a seller remembers to press a button.
  */
 class OrderController extends Controller
 {

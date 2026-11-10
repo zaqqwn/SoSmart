@@ -13,11 +13,13 @@ use RuntimeException;
 /**
  * The buyer's side of an order.
  *
- * UC07 Place Order  - store()
- * UC09 Track Order  - index(), show(), and the cancel() alternate flow
+ * UC06 Place Order        - store()
+ * UC07 View Order         - index(), show()
+ * UC08 Cancel Order       - cancel()
+ * UC10 Mark as Received   - confirmReceipt()
  *
- * The seller's side (UC12 Manage Incoming Order) will be a separate
- * controller: same rows, opposite party, different permissions.
+ * The seller's side is Seller\OrderController: same rows, opposite party,
+ * different permissions.
  */
 class OrderController extends Controller
 {
@@ -28,7 +30,7 @@ class OrderController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | UC07 Place Order
+    | UC06 Place Order
     |--------------------------------------------------------------------------
     */
 
@@ -119,7 +121,7 @@ class OrderController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | UC09 Track Order
+    | UC07 View Order, UC08 Cancel Order, UC10 Mark as Received
     |--------------------------------------------------------------------------
     */
 
@@ -186,7 +188,7 @@ class OrderController extends Controller
     }
 
     /**
-     * The Cancel Order alternate flow.
+     * UC08 Cancel Order.
      *
      * Order::canBeCancelled() is the real rule: only before the payment has
      * been verified. Once the money has landed the seller has already started,
@@ -208,10 +210,12 @@ class OrderController extends Controller
     }
 
     /**
-     * The buyer confirming they received what they paid for, which closes the
-     * order. A scheduled job does this automatically after
-     * Order::AUTO_COMPLETE_AFTER_MINUTES so a silent buyer cannot hold a
-     * seller's completed work open forever.
+     * UC10 Mark as Received: the buyer confirming they received what they
+     * paid for, which closes the order.
+     *
+     * A scheduled job that completes a silent buyer's order after
+     * Order::AUTO_COMPLETE_AFTER_MINUTES is planned but NOT built yet, so
+     * today this button is the only way an order reaches completed.
      */
     public function confirmReceipt(Request $request, int $order): RedirectResponse
     {

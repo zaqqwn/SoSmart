@@ -1,8 +1,9 @@
 /* ==========================================================================
    SMEB - orders.css
-   UC09 Track Order. Reuses .browse-header, .category-tabs, .empty-state,
-   .detail-grid, .seller-card and .pagination from listings.css conventions,
-   so only what is genuinely new to orders lives here.
+   Order pages on both sides: UC07 View Order (buyer) and UC16 View Incoming
+   Order (seller), plus UC11's review form. Reuses .browse-header,
+   .category-tabs, .empty-state, .detail-grid, .seller-card and .pagination
+   from components.css, so only what is genuinely new to orders lives here.
    ========================================================================== */
 
 /* --- ORDER STATUS COLOURS --- */
@@ -317,7 +318,7 @@
     line-height: 1.55;
 }
 
-/* --- UC10 REVIEW FORM AND RESULT --- */
+/* --- UC11 REVIEW FORM AND RESULT --- */
 .review-panel,
 .order-review-card {
     margin: 0 24px 24px;
