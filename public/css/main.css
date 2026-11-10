@@ -124,6 +124,9 @@ dialog {
 }
 
 body {
+    /* A page is never wider than the phone; anything that overflows scrolls
+       inside its own box instead. */
+    overflow-x: hidden;
     font-family: 'Figtree', -apple-system, 'Segoe UI', sans-serif;
     background: var(--cream);
     color: var(--ink);

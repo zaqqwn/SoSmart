@@ -942,12 +942,14 @@
         white-space: nowrap;
     }
 
+    /* Scrolls within its own box. Negative margins here made the page wider
+       than the phone, pushing the search bar and tab bar off the right edge. */
     .category-list {
         flex-direction: row;
         gap: 8px;
+        width: 100%;
         overflow-x: auto;
-        margin: 0 -16px;
-        padding: 0 16px 6px;
+        padding-bottom: 6px;
         scrollbar-width: none;
     }
 
@@ -993,7 +995,7 @@
     .feed-search { order: 2; width: 100%; }
     /* flex-basis from the desktop rail (220px wide) would become 220px tall
        in this column, so it is reset. */
-    .category-rail { order: 3; flex: 0 0 auto; margin-bottom: 0; }
+    .category-rail { order: 3; flex: 0 0 auto; min-width: 0; max-width: 100%; margin-bottom: 0; }
     .feed-heading { order: 4; margin-top: 18px; }
     .search-summary, .listing-grid, .empty-state, .pagination { order: 5; }
 }
