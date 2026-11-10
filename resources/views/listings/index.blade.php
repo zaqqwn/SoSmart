@@ -18,7 +18,7 @@
         be bookmarked or refreshed safely.
     --}}
     <aside class="category-rail">
-        <h2>Categories</h2>
+        <h2 class="category-rail-heading">Categories</h2>
         <nav class="category-list" aria-label="Filter listings by category">
             <a href="{{ route('browse', ['q' => $term ?: null]) }}"
                class="category-rail-link @unless ($activeCategory) is-active @endunless"
@@ -49,36 +49,41 @@
 
     {{-- ================= SERVICE FEED ================= --}}
     <section class="marketplace-feed" aria-labelledby="feed-title">
+        {{-- Phone only (listings.css): a greeting by first name, like the
+             mock-up. On desktop the name is already in the top bar. --}}
+        <p class="feed-greeting">Hi, {{ \Illuminate\Support\Str::before(trim(auth()->user()->name), ' ') }}</p>
+
+        {{-- A search only reads, so GET keeps the result bookmarkable. The
+             magnifier is the submit button, so the bar is one quiet pill. --}}
+        <form method="GET" action="{{ route('browse') }}" class="feed-search">
+            @if ($activeCategory)
+                <input type="hidden" name="category" value="{{ $activeCategory->slug }}">
+            @endif
+
+            <button type="submit" class="feed-search-go" aria-label="Search">
+                @include('partials.ui-icon', ['name' => 'search'])
+            </button>
+            <input type="search" name="q" value="{{ $term }}"
+                   placeholder="Search food, printing, rides, sellers"
+                   aria-label="Search listings and sellers">
+
+            @if ($term !== '')
+                <a href="{{ route('browse', ['category' => $activeCategory?->slug]) }}"
+                   class="feed-search-clear" aria-label="Clear search">@include('partials.ui-icon', ['name' => 'x'])</a>
+            @endif
+        </form>
+
         <header class="feed-heading">
             <div>
                 <h1 id="feed-title">Available now</h1>
                 <p>
-                    {{ $listings->total() }} active listing{{ $listings->total() === 1 ? '' : 's' }}
-                    from verified UiTM students
+                    {{ $listings->total() }} listing{{ $listings->total() === 1 ? '' : 's' }}
                     @if ($activeCategory)
                         in {{ $activeCategory->name }}
                     @endif
                 </p>
             </div>
         </header>
-
-        {{-- A search only reads, so GET keeps the result bookmarkable. --}}
-        <form method="GET" action="{{ route('browse') }}" class="feed-search">
-            @if ($activeCategory)
-                <input type="hidden" name="category" value="{{ $activeCategory->slug }}">
-            @endif
-
-            <span class="feed-search-icon">@include('partials.ui-icon', ['name' => 'search'])</span>
-            <input type="search" name="q" value="{{ $term }}"
-                   placeholder="Search services, goods, descriptions, or seller names..."
-                   aria-label="Search listings and sellers">
-            <button type="submit" class="btn btn-primary">Search</button>
-
-            @if ($term !== '')
-                <a href="{{ route('browse', ['category' => $activeCategory?->slug]) }}"
-                   class="btn btn-secondary">Clear</a>
-            @endif
-        </form>
 
         @if ($term !== '')
             <p class="search-summary">

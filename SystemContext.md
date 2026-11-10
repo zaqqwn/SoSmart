@@ -855,6 +855,15 @@ These are resolved behaviours that must not regress:
 
 ## 12. Test evidence
 
+11 November UI/UX enhancement step 2 (Home feed and order-list rows): phone Home now reads
+greeting → lilac search pill (magnifier submits, × clears) → one scrolling chip row → “Available
+now” → a two-column card grid (description and seller hidden at that width; `display: contents`
+on the feed with `order` on its children, and the rail's desktop `flex-basis` reset). Desktop keeps
+the category rail with the pill search above the heading. Order-list rows show only the date (and
+the buyer's name on the seller's list); tests that identified rows by “Order #N” now use the row
+link. Full MySQL suite **337 tests, 1,719 assertions**. Headless-Edge renders checked at 390px
+(Home, search result, My orders) and 1280px (Home).
+
 11 November UI/UX enhancement step 1 (foundation): new `:root` tokens, fonts, pill buttons,
 flat white areas, recoloured logo, pink-red broadcast hero/sub-nav and the phone bottom tab bar
 (`header.css`). Full MySQL suite **337 tests, 1,718 assertions**; 5 Node browser tests pass.

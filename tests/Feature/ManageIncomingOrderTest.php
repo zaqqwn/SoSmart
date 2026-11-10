@@ -105,8 +105,8 @@ class ManageIncomingOrderTest extends TestCase
         $this->actingAs($this->danish)
             ->get('/selling/orders')
             ->assertOk()
-            ->assertSee('Order #'.$mine->id)
-            ->assertDontSee('Order #'.$theirs->id);
+            ->assertSee("/selling/orders/{$mine->id}\"", false)
+            ->assertDontSee("/selling/orders/{$theirs->id}\"", false);
     }
 
     public function test_the_heading_counts_orders_waiting_on_the_seller(): void

@@ -80,11 +80,9 @@
                         <h2 class="order-title">
                             <a href="{{ route('selling.orders.show', $order) }}">{{ $order->sourceLabel() }}</a>
                         </h2>
-                        <p class="order-meta">
-                            Order #{{ $order->id }}
-                            &middot; {{ $order->buyer->user->name }}
-                            &middot; {{ $order->order_date?->format('j M Y, g:ia') }}
-                        </p>
+                        {{-- The buyer's name stays: a seller needs to know who
+                             is asking. The order number is on the order page. --}}
+                        <p class="order-meta">{{ $order->buyer->user->name }} &middot; {{ $order->order_date?->format('j M, g:ia') }}</p>
                         @include('partials.order-turn', ['order' => $order, 'viewer' => 'seller'])
                     </div>
 

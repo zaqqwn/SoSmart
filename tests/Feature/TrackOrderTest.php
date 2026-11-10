@@ -98,8 +98,8 @@ class TrackOrderTest extends TestCase
         $this->actingAs($arif)
             ->get('/orders')
             ->assertOk()
-            ->assertSee('Order #'.$mine->id)
-            ->assertDontSee('Order #'.$theirs->id);
+            ->assertSee("/orders/{$mine->id}\"", false)
+            ->assertDontSee("/orders/{$theirs->id}\"", false);
     }
 
     public function test_the_default_view_hides_finished_orders(): void
@@ -111,13 +111,13 @@ class TrackOrderTest extends TestCase
 
         // Default filter is 'open'.
         $this->actingAs($arif)->get('/orders')
-            ->assertSee('Order #'.$open->id)
-            ->assertDontSee('Order #'.$done->id);
+            ->assertSee("/orders/{$open->id}\"", false)
+            ->assertDontSee("/orders/{$done->id}\"", false);
 
         // ...but they are one click away.
         $this->actingAs($arif)->get('/orders?filter=completed')
-            ->assertSee('Order #'.$done->id)
-            ->assertDontSee('Order #'.$open->id);
+            ->assertSee("/orders/{$done->id}\"", false)
+            ->assertDontSee("/orders/{$open->id}\"", false);
     }
 
     public function test_order_rows_show_the_listing_photo_or_category_fallback(): void

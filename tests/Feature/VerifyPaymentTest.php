@@ -281,8 +281,8 @@ class VerifyPaymentTest extends TestCase
         $needsReview = $this->order();
         $waitingForBuyer = $this->order('accepted', false);
         $this->actingAs($this->seller)->get('/selling/orders?filter=action')->assertOk()
-            ->assertSee('Order #'.$needsReview->id)
-            ->assertDontSee('Order #'.$waitingForBuyer->id)
+            ->assertSee("/selling/orders/{$needsReview->id}\"", false)
+            ->assertDontSee("/selling/orders/{$waitingForBuyer->id}\"", false)
             ->assertSee('check the payment receipt.');
     }
 
