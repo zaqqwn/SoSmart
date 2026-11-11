@@ -30,6 +30,12 @@
     font-weight: 600;
 }
 
+/* The grey line under a subheading introduces the fields below it, so it
+   needs the same gap a field has, or it touches the next label. */
+.subheading + .field-hint {
+    margin-bottom: 14px;
+}
+
 /* --- TWO FIELDS SIDE BY SIDE --- */
 .form-row {
     display: grid;

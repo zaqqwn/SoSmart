@@ -855,6 +855,13 @@ These are resolved behaviours that must not regress:
 
 ## 12. Test evidence
 
+11 November desktop pass: ten student screens rendered at 1280px (Home, order, pay, broadcast
+list, create, available work, My listings, Incoming orders, new listing, profile). Two fixes:
+Create Broadcast's category tiles sit in one row of four from 641px (2×2 stays on phones), and a
+grey line directly under a profile subheading now has a 14px gap before the next label. The
+developer also removed the two field hints under the seller's offer form (`broadcasts/respond`).
+Full MySQL suite **337 tests, 1,720 assertions**.
+
 11 November UI/UX enhancement step 6 (Admin, light pass): `admin.css` greenish neutrals
 (`#f4f5f1`, `#dfe2d9`, `#edf0e9` …) remapped to the lilac neutrals (`--cream-dark`, `--line`,
 `--tint`, `--soft`); every broadcast-only amber value (KPI card, compact rows, detail header,

@@ -68,7 +68,6 @@
                    value="{{ old('proposed_price') }}"
                    min="0.01" max="999999.99" step="0.01" inputmode="decimal" required autofocus>
             @error('proposed_price')<span class="error-msg show">{{ $message }}</span>@enderror
-            <span class="field-hint">Enter the total price you can complete this request for.</span>
         </div>
 
         <div class="form-group">
@@ -77,7 +76,6 @@
                       rows="4" maxlength="500"
                       placeholder="Example: I can arrive at the pickup point in 10 minutes.">{{ old('message') }}</textarea>
             @error('message')<span class="error-msg show">{{ $message }}</span>@enderror
-            <span class="field-hint">Add timing or meeting details. Do not share private account information.</span>
         </div>
 
         <div class="expiry-notice">

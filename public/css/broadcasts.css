@@ -321,11 +321,19 @@
     font-weight: 700;
 }
 
+/* 2x2 on a phone, one row of four on a wider screen where 2x2 tiles would
+   stretch into wide empty bars. */
 .category-choice-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     margin-top: 10px;
+}
+
+@media (min-width: 641px) {
+    .category-choice-grid {
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    }
 }
 
 .category-choice {
