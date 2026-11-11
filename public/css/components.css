@@ -117,19 +117,33 @@
     color: var(--pri-ink);
 }
 
-/* On a phone the tabs keep sharing the row equally; the count sits under
-   the word when there is no room beside it, so nothing is cut off. */
+/* On a phone, word and count stay on one line and a little smaller, so every
+   tab is the same height. Four tabs share the row; a row of five (the
+   seller's list) cannot fit the width, so it scrolls sideways instead of
+   squeezing the words into each other. */
 @media (max-width: 640px) {
+    .filter-tabs {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .filter-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
     .filter-tabs .category-tab {
-        flex-wrap: wrap;
-        gap: 2px 5px;
-        padding: 6px 4px;
-        font-size: 0.8rem;
-        line-height: 1.2;
+        flex: 1 0 auto;
+        gap: 4px;
+        padding: 8px 10px;
+        font-size: 0.78rem;
+        white-space: nowrap;
     }
 
     .filter-tabs .tab-count {
+        min-width: 16px;
         margin-left: 0;
+        padding: 0 4px;
+        font-size: 0.66rem;
     }
 }
 

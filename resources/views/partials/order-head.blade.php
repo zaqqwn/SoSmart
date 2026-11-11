@@ -64,9 +64,11 @@
     @if ($order->status === 'cancelled')
         <p class="order-stage">Cancelled before payment was verified.</p>
     @else
+        {{-- Completed is the end of the line, so every segment is solid; there
+             is no "current step" left to outline. --}}
         <div class="order-steps" aria-hidden="true">
             @foreach ($stages as $index => $stage)
-                <i class="@if ($index < $reached) done @elseif ($index === $reached) now @endif"></i>
+                <i class="@if ($index < $reached || $order->status === 'completed') done @elseif ($index === $reached) now @endif"></i>
             @endforeach
         </div>
         <p class="order-stage">Step {{ $reached + 1 }} of 5 &middot; {{ $stageLabel }}</p>
