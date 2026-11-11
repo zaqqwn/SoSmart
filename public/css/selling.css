@@ -210,10 +210,9 @@ select.input-field {
 .buyer-note {
     margin: 0 24px 24px;
     padding: 14px 16px;
-    border: 1px solid var(--border);
-    border-top: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
 }
 
 .buyer-note h2 {

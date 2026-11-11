@@ -20,13 +20,9 @@
         {{-- ================= WHAT WAS ORDERED ================= --}}
         <article class="detail-main">
 
-            <div class="order-head">
-                <div>
-                    <span class="eyebrow-label">Order #{{ $order->id }}</span>
-                    <h1>{{ $order->sourceLabel() }}</h1>
-                </div>
-                @include('partials.order-status', ['status' => $order->status, 'viewer' => 'seller'])
-            </div>
+            @include('partials.order-head', ['order' => $order, 'viewer' => 'seller'])
+
+            <p class="visually-hidden">Status: @include('partials.order-status', ['status' => $order->status, 'viewer' => 'seller'])</p>
 
             {{-- --- WHOSE MOVE IT IS --- --}}
             {{--
@@ -131,55 +127,11 @@
         {{-- ================= BUYER, SUMMARY, ACTIONS ================= --}}
         <aside class="detail-side">
 
-            <div class="seller-card">
-                <h2>Ordered by</h2>
-                <p class="seller-name">{{ $order->buyer->user->name }}</p>
-            </div>
-
-            <div class="seller-card">
-                <h2>Summary</h2>
-                <dl class="summary-list">
-                    <div>
-                        <dt>Placed</dt>
-                        <dd>{{ $order->order_date?->format('j M Y, g:ia') }}</dd>
-                    </div>
-                    <div>
-                        <dt>Unit price</dt>
-                        <dd>RM{{ $order->agreed_price }}</dd>
-                    </div>
-                    @if ($order->selected_option)
-                        <div>
-                            <dt>Selected option</dt>
-                            <dd>{{ $order->selected_option }}</dd>
-                        </div>
-                    @endif
-                    <div>
-                        <dt>Quantity</dt>
-                        <dd>{{ $order->quantity }}</dd>
-                    </div>
-                    <div class="summary-total">
-                        <dt>You receive</dt>
-                        <dd>{{ $order->displayTotal() }}</dd>
-                    </div>
-                </dl>
-            </div>
-
-            {{-- --- WHAT THE BUYER SENT --- --}}
-            {{-- Summary remains visible after the review is complete. --}}
-            @if ($order->payment)
-                <div class="seller-card">
-                    <h2>Payment</h2>
-                    @include('partials.payment-status', ['payment' => $order->payment])
-                    <a href="{{ route('payments.receipt', $order) }}" target="_blank"
-                       class="receipt-link-inline">View the receipt</a>
-                </div>
-            @endif
-
             {{-- --- ACTIONS --- --}}
             {{--
-                Each button appears only when the model says the move is legal.
-                The controller checks again on submit: the buyer may have
-                cancelled while this page sat open.
+                First, so a thumb finds them. Each button appears only when the
+                model says the move is legal. The controller checks again on
+                submit: the buyer may have cancelled while this page sat open.
             --}}
             @if ($order->status === 'pending')
                 <form method="POST" action="{{ route('selling.orders.accept', $order) }}">
@@ -206,6 +158,35 @@
                     </p>
                 </form>
             @endif
+
+            {{-- --- WHAT THE BUYER SENT --- --}}
+            {{-- Stays visible after the review is complete. --}}
+            @if ($order->payment)
+                <div class="seller-card">
+                    <h2>Payment</h2>
+                    @include('partials.payment-status', ['payment' => $order->payment])
+                    <a href="{{ route('payments.receipt', $order) }}" target="_blank"
+                       class="receipt-link-inline">View the receipt</a>
+                </div>
+            @endif
+
+            <div class="seller-card">
+                <h2>Details</h2>
+                <dl class="summary-list">
+                    <div>
+                        <dt>Buyer</dt>
+                        <dd>{{ $order->buyer->user->name }}</dd>
+                    </div>
+                    <div>
+                        <dt>Placed</dt>
+                        <dd>{{ $order->order_date?->format('j M, g:ia') }}</dd>
+                    </div>
+                    <div class="summary-total">
+                        <dt>You receive</dt>
+                        <dd>{{ $order->displayTotal() }}</dd>
+                    </div>
+                </dl>
+            </div>
 
         </aside>
 

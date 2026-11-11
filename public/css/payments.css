@@ -117,12 +117,13 @@
 }
 
 /* --- UC18 VERIFY PAYMENT: REVIEW BEFORE THE WORK STARTS --- */
+/* The seller's receipt check is their move, so it sits on peach. */
 .payment-review {
     margin: 0 24px 24px;
     padding: 22px;
-    border: 1px solid var(--gold-border);
+    border: 0;
     border-radius: var(--radius);
-    background: var(--gold-light);
+    background: var(--warm);
 }
 .review-heading {
     display: flex;
@@ -173,10 +174,10 @@
     white-space: nowrap;
 }
 .payment-review .field-hint {
-    color: var(--gold-dark);
+    color: var(--warm-dark);
 }
 .pay-panel {
-    border-top: 4px solid var(--forest);
+    border-top: 4px solid var(--pri);
 }
 @media (max-width: 560px) {
     .payment-review {

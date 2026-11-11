@@ -149,14 +149,6 @@
     font-weight: 700;
 }
 
-/* The same rule on the order page itself: the next-step panel turns amber
-   when the move belongs to whoever is reading it. */
-.next-step.is-yours {
-    background: var(--gold-light);
-    border-color: var(--gold-border);
-    color: var(--gold-dark);
-}
-
 .order-side {
     flex-shrink: 0;
     text-align: right;
@@ -175,101 +167,126 @@
     color: var(--ink-muted);
 }
 
-/* --- DETAIL HEADER --- */
-.order-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 20px 24px 16px;
+/* --- ORDER PAGE TOP (partials/order-head) --- */
+/* One big word, a five-segment bar, then the item. Replaces the old
+   five-row timeline: the same information, read in a glance. */
+.order-top {
+    padding: 22px 24px 20px;
+    border-bottom: 1px solid var(--line);
 }
 
-.order-head h1 {
-    margin-top: 4px;
-    font-size: 1.3rem;
-}
-
-/* --- TIMELINE --- */
-.order-progress {
-    padding: 4px 24px 8px;
-}
-
-.timeline {
-    list-style: none;
-}
-
-.timeline-step {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 7px 0 7px 2px;
-    font-size: 0.86rem;
-    color: var(--ink-muted);
-}
-
-/* The connecting line, drawn behind each dot except the first. */
-.timeline-step + .timeline-step::before {
-    content: '';
-    position: absolute;
-    left: 6px;
-    top: -8px;
-    width: 1px;
-    height: 16px;
-    background: var(--border);
-}
-
-/* A flex child will not wrap below its longest word unless min-width is 0, so
-   a long step name would push the dot out of line instead of wrapping. */
-.timeline-label {
-    min-width: 0;
-}
-
-.timeline-dot {
-    flex-shrink: 0;
-    width: 13px;
-    height: 13px;
-    border: 2px solid var(--border);
-    border-radius: 50%;
-    background: #fff;
-}
-
-.timeline-step.is-done {
-    color: var(--ink-soft);
-}
-
-.timeline-step.is-done .timeline-dot {
-    background: var(--forest-border);
-    border-color: var(--forest-border);
-}
-
-.timeline-step.is-current {
-    color: var(--ink);
+.order-top-id {
+    color: var(--soft);
+    font-size: 0.8rem;
     font-weight: 600;
 }
 
-.timeline-step.is-current .timeline-dot {
-    background: var(--forest);
-    border-color: var(--forest);
-    box-shadow: 0 0 0 3px var(--forest-light);
+.order-word {
+    margin-top: 2px;
+    font-size: 2rem;
+    line-height: 1.1;
 }
 
-.cancelled-note {
-    padding: 10px 0 14px;
-    font-size: 0.88rem;
-    color: var(--danger);
+.order-steps {
+    display: flex;
+    gap: 5px;
+    margin-top: 14px;
+}
+
+.order-steps i {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--line);
+}
+
+.order-steps i.done {
+    background: var(--pri);
+}
+
+.order-steps i.now {
+    background: var(--tint);
+    outline: 2px solid var(--pri);
+    outline-offset: -2px;
+}
+
+/* When it is this reader's move, the current segment is peach. */
+.order-top.is-yours .order-steps i.now {
+    background: var(--warm);
+    outline-color: var(--warm-border);
+}
+
+.order-top.is-cancelled .order-word {
+    color: var(--soft);
+}
+
+.order-stage {
+    margin-top: 8px;
+    color: var(--soft);
+    font-size: 0.86rem;
+}
+
+.order-item {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    margin-top: 18px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.order-item .order-thumb {
+    width: 60px;
+    height: 60px;
+    flex-basis: 60px;
+    border-radius: 14px;
+}
+
+.order-item-text {
+    min-width: 0;
+}
+
+.order-item-text strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.order-item-text span {
+    display: block;
+    margin-top: 2px;
+    color: var(--soft);
+    font-size: 0.82rem;
+}
+
+.order-item-total {
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 800;
 }
 
 /* --- WHAT TO DO NEXT --- */
 .next-step {
-    margin: 8px 24px 24px;
+    margin: 18px 24px 24px;
     padding: 14px 16px;
-    border-radius: var(--radius-sm);
-    background: var(--cream);
-    border: 1px solid var(--border);
-    font-size: 0.87rem;
-    color: var(--ink-soft);
+    border-radius: var(--radius);
+    background: var(--tint);
+    border: 0;
+    font-size: 0.9rem;
+    color: var(--ink);
     line-height: 1.55;
+}
+
+.next-step.is-yours {
+    background: var(--warm);
+    color: var(--ink);
+}
+
+.next-step.is-yours strong {
+    color: var(--warm-dark);
 }
 
 /* --- SUMMARY LIST --- */
@@ -302,7 +319,19 @@
 .summary-total dd {
     font-size: 1.05rem;
     font-weight: 700;
-    color: var(--forest);
+    color: var(--pri);
+}
+
+/* A note is a sentence, not a value: it goes under its label. */
+.summary-note {
+    flex-direction: column;
+    gap: 2px !important;
+}
+
+.summary-note dd {
+    text-align: left;
+    font-weight: 400;
+    color: var(--ink);
 }
 
 /* --- THE BUYER'S NOTE --- */
@@ -323,9 +352,9 @@
 .order-review-card {
     margin: 0 24px 24px;
     padding: 20px;
-    border: 1px solid var(--gold-border);
+    border: 1px solid var(--line);
     border-radius: var(--radius);
-    background: linear-gradient(120deg, var(--gold-light), #fff 62%);
+    background: var(--card);
 }
 
 .review-panel-heading,
@@ -349,8 +378,8 @@
     height: 42px;
     flex: 0 0 42px;
     border-radius: 50%;
-    background: var(--gold);
-    color: #4e340a;
+    background: var(--warm);
+    color: var(--warm-dark);
 }
 
 .order-review-icon .ui-icon {
@@ -421,10 +450,9 @@
 }
 
 .review-rating-choice input:checked + span {
-    border-color: var(--gold);
-    background: var(--gold-light);
-    color: var(--gold-dark);
-    box-shadow: 0 0 0 2px rgba(252, 171, 40, 0.17);
+    border-color: var(--warm-border);
+    background: var(--warm);
+    color: var(--warm-dark);
 }
 
 .review-rating-choice input:focus-visible + span {
@@ -474,29 +502,15 @@
 }
 .order-row {
     padding: 20px;
-    box-shadow: 0 2px 10px rgba(22, 33, 15, 0.025);
 }
 .order-row:focus-within {
-    outline: 3px solid var(--forest);
+    outline: 3px solid var(--pri);
     outline-offset: 3px;
 }
-.order-head {
-    background: var(--cream-dark);
-    border-bottom: 1px solid var(--cream-dark);
-    margin-bottom: 18px;
-}
 .summary-total {
-    background: var(--forest-light);
+    background: var(--tint);
     padding: 12px !important;
     border-radius: var(--radius-sm);
-}
-.timeline-step {
-    padding-top: 12px;
-    padding-bottom: 12px;
-}
-.timeline-step + .timeline-step::before {
-    height: 25px;
-    top: -12px;
 }
 @media (max-width: 560px) {
     .order-row, .order-head {
@@ -531,6 +545,18 @@
         margin-right: 16px;
         margin-left: 16px;
         padding: 16px;
+    }
+
+    .order-top {
+        padding: 18px 16px 16px;
+    }
+
+    .order-word {
+        font-size: 1.7rem;
+    }
+
+    .next-step {
+        margin: 16px 16px 20px;
     }
 
     .review-rating-options {

@@ -245,8 +245,9 @@ class PlaceOrderTest extends TestCase
 
         $this->actingAs($buyer)->get("/orders/{$order->id}")
             ->assertOk()
-            ->assertSee('Selected option')
-            ->assertSee('UiTM to Melaka Sentral');
+            // The snapshotted choice, not the renamed option, is what the page shows.
+            ->assertSee('UiTM to Melaka Sentral')
+            ->assertDontSee('Renamed later');
     }
 
     public function test_an_option_is_required_and_must_belong_to_the_ordered_listing(): void

@@ -117,21 +117,19 @@
     color: var(--pri-ink);
 }
 
-/* On a phone the five seller tabs would not fit a single row of pills, so
-   the segmented row scrolls sideways instead of squeezing the labels. */
+/* On a phone the tabs keep sharing the row equally; the count sits under
+   the word when there is no room beside it, so nothing is cut off. */
 @media (max-width: 640px) {
-    .filter-tabs {
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-
-    .filter-tabs::-webkit-scrollbar {
-        display: none;
-    }
-
     .filter-tabs .category-tab {
-        flex: 1 0 auto;
-        padding: 8px 14px;
+        flex-wrap: wrap;
+        gap: 2px 5px;
+        padding: 6px 4px;
+        font-size: 0.8rem;
+        line-height: 1.2;
+    }
+
+    .filter-tabs .tab-count {
+        margin-left: 0;
     }
 }
 

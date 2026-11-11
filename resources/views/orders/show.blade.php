@@ -16,54 +16,12 @@
 
     <div class="detail-grid">
 
-        {{-- ================= PROGRESS ================= --}}
+        {{-- ================= WHERE THE ORDER IS ================= --}}
         <article class="detail-main">
-            <div class="order-head">
-                <div>
-                    <span class="eyebrow-label">Order #{{ $order->id }}</span>
-                    <h1>{{ $order->sourceLabel() }}</h1>
-                </div>
-                @include('partials.order-status', ['status' => $order->status])
-            </div>
+            @include('partials.order-head', ['order' => $order, 'viewer' => 'buyer'])
 
-            <div class="order-progress">
-
-                @if ($order->status === 'cancelled')
-
-                    <p class="cancelled-note">
-                        This order was cancelled. Nothing further will happen to it.
-                    </p>
-
-                @else
-                    @php
-                        // The lifecycle as the buyer experiences it. The index
-                        // of the current status decides which steps are done.
-                        $steps = [
-                            'pending'     => 'Order placed',
-                            'accepted'    => 'Seller accepted',
-                            'in_progress' => 'Payment verified, work started',
-                            'delivered'   => 'Delivered by seller',
-                            'completed'   => 'You confirmed receipt',
-                        ];
-                        $order_of = array_flip(array_keys($steps));
-                        $current  = $order_of[$order->status];
-                    @endphp
-
-                    <ol class="timeline">
-                        @foreach ($steps as $key => $label)
-                            @php $index = $order_of[$key]; @endphp
-                            <li class="timeline-step
-                                @if ($index < $current) is-done
-                                @elseif ($index === $current) is-current
-                                @endif">
-                                <span class="timeline-dot" aria-hidden="true"></span>
-                                <span class="timeline-label">{{ $label }}</span>
-                            </li>
-                        @endforeach
-                    </ol>
-                @endif
-
-            </div>
+            {{-- The badge keeps the status in words for screen readers and tests. --}}
+            <p class="visually-hidden">Status: @include('partials.order-status', ['status' => $order->status])</p>
 
             {{-- --- WHAT THE BUYER SHOULD DO NOW --- --}}
             {{-- Amber with "Your move." when the buyer is holding the order up,
@@ -172,58 +130,30 @@
         {{-- ================= SUMMARY AND ACTIONS ================= --}}
         <aside class="detail-side">
 
-            <div class="seller-card">
-                <h2>Sold by</h2>
-                <p class="seller-name">{{ $order->seller->user->name }}</p>
-            </div>
-
-            <div class="seller-card">
-                <h2>Summary</h2>
-                <dl class="summary-list">
-                    <div>
-                        <dt>Placed</dt>
-                        <dd>{{ $order->order_date?->format('j M Y, g:ia') }}</dd>
-                    </div>
-                    <div>
-                        <dt>Unit price</dt>
-                        <dd>RM{{ $order->agreed_price }}</dd>
-                    </div>
-                    @if ($order->selected_option)
-                        <div>
-                            <dt>Selected option</dt>
-                            <dd>{{ $order->selected_option }}</dd>
-                        </div>
-                    @endif
-                    <div>
-                        <dt>Quantity</dt>
-                        <dd>{{ $order->quantity }}</dd>
-                    </div>
-                    <div class="summary-total">
-                        <dt>Total</dt>
-                        <dd>{{ $order->displayTotal() }}</dd>
-                    </div>
-                </dl>
-
-                @if ($order->notes)
-                    <div class="order-notes">
-                        <h2>Your note</h2>
-                        <p>{{ $order->notes }}</p>
-                    </div>
-                @endif
-            </div>
-
             {{-- --- ACTIONS --- --}}
             {{--
-                Each button is only rendered when the model says the move is
-                legal. The controller checks again on submit, because the
-                seller may have changed the order since this page loaded.
+                First, so a thumb finds them. Each button is only rendered
+                when the model says the move is legal. The controller checks
+                again on submit, because the seller may have changed the order
+                since this page loaded.
             --}}
             {{-- UC09 Make Payment. Payment is only possible while the order is accepted,
                  and only until a receipt is with the seller or verified. --}}
             @if ($order->status === 'accepted' && ! $order->payment?->isPending())
                 <a href="{{ route('payments.create', $order) }}" class="btn btn-primary btn-block">
-                    {{ $order->payment?->isRejected() ? 'Upload a new receipt' : 'Pay '.$order->displayTotal() }}
+                    @if ($order->payment?->isRejected())
+                        Upload a new receipt
+                    @else
+                        Pay now <span class="btn-value">{{ $order->displayTotal() }}</span>
+                    @endif
                 </a>
+            @endif
+
+            @if ($order->status === 'delivered')
+                <form method="POST" action="{{ route('orders.received', $order) }}">
+                    @csrf
+                    <button type="submit" class="btn btn-primary btn-block">I received this</button>
+                </form>
             @endif
 
             @if ($order->payment)
@@ -235,12 +165,25 @@
                 </div>
             @endif
 
-            @if ($order->status === 'delivered')
-                <form method="POST" action="{{ route('orders.received', $order) }}">
-                    @csrf
-                    <button type="submit" class="btn btn-primary btn-block">I received this</button>
-                </form>
-            @endif
+            <div class="seller-card">
+                <h2>Details</h2>
+                <dl class="summary-list">
+                    <div>
+                        <dt>Seller</dt>
+                        <dd>{{ $order->seller->user->name }}</dd>
+                    </div>
+                    <div>
+                        <dt>Placed</dt>
+                        <dd>{{ $order->order_date?->format('j M, g:ia') }}</dd>
+                    </div>
+                    @if ($order->notes)
+                        <div class="summary-note">
+                            <dt>Your note</dt>
+                            <dd>{{ $order->notes }}</dd>
+                        </div>
+                    @endif
+                </dl>
+            </div>
 
             @if ($order->canBeCancelled())
                 <form method="POST" action="{{ route('orders.cancel', $order) }}">

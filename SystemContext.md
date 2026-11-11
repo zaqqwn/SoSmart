@@ -855,6 +855,21 @@ These are resolved behaviours that must not regress:
 
 ## 12. Test evidence
 
+11 November UI/UX enhancement step 4 (order pages): both the buyer's and the seller's order page
+now open with the shared `partials/order-head`: “Order #n”, one big status word written for the
+reader (buyer “Pay Danish” / seller “Check the receipt” for the same order), a five-segment
+progress bar (current segment peach when it is the reader's move), “Step n of 5 · stage”, and the
+item row (picture, title, option/quantity/other party, total). The old five-row timeline, the
+separate “Sold by / Ordered by” and “Summary” cards are gone; a “Details” card keeps the other
+party, placed time and note, and the seller's “You receive”. Action buttons come first in the side
+column. The status badge is kept visually hidden for screen readers and tests. The seller's
+receipt-check panel is peach; review panels are white; no green or amber remains in `orders.css`,
+`payments.css` or `selling.css` for these screens. Phone filter tabs now share the width (count
+wraps under the word) instead of scrolling. One test updated (“Selected option” label removed;
+the snapshotted option text is still asserted). Full MySQL suite **337 tests, 1,720 assertions**.
+Renders checked at 390px and 1280px for a buyer order (accepted, delivered) and a seller order
+(pending, receipt pending).
+
 11 November status filters: the student lists' status filters (My orders, Incoming orders,
 Broadcast list) are one segmented row (`.filter-tabs` in `components.css`): equal-width tabs
 spanning the content width, “All” first, the current tab a white pill; the row scrolls sideways
