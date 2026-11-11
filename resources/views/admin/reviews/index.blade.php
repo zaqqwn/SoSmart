@@ -23,8 +23,8 @@
     @if ($term !== '' || $ratingFilter !== null)<a href="{{ route('admin.reviews.index', ['status' => $statusFilter]) }}" class="btn btn-secondary">Clear</a>@endif
 </form>
 
-<nav class="category-tabs admin-filter-tabs" aria-label="Filter reviews by status">
-    @foreach (['visible' => 'Visible', 'removed' => 'Removed', 'all' => 'All'] as $value => $label)
+<nav class="category-tabs filter-tabs admin-filter-tabs" aria-label="Filter reviews by status">
+    @foreach (['all' => 'All', 'visible' => 'Visible', 'removed' => 'Removed'] as $value => $label)
         @php
             $count = $value === 'all'
                 ? $summary['visible'] + $summary['removed']

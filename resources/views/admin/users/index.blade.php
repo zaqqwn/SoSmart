@@ -30,7 +30,7 @@
 </form>
 
 {{-- ================= STATUS FILTERS ================= --}}
-<nav class="category-tabs admin-filter-tabs" aria-label="Filter accounts by status">
+<nav class="category-tabs filter-tabs admin-filter-tabs" aria-label="Filter accounts by status">
     @foreach (['all' => 'All', 'verified' => 'Verified', 'unverified' => 'Unverified', 'suspended' => 'Suspended'] as $value => $label)
         <a href="{{ route('admin.users.index', array_filter(['status' => $value, 'q' => $term])) }}"
            class="category-tab @if ($filter === $value) is-active @endif">

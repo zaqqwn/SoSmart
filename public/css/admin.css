@@ -5,7 +5,7 @@
    ========================================================================== */
 
 .admin-page {
-    background: #f4f5f1;
+    background: var(--cream-dark);
 }
 
 /* --- TOP BAR --- */
@@ -16,9 +16,9 @@
     gap: 24px;
     min-height: 70px;
     padding: 10px 28px;
-    border-bottom: 1px solid #dfe2d9;
+    border-bottom: 1px solid var(--line);
     background: #fff;
-    box-shadow: 0 2px 14px rgba(22, 33, 15, 0.035);
+    box-shadow: 0 2px 14px rgba(36, 20, 63, 0.035);
 }
 
 .admin-brand,
@@ -102,8 +102,8 @@
 .admin-sidebar {
     min-height: calc(100vh - 70px);
     padding: 27px 18px;
-    border-right: 1px solid #dfe2d9;
-    background: #f9faf7;
+    border-right: 1px solid var(--line);
+    background: var(--card);
 }
 
 .admin-sidebar-heading {
@@ -119,7 +119,7 @@
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    background: #e7ece4;
+    background: var(--tint);
     color: var(--forest-dark);
     font-size: 0.82rem;
     font-weight: 700;
@@ -182,7 +182,7 @@ a.admin-menu-link:hover {
 }
 
 .admin-menu-link.is-disabled {
-    color: #8b9385;
+    color: var(--soft);
     cursor: default;
 }
 
@@ -228,7 +228,7 @@ a.admin-menu-link:hover {
     align-items: baseline;
     gap: 8px;
     padding: 10px 14px;
-    border: 1px solid #dfe2d9;
+    border: 1px solid var(--line);
     border-radius: var(--radius);
     background: #fff;
 }
@@ -285,10 +285,10 @@ a.admin-menu-link:hover {
     max-width: 1120px;
     margin-top: 20px;
     overflow-x: auto;
-    border: 1px solid #dfe2d9;
+    border: 1px solid var(--line);
     border-radius: var(--radius);
     background: #fff;
-    box-shadow: 0 4px 18px rgba(22, 33, 15, 0.035);
+    box-shadow: 0 4px 18px rgba(36, 20, 63, 0.035);
 }
 
 .admin-table {
@@ -300,13 +300,13 @@ a.admin-menu-link:hover {
 .admin-table th,
 .admin-table td {
     padding: 14px 16px;
-    border-bottom: 1px solid #edf0e9;
+    border-bottom: 1px solid var(--line);
     text-align: left;
     vertical-align: middle;
 }
 
 .admin-table th {
-    background: #f8faf6;
+    background: var(--cream-dark);
     color: var(--ink-muted);
     font-size: 0.68rem;
     font-weight: 700;
@@ -319,7 +319,7 @@ a.admin-menu-link:hover {
 }
 
 .admin-table tbody tr:hover {
-    background: #fbfcf9;
+    background: var(--cream-dark);
 }
 
 .admin-user-cell {
@@ -380,7 +380,7 @@ a.admin-menu-link:hover {
 .role-pill {
     padding: 3px 8px;
     border-radius: 999px;
-    background: #edf1eb;
+    background: var(--tint);
     color: var(--ink-soft);
     font-size: 0.68rem;
     font-weight: 600;
@@ -524,14 +524,14 @@ a.admin-menu-link:hover {
     gap: 20px;
     max-width: 1120px;
     padding: 22px;
-    border: 1px solid #dfe2d9;
+    border: 1px solid var(--line);
     border-radius: var(--radius);
-    background: linear-gradient(120deg, #fff, #f7faf5);
+    background: var(--card);
 }
 
 .admin-content-hero.is-removed {
-    border-color: #efcaca;
-    background: linear-gradient(120deg, #fff, #fff7f7);
+    border-color: var(--danger-border-soft);
+    background: var(--danger-light);
 }
 
 .admin-content-media {
@@ -596,14 +596,14 @@ a.admin-menu-link:hover {
     gap: 18px;
     align-items: center;
     padding: 18px;
-    border: 1px solid #dfe2d9;
+    border: 1px solid var(--line);
     border-radius: var(--radius);
     background: #fff;
 }
 
 .admin-review-card.is-removed {
-    border-color: #efd5d5;
-    background: #fffafa;
+    border-color: var(--danger-border-soft);
+    background: var(--danger-light);
 }
 
 .admin-review-rating {
@@ -674,7 +674,7 @@ a.admin-menu-link:hover {
 .admin-category-card {
     position: relative;
     padding: 19px 19px 17px 86px;
-    border: 1px solid #dfe2d9;
+    border: 1px solid var(--line);
     border-radius: var(--radius);
     background: #fff;
 }
@@ -702,7 +702,7 @@ a.admin-menu-link:hover {
     justify-content: space-between;
     gap: 20px;
     padding-bottom: 13px;
-    border-bottom: 1px solid #edf0e9;
+    border-bottom: 1px solid var(--line);
 }
 
 .admin-category-heading h2 {
@@ -724,7 +724,7 @@ a.admin-menu-link:hover {
 .admin-category-counts span {
     padding: 6px 9px;
     border-radius: 8px;
-    background: #f5f7f3;
+    background: var(--cream-dark);
     color: var(--ink-muted);
     font-size: 0.7rem;
 }
@@ -742,7 +742,7 @@ a.admin-menu-link:hover {
 }
 
 .btn-danger-text:disabled {
-    color: #a5aaa1;
+    color: var(--soft);
     cursor: not-allowed;
 }
 
@@ -764,7 +764,7 @@ a.admin-menu-link:hover {
 
 .admin-readonly-note {
     padding: 8px 11px;
-    border: 1px solid #dfe2d9;
+    border: 1px solid var(--line);
     border-radius: 999px;
     background: #fff;
 }
@@ -794,10 +794,10 @@ a.admin-menu-link:hover {
     gap: 13px;
     min-height: 90px;
     padding: 17px;
-    border: 1px solid #dfe2d9;
+    border: 1px solid var(--line);
     border-radius: var(--radius);
     background: #fff;
-    box-shadow: 0 3px 13px rgba(22, 33, 15, 0.025);
+    box-shadow: 0 3px 13px rgba(36, 20, 63, 0.025);
 }
 
 .admin-kpi-icon {
@@ -840,13 +840,13 @@ a.admin-menu-link:hover {
 }
 
 .admin-kpi-broadcast {
-    border-color: #ecd8ae;
-    background: #fffaf0;
+    border-color: var(--danger-border-soft);
+    background: var(--urgent-tint);
 }
 
 .admin-kpi-broadcast .admin-kpi-icon {
-    background: #fff0cf;
-    color: #a85b00;
+    background: var(--urgent);
+    color: var(--urgent-ink);
 }
 
 .admin-dashboard-grid {
@@ -897,7 +897,7 @@ a.admin-menu-link:hover {
     gap: 11px;
     align-items: center;
     padding: 12px 18px;
-    border-bottom: 1px solid #edf0e9;
+    border-bottom: 1px solid var(--line);
     color: var(--ink);
 }
 
@@ -908,7 +908,7 @@ a.admin-menu-link:hover {
 
 .admin-compact-row:hover,
 .admin-broadcast-compact-row:hover {
-    background: #fafcf8;
+    background: var(--cream-dark);
     text-decoration: none;
 }
 
@@ -951,7 +951,7 @@ a.admin-menu-link:hover {
     gap: 10px;
     align-items: center;
     padding: 13px 17px;
-    border-bottom: 1px solid #f0eadf;
+    border-bottom: 1px solid var(--line);
     color: var(--ink);
 }
 
@@ -961,8 +961,8 @@ a.admin-menu-link:hover {
     width: 36px;
     height: 36px;
     border-radius: 9px;
-    background: #fff0cf;
-    color: #a85b00;
+    background: var(--urgent);
+    color: var(--urgent-ink);
 }
 
 .admin-broadcast-compact-icon svg {
@@ -971,8 +971,8 @@ a.admin-menu-link:hover {
 }
 
 .admin-dashboard-broadcasts {
-    border-color: #eadfc9;
-    background: #fffdf8;
+    border-color: var(--danger-border-soft);
+    background: var(--urgent-tint);
 }
 
 .admin-panel-empty {
@@ -993,7 +993,7 @@ a.admin-menu-link:hover {
     display: flex;
     flex-direction: column;
     padding: 13px 15px;
-    border: 1px solid #dfe2d9;
+    border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     background: #fff;
 }
@@ -1013,11 +1013,6 @@ a.admin-menu-link:hover {
 .admin-transaction-search .admin-select {
     flex: 0 0 155px;
     padding-left: 11px;
-}
-
-.admin-order-tabs {
-    display: flex;
-    flex-wrap: wrap;
 }
 
 .admin-transaction-table-wrap,
@@ -1060,7 +1055,7 @@ a.admin-menu-link:hover {
     width: max-content;
     padding: 4px 9px;
     border-radius: 999px;
-    background: #edf1eb;
+    background: var(--tint);
     color: var(--ink-soft);
     font-size: 0.67rem;
     font-weight: 700;
@@ -1099,8 +1094,8 @@ a.admin-menu-link:hover {
 .transaction-payment-none,
 .transaction-broadcast-closed,
 .transaction-broadcast-expired {
-    background: #edf0eb;
-    color: #697064;
+    background: var(--tint);
+    color: var(--soft);
 }
 
 .admin-transaction-hero,
@@ -1110,9 +1105,9 @@ a.admin-menu-link:hover {
     gap: 19px;
     max-width: 1120px;
     padding: 22px;
-    border: 1px solid #dfe2d9;
+    border: 1px solid var(--line);
     border-radius: var(--radius);
-    background: linear-gradient(120deg, #fff, #f7faf5);
+    background: var(--card);
 }
 
 .admin-transaction-hero-icon,
@@ -1157,8 +1152,8 @@ a.admin-menu-link:hover {
     gap: 8px;
     margin-top: 13px;
     padding: 11px;
-    border-left: 3px solid var(--gold);
-    background: var(--gold-light);
+    border-left: 3px solid var(--pri);
+    background: var(--tint);
     color: var(--ink-soft);
     font-size: 0.72rem;
     line-height: 1.5;
@@ -1205,9 +1200,9 @@ a.admin-menu-link:hover {
     max-width: 1120px;
     margin-bottom: 18px;
     padding: 15px 17px;
-    border: 1px solid #ecd8ae;
+    border: 1px solid var(--danger-border-soft);
     border-radius: var(--radius);
-    background: #fff8e9;
+    background: var(--urgent-tint);
 }
 
 .admin-broadcast-summary-icon {
@@ -1216,8 +1211,8 @@ a.admin-menu-link:hover {
     width: 42px;
     height: 42px;
     border-radius: 11px;
-    background: #ffe8ba;
-    color: #a85b00;
+    background: var(--urgent);
+    color: var(--urgent-ink);
 }
 
 .admin-broadcast-summary > div {
@@ -1241,17 +1236,17 @@ a.admin-menu-link:hover {
 }
 
 .admin-broadcast-detail-head {
-    border-color: #ead7b1;
-    background: linear-gradient(120deg, #fff, #fff9ed);
+    border-color: var(--danger-border-soft);
+    background: var(--urgent-tint);
 }
 
 .admin-broadcast-detail-icon {
-    background: #fff0cf;
-    color: #a85b00;
+    background: var(--urgent);
+    color: var(--urgent-ink);
 }
 
 .admin-broadcast-description {
-    border-left: 3px solid var(--gold);
+    border-left: 3px solid var(--urgent);
 }
 
 .admin-response-list {
@@ -1266,7 +1261,7 @@ a.admin-menu-link:hover {
     gap: 14px;
     align-items: center;
     padding: 13px 0;
-    border-bottom: 1px solid #edf0e9;
+    border-bottom: 1px solid var(--line);
 }
 
 .admin-response-row:last-child {
@@ -1303,7 +1298,7 @@ a.admin-menu-link:hover {
 }
 
 .admin-response-price {
-    color: var(--gold-dark);
+    color: var(--urgent-dark);
     text-align: right;
 }
 
@@ -1348,10 +1343,10 @@ a.admin-menu-link:hover {
     gap: 18px;
     max-width: 1120px;
     padding: 23px;
-    border: 1px solid #dfe2d9;
+    border: 1px solid var(--line);
     border-radius: var(--radius);
-    background: linear-gradient(120deg, #fff, #f7faf5);
-    box-shadow: 0 4px 18px rgba(22, 33, 15, 0.035);
+    background: var(--card);
+    box-shadow: 0 4px 18px rgba(36, 20, 63, 0.035);
 }
 
 .admin-profile-avatar {
@@ -1388,7 +1383,7 @@ a.admin-menu-link:hover {
 
 .admin-panel {
     padding: 21px;
-    border: 1px solid #dfe2d9;
+    border: 1px solid var(--line);
     border-radius: var(--radius);
     background: #fff;
 }
@@ -1398,7 +1393,7 @@ a.admin-menu-link:hover {
     align-items: center;
     gap: 9px;
     padding-bottom: 14px;
-    border-bottom: 1px solid #edf0e9;
+    border-bottom: 1px solid var(--line);
 }
 
 .admin-panel-head .ui-icon {
@@ -1416,7 +1411,7 @@ a.admin-menu-link:hover {
     grid-template-columns: 125px minmax(0, 1fr);
     gap: 15px;
     padding: 11px 0;
-    border-bottom: 1px solid #f0f2ed;
+    border-bottom: 1px solid var(--line);
     font-size: 0.8rem;
 }
 
@@ -1442,7 +1437,7 @@ a.admin-menu-link:hover {
 
 .role-card {
     padding: 8px 12px;
-    border: 1px solid #dfe2d9;
+    border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     color: var(--ink-muted);
     font-size: 0.78rem;
@@ -1479,7 +1474,7 @@ a.admin-menu-link:hover {
     flex-direction: column;
     padding: 14px;
     border-radius: var(--radius-sm);
-    background: #f7f9f5;
+    background: var(--cream-dark);
 }
 
 .admin-stat-grid strong {
@@ -1530,7 +1525,7 @@ a.admin-menu-link:hover {
         min-height: auto;
         padding: 12px 20px;
         border-right: 0;
-        border-bottom: 1px solid #dfe2d9;
+        border-bottom: 1px solid var(--line);
     }
 
     .admin-sidebar-heading,

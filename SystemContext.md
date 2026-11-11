@@ -855,6 +855,17 @@ These are resolved behaviours that must not regress:
 
 ## 12. Test evidence
 
+11 November UI/UX enhancement step 6 (Admin, light pass): `admin.css` greenish neutrals
+(`#f4f5f1`, `#dfe2d9`, `#edf0e9` …) remapped to the lilac neutrals (`--cream-dark`, `--line`,
+`--tint`, `--soft`); every broadcast-only amber value (KPI card, compact rows, detail header,
+description edge, offer price) remapped to the urgent tokens; the read-only evidence note is lilac
+with a purple edge instead of peach. The blue “Admin” role pill is kept on purpose. All five Admin
+status filter rows use the shared segmented `.filter-tabs` row; Reviews now lists “All” first
+(default filter unchanged). `.category-tabs.filter-tabs` now carries the segmented-row rules, so a
+later plain `.category-tabs { gap: 8px }` can no longer reopen gaps between segments. Full MySQL
+suite **337 tests, 1,720 assertions**. Renders checked at 1440px (dashboard, orders & payments,
+order detail, broadcast detail) and 1280px (My orders filter row).
+
 11 November UI/UX enhancement step 5 (remaining student screens): listing detail on a phone now
 reads picture → title → price and order panel → description → reviews (`display: contents` on the
 content column with `order` and full-width children), with “Place order … RM5.00” on the button

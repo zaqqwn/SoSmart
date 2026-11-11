@@ -76,7 +76,9 @@
 /* The pills above are for picking one of many (categories). Status filters
    are a small fixed set, so they become one segmented row: every tab the
    same width, together spanning the line beneath. "All" comes first. */
-.filter-tabs {
+/* Two classes, so the later plain `.category-tabs { gap: 8px }` rule cannot
+   reopen gaps between the segments. */
+.category-tabs.filter-tabs {
     flex-wrap: nowrap;
     gap: 0;
     padding: 4px;

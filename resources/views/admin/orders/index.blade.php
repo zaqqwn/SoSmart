@@ -35,7 +35,7 @@
     @endif
 </form>
 
-<nav class="category-tabs admin-filter-tabs admin-order-tabs" aria-label="Filter orders by status">
+<nav class="category-tabs filter-tabs admin-filter-tabs admin-order-tabs" aria-label="Filter orders by status">
     <a href="{{ route('admin.orders.index', array_filter(['status' => 'all', 'payment' => $paymentFilter === 'all' ? null : $paymentFilter, 'source' => $sourceFilter === 'all' ? null : $sourceFilter, 'q' => $term])) }}" class="category-tab @if ($statusFilter === 'all') is-active @endif">All <span class="tab-count">{{ $summary['orders'] }}</span></a>
     @foreach (['pending' => 'Pending', 'accepted' => 'Accepted', 'in_progress' => 'In progress', 'delivered' => 'Delivered', 'completed' => 'Completed', 'cancelled' => 'Cancelled'] as $value => $label)
         <a href="{{ route('admin.orders.index', array_filter(['status' => $value, 'payment' => $paymentFilter === 'all' ? null : $paymentFilter, 'source' => $sourceFilter === 'all' ? null : $sourceFilter, 'q' => $term])) }}" class="category-tab @if ($statusFilter === $value) is-active @endif">{{ $label }} <span class="tab-count">{{ $summary['status_counts'][$value] }}</span></a>

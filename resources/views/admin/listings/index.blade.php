@@ -31,7 +31,7 @@
     @endif
 </form>
 
-<nav class="category-tabs admin-filter-tabs" aria-label="Filter listings by status">
+<nav class="category-tabs filter-tabs admin-filter-tabs" aria-label="Filter listings by status">
     @foreach (['all' => 'All', 'available' => 'Live', 'unavailable' => 'Paused', 'removed' => 'Removed'] as $value => $label)
         <a href="{{ route('admin.listings.index', array_filter(['status' => $value, 'category' => $categoryFilter, 'q' => $term])) }}"
            class="category-tab @if ($statusFilter === $value) is-active @endif">
