@@ -247,14 +247,15 @@
 
                         {{-- Display only. Order::fromListing() reads the real
                              price from the database when the form is sent. --}}
-                        <p class="order-total">
-                            Total <strong id="orderTotal">RM{{ $initialUnitPrice }}</strong>
-                        </p>
-
-                        <button type="submit" class="btn btn-primary btn-block">
-                            @include('partials.ui-icon', ['name' => 'bag'])
-                            Place order
-                        </button>
+                        {{-- "Place order … RM5.00": the total sits on the
+                             button itself, like the mock-up. order-total.js
+                             updates #orderTotal when the quantity changes. --}}
+                        <div class="order-submit">
+                            <button type="submit" class="btn btn-primary btn-block">
+                                Place order
+                                <strong id="orderTotal" class="btn-value">RM{{ $initialUnitPrice }}</strong>
+                            </button>
+                        </div>
 
                         <p class="form-footnote">
                             Seller confirms before you pay by DuitNow QR.

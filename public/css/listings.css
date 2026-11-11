@@ -238,17 +238,15 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--card);
     overflow: hidden;
-    box-shadow: 0 2px 10px rgba(46, 125, 50, 0.05);
-    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    transition: transform 0.15s, border-color 0.15s;
 }
 
 .listing-card:hover {
-    border-color: var(--forest-border);
-    box-shadow: 0 8px 22px rgba(22, 33, 15, 0.09);
+    border-color: var(--pri);
     transform: translateY(-2px);
 }
 
@@ -737,17 +735,17 @@
 
 .listing-order-panel {
     padding: 23px;
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    background: #fff;
-    box-shadow: 0 10px 32px rgba(22, 33, 15, 0.09);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--card);
 }
 
 .listing-order-price {
-    color: var(--forest);
-    font-size: 1.9rem;
+    color: var(--pri);
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 2rem;
     font-weight: 800;
-    letter-spacing: -0.035em;
+    line-height: 1.1;
 }
 
 .listing-order-unit {
@@ -831,16 +829,14 @@
     height: 17px;
 }
 
-.order-total {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding: 14px 0 16px;
-    margin-top: 3px;
-    border-top: 1px solid var(--cream-dark);
-    color: var(--ink-soft);
-    font-size: 0.84rem;
-    font-weight: 700;
+.order-submit {
+    margin-top: 6px;
+}
+
+.order-submit .btn {
+    justify-content: flex-start;
+    padding: 15px 22px;
+    font-size: 1rem;
 }
 
 .order-total strong {
@@ -891,12 +887,12 @@
 }
 
 .listing-order-notice-warning {
-    border-color: var(--gold-border);
-    background: var(--gold-light);
+    border-color: var(--warm-border);
+    background: var(--warm);
 }
 
 .listing-order-notice-warning > span {
-    color: var(--gold-dark);
+    color: var(--warm-dark);
 }
 
 .listing-order-panel > .btn {
@@ -904,21 +900,55 @@
 }
 
 .listing-card:focus-within {
-    outline: 3px solid var(--forest);
+    outline: 3px solid var(--pri);
     outline-offset: 3px;
 }
 
 @media (max-width: 880px) {
+    /* One column: picture and title, then the price and order form right
+       under them, then description and reviews. Nobody scrolls past two
+       reviews to find the price. */
     .listing-detail-layout {
-        grid-template-columns: 1fr;
+        display: flex;
+        flex-direction: column;
+        gap: 0;
     }
 
-    .listing-order-column {
-        position: static;
+    .listing-detail-content {
+        display: contents;
+    }
+
+    .listing-detail-media { order: 1; }
+    .listing-detail-heading { order: 2; }
+    .listing-order-column { order: 3; position: static; margin-top: 18px; }
+    .listing-detail-section { order: 4; }
+
+    /* With the content column dissolved, each child must fill the width. */
+    .listing-detail-media,
+    .listing-detail-heading,
+    .listing-order-column,
+    .listing-detail-section {
+        width: 100%;
     }
 
     .listing-order-panel {
-        max-width: 560px;
+        max-width: none;
+    }
+
+    /* The Place order button stays within thumb reach above the tab bar
+       while the form is on screen. */
+    .order-submit {
+        position: sticky;
+        bottom: calc(76px + env(safe-area-inset-bottom));
+        z-index: 30;
+        margin: 10px -4px 0;
+        padding: 4px;
+        border-radius: 999px;
+        background: var(--card);
+    }
+
+    .order-submit .btn {
+        box-shadow: 0 8px 24px rgba(75, 42, 134, 0.28);
     }
 
     .marketplace-shell {

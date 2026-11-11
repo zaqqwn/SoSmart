@@ -6,15 +6,15 @@
 /* --- PAYMENT STATUS COLOURS --- */
 /* The .status-badge shape comes from components.css. */
 .status-pay-pending {
-    background: var(--gold-light);
-    border-color: var(--gold-border);
-    color: var(--gold-dark);
+    background: var(--warm);
+    border-color: var(--warm-border);
+    color: var(--warm-dark);
 }
 
 .status-pay-verified {
-    background: var(--forest);
-    border-color: var(--forest);
-    color: #fff;
+    background: var(--pri);
+    border-color: var(--pri);
+    color: var(--pri-ink);
 }
 
 .status-pay-rejected {
@@ -42,8 +42,8 @@
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    background: var(--forest);
-    color: #fff;
+    background: var(--pri);
+    color: var(--pri-ink);
     font-size: 0.8rem;
     font-weight: 700;
 }
@@ -61,10 +61,11 @@
 .qr-holder {
     display: grid;
     place-items: center;
+    margin-top: 16px;
     padding: 24px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--line);
     border-radius: var(--radius);
-    background: #fff;
+    background: var(--card);
 }
 
 /* Fixed frame, so a QR photographed at any resolution shows the same size.
@@ -82,27 +83,32 @@
 }
 
 /* --- WHAT TO TRANSFER --- */
+/* The amount is the hero of this page: big, purple, on the lilac tint. */
 .amount-due {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
-    margin-top: 18px;
-    padding: 14px 16px;
-    border: 1px solid var(--forest-border);
+    gap: 2px 16px;
+    padding: 14px 18px;
     border-radius: var(--radius);
-    background: var(--forest-light);
-    font-size: 0.85rem;
-    color: var(--forest-dark);
+    background: var(--tint);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--pri);
 }
 
 .amount-due strong {
-    font-size: 1.4rem;
-    color: var(--forest);
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
 }
 
-.amount-note {
-    margin-top: 10px;
+.amount-due small {
+    grid-column: 1 / -1;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--soft);
 }
 
 /* --- LINKS TO THE STORED RECEIPT --- */
@@ -175,9 +181,6 @@
 }
 .payment-review .field-hint {
     color: var(--warm-dark);
-}
-.pay-panel {
-    border-top: 4px solid var(--pri);
 }
 @media (max-width: 560px) {
     .payment-review {

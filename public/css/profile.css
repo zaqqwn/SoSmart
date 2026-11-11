@@ -7,20 +7,17 @@
 .panel {
     padding: 22px 24px 24px;
     margin-bottom: 18px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--card);
 }
 
 .panel > h2 {
     padding-bottom: 14px;
     margin-bottom: 18px;
     border-bottom: 1px solid var(--cream-dark);
-    font-size: 1rem;
-    color: var(--forest-dark);
-}
-.panel {
-    box-shadow: 0 3px 16px rgba(22, 33, 15, 0.025);
+    font-size: 1.1rem;
+    color: var(--ink);
 }
 .panel > h2 .ui-icon {
     margin-right: 7px;

@@ -143,7 +143,6 @@
         min-width: 16px;
         margin-left: 0;
         padding: 0 4px;
-        font-size: 0.66rem;
     }
 }
 
@@ -541,7 +540,6 @@
 }
 .category-tabs {
     gap: 8px;
-    padding-bottom: 14px;
 }
 .category-tab {
     transition: background 0.15s, border-color 0.15s;

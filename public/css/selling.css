@@ -15,15 +15,15 @@
 /* --- LISTING STATE --- */
 /* The .status-badge shape comes from components.css. */
 .status-live {
-    background: var(--forest);
-    border-color: var(--forest);
-    color: #fff;
+    background: var(--pri);
+    border-color: var(--pri);
+    color: var(--pri-ink);
 }
 
 .status-paused {
     background: var(--cream-dark);
-    border-color: var(--border);
-    color: var(--ink-soft);
+    border-color: var(--line);
+    color: var(--soft);
 }
 
 /* --- AVAILABILITY PANEL (edit page) --- */
@@ -57,13 +57,13 @@
     align-items: center;
     gap: 16px;
     padding: 14px 18px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--line);
     border-radius: var(--radius);
-    background: #fff;
+    background: var(--card);
 }
 
 .selling-row:hover {
-    border-color: var(--forest-border);
+    border-color: var(--pri);
 }
 
 /* A paused listing is dimmed, so a glance down the list shows what is live. */
@@ -73,8 +73,8 @@
 }
 
 .selling-row.is-removed {
-    border-color: #efd0d0;
-    background: #fffafa;
+    border-color: var(--danger-border-soft);
+    background: var(--danger-light);
 }
 
 .selling-row.is-removed .selling-thumb,
@@ -94,9 +94,9 @@
     place-items: center;
     width: 52px;
     height: 52px;
-    border-radius: var(--radius-sm);
-    background: var(--forest-light);
-    color: var(--forest);
+    border-radius: 14px;
+    background: var(--warm);
+    color: var(--warm-dark);
     overflow: hidden;
 }
 
@@ -160,19 +160,28 @@
     padding: 0 6px;
 }
 
-/* Stack the row on a narrow screen rather than squeezing the buttons. */
+/* On a phone: picture, text and badge on the first line; Edit and Delete
+   on a second line, right-aligned, so the row never has empty space. */
 @media (max-width: 640px) {
     .selling-row {
         flex-wrap: wrap;
+        gap: 10px 12px;
+        padding: 12px 14px;
     }
 
     .selling-main {
-        flex-basis: calc(100% - 68px);
+        flex: 1 1 0;
+    }
+
+    .selling-state {
+        order: 0;
     }
 
     .selling-actions {
         width: 100%;
         justify-content: flex-end;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
     }
 }
 
@@ -231,16 +240,14 @@ select.input-field {
     gap: 14px;
     padding: 18px 20px;
     margin: 18px 0;
-    border: 1px solid var(--gold-border);
+    border: 1px solid var(--warm-border);
     border-radius: var(--radius);
-    background: var(--gold-light);
+    background: var(--warm);
     color: var(--ink);
-    box-shadow: 0 3px 12px rgba(138, 83, 10, 0.04);
 }
 .attention-banner:hover {
-    border-color: var(--gold);
+    border-color: var(--warm-dark);
     text-decoration: none;
-    background: #fff4d9;
 }
 .attention-banner > .ui-icon:last-child {
     margin-left: auto;
@@ -260,9 +267,6 @@ select.input-field {
 }
 .selling-header h1 {
     font-size: 1.85rem;
-}
-.selling-row {
-    box-shadow: 0 2px 9px rgba(22, 33, 15, 0.025);
 }
 .selling-thumb {
     width: 60px;

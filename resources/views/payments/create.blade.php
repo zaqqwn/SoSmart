@@ -19,8 +19,8 @@
         <span class="eyebrow-label">Order #{{ $order->id }}</span>
         <h1>Pay {{ $order->seller->user->name }}</h1>
         <p class="page-intro">
-            The system does not handle the money. You transfer it yourself, then upload the
-            receipt so {{ $order->seller->user->name }} can confirm it arrived.
+            Transfer the money yourself, then upload the receipt so
+            {{ $order->seller->user->name }} can confirm it arrived.
         </p>
     </div>
 
@@ -32,12 +32,22 @@
             <div class="pay-step">
                 <span class="step-number">1</span>
                 <div>
-                    <h2>Transfer {{ $order->displayTotal() }}</h2>
-                    <p class="field-hint">
-                        Scan this with your banking app. Send exactly this amount &mdash;
-                        the seller checks it against their own account.
-                    </p>
+                    <h2>Scan and transfer</h2>
+                    <p class="field-hint">Open your banking app and send exactly this amount.</p>
                 </div>
+            </div>
+
+            {{-- The amount is read from the order, so the buyer never types
+                 it: nothing to mistype and nothing to dispute. --}}
+            <div class="amount-due">
+                <span>Amount</span>
+                <strong>{{ $order->displayTotal() }}</strong>
+                <small>
+                    {{ $order->quantity }} &times; RM{{ $order->agreed_price }}
+                    @if ($order->selected_option)
+                        &middot; {{ $order->selected_option }}
+                    @endif
+                </small>
             </div>
 
             <div class="qr-holder">
@@ -45,20 +55,6 @@
                      alt="DuitNow QR for {{ $order->seller->user->name }}">
                 <p class="qr-caption">{{ $order->seller->user->name }} &middot; DuitNow</p>
             </div>
-
-            <div class="amount-due">
-                <span>Amount to transfer</span>
-                <strong>{{ $order->displayTotal() }}</strong>
-            </div>
-
-            <p class="field-hint amount-note">
-                {{ $order->quantity }} &times; RM{{ $order->agreed_price }}.
-                @if ($order->selected_option)
-                    Selected option: <strong>{{ $order->selected_option }}</strong>.
-                @endif
-                This figure comes from the order, so you never type it in &mdash; there is
-                nothing to mistype and nothing to dispute.
-            </p>
 
         </article>
 
@@ -112,12 +108,11 @@
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-block">
-                        {{ $payment ? 'Upload a new receipt' : 'I have paid, upload receipt' }}
+                        {{ $payment ? 'Upload a new receipt' : 'Upload receipt' }}
                     </button>
 
                     <p class="form-footnote">
-                        Only you, {{ $order->seller->user->name }} and an administrator can see
-                        this image.
+                        Only you, {{ $order->seller->user->name }} and an administrator can see it.
                     </p>
                 </form>
 

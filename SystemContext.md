@@ -855,6 +855,17 @@ These are resolved behaviours that must not regress:
 
 ## 12. Test evidence
 
+11 November UI/UX enhancement step 5 (remaining student screens): listing detail on a phone now
+reads picture → title → price and order panel → description → reviews (`display: contents` on the
+content column with `order` and full-width children), with “Place order … RM5.00” on the button
+(`#orderTotal` still updated by `order-total.js`) and the button sticky above the tab bar; desktop
+keeps the two-column layout. Pay page: shorter copy, the amount as the lilac hero block above the
+QR, “Upload receipt”. My listings rows: peach thumbnail, badge on the first line, Edit/Delete on a
+second line on phones. Profile panels, listing cards, pay/listing/selling status colours and the
+attention banner lose their shadows and last green/amber values. Login and register needed no
+change. Full MySQL suite **337 tests, 1,720 assertions**. Renders checked at 390px (listing, pay,
+My listings, profile, login, register) and 1280px (listing).
+
 11 November UI/UX enhancement step 4 (order pages): both the buyer's and the seller's order page
 now open with the shared `partials/order-head`: “Order #n”, one big status word written for the
 reader (buyer “Pay Danish” / seller “Check the receipt” for the same order), a five-segment
