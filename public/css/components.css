@@ -72,6 +72,69 @@
     height: 16px;
 }
 
+/* --- STATUS FILTERS ON A LIST --- */
+/* The pills above are for picking one of many (categories). Status filters
+   are a small fixed set, so they become one segmented row: every tab the
+   same width, together spanning the line beneath. "All" comes first. */
+.filter-tabs {
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--cream-dark);
+}
+
+.filter-tabs .category-tab {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    padding: 9px 8px;
+    border: 0;
+    background: transparent;
+    color: var(--soft);
+    font-weight: 600;
+}
+
+.filter-tabs .category-tab:hover {
+    color: var(--pri);
+}
+
+.filter-tabs .category-tab.is-active {
+    background: var(--card);
+    color: var(--pri);
+    box-shadow: 0 1px 4px rgba(36, 20, 63, 0.12);
+}
+
+.filter-tabs .tab-count {
+    background: var(--tint);
+    color: var(--pri);
+}
+
+.filter-tabs .category-tab.is-active .tab-count {
+    background: var(--pri);
+    color: var(--pri-ink);
+}
+
+/* On a phone the five seller tabs would not fit a single row of pills, so
+   the segmented row scrolls sideways instead of squeezing the labels. */
+@media (max-width: 640px) {
+    .filter-tabs {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .filter-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .filter-tabs .category-tab {
+        flex: 1 0 auto;
+        padding: 8px 14px;
+    }
+}
+
 /* --- NOTHING FOUND --- */
 .empty-state {
     text-align: center;

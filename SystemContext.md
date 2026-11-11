@@ -855,6 +855,14 @@ These are resolved behaviours that must not regress:
 
 ## 12. Test evidence
 
+11 November status filters: the student lists' status filters (My orders, Incoming orders,
+Broadcast list) are one segmented row (`.filter-tabs` in `components.css`): equal-width tabs
+spanning the content width, “All” first, the current tab a white pill; the row scrolls sideways
+on a phone. The seller's “Needs attention” tab is now “Your move”, matching the row markers. Admin
+filter tabs keep their own `admin-filter-tabs` styling. Default filters are unchanged (Open /
+Active). Full MySQL suite **337 tests, 1,720 assertions**; renders checked at 1280px (My orders,
+Broadcast list) and 390px (Incoming orders).
+
 11 November UI/UX enhancement step 3 (Create Broadcast and the live request page): the
 create form is a pink-red heading, 2×2 category tiles, a short note, RM3/RM5/RM10/Other
 quick-pick chips that fill the existing optional `compensation` field (`public/js/broadcast-offer.js`;

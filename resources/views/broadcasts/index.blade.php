@@ -26,7 +26,9 @@
         </a>
     </header>
 
-    <nav class="category-tabs broadcast-tabs" aria-label="Filter your broadcasts">
+    <nav class="category-tabs filter-tabs broadcast-tabs" aria-label="Filter your broadcasts">
+        <a href="{{ route('broadcasts.index', ['filter' => 'all']) }}"
+           class="category-tab @if ($filter === 'all') is-active @endif">All</a>
         <a href="{{ route('broadcasts.index', ['filter' => 'active']) }}"
            class="category-tab @if ($filter === 'active') is-active @endif">
             Active <span class="tab-count">{{ $counts['active'] }}</span>
@@ -39,8 +41,6 @@
            class="category-tab @if ($filter === 'expired') is-active @endif">
             Expired <span class="tab-count">{{ $counts['expired'] }}</span>
         </a>
-        <a href="{{ route('broadcasts.index', ['filter' => 'all']) }}"
-           class="category-tab @if ($filter === 'all') is-active @endif">All</a>
     </nav>
 
     @if ($broadcasts->isEmpty())

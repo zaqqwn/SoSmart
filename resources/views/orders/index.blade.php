@@ -17,10 +17,15 @@
 
     {{-- ================= FILTER TABS ================= --}}
     {{-- Links rather than a dropdown, so each view is its own bookmarkable url. --}}
-    <nav class="category-tabs" aria-label="Filter orders">
+    {{-- "All" first; the default view when you arrive is still Open. --}}
+    <nav class="category-tabs filter-tabs" aria-label="Filter orders">
+        <a href="{{ route('orders.index', ['filter' => 'all']) }}"
+           class="category-tab @if ($filter === 'all') is-active @endif">
+            All
+        </a>
         <a href="{{ route('orders.index', ['filter' => 'open']) }}"
            class="category-tab @if ($filter === 'open') is-active @endif">
-            Open orders <span class="tab-count">{{ $counts['open'] }}</span>
+            Open <span class="tab-count">{{ $counts['open'] }}</span>
         </a>
         <a href="{{ route('orders.index', ['filter' => 'completed']) }}"
            class="category-tab @if ($filter === 'completed') is-active @endif">
@@ -29,10 +34,6 @@
         <a href="{{ route('orders.index', ['filter' => 'cancelled']) }}"
            class="category-tab @if ($filter === 'cancelled') is-active @endif">
             Cancelled <span class="tab-count">{{ $counts['cancelled'] }}</span>
-        </a>
-        <a href="{{ route('orders.index', ['filter' => 'all']) }}"
-           class="category-tab @if ($filter === 'all') is-active @endif">
-            All
         </a>
     </nav>
 

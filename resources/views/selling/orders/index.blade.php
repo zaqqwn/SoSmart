@@ -28,14 +28,18 @@
     </div>
 
     {{-- ================= FILTERS ================= --}}
-    <nav class="category-tabs" aria-label="Filter orders">
+    <nav class="category-tabs filter-tabs" aria-label="Filter orders">
+        <a href="{{ route('selling.orders.index', ['filter' => 'all']) }}"
+           class="category-tab @if ($filter === 'all') is-active @endif">
+            All
+        </a>
         <a href="{{ route('selling.orders.index', ['filter' => 'action']) }}"
            class="category-tab @if ($filter === 'action') is-active @endif">
-            Needs attention <span class="tab-count">{{ $actionCount }}</span>
+            Your move <span class="tab-count">{{ $actionCount }}</span>
         </a>
         <a href="{{ route('selling.orders.index', ['filter' => 'open']) }}"
            class="category-tab @if ($filter === 'open') is-active @endif">
-            Open orders <span class="tab-count">{{ $counts['open'] }}</span>
+            Open <span class="tab-count">{{ $counts['open'] }}</span>
         </a>
         <a href="{{ route('selling.orders.index', ['filter' => 'completed']) }}"
            class="category-tab @if ($filter === 'completed') is-active @endif">
@@ -44,10 +48,6 @@
         <a href="{{ route('selling.orders.index', ['filter' => 'cancelled']) }}"
            class="category-tab @if ($filter === 'cancelled') is-active @endif">
             Cancelled <span class="tab-count">{{ $counts['cancelled'] }}</span>
-        </a>
-        <a href="{{ route('selling.orders.index', ['filter' => 'all']) }}"
-           class="category-tab @if ($filter === 'all') is-active @endif">
-            All
         </a>
     </nav>
 

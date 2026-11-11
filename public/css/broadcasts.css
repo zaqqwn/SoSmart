@@ -80,9 +80,14 @@
     background: var(--urgent-tint);
 }
 
+/* Inside the segmented row the active broadcast filter is pink-red text,
+   not a pink-red block: the live block above is loud enough. */
 .broadcast-tabs .category-tab.is-active {
+    color: var(--urgent);
+}
+
+.broadcast-tabs .category-tab.is-active .tab-count {
     background: var(--urgent);
-    border-color: var(--urgent);
     color: var(--urgent-ink);
 }
 
