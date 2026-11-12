@@ -105,7 +105,7 @@ class Student extends Model
      * Any later seller action would create it just the same.
      *
      * is_available defaults to true at the database level, so a new seller
-     * starts out accepting emergency broadcasts.
+     * starts out accepting urgent requests.
      */
     public function asSeller(): Seller
     {

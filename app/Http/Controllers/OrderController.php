@@ -151,11 +151,11 @@ class OrderController extends Controller
         $orders = $buyer->orders()
             /*
              | Every relation the list touches. sourceLabel() reads either the
-             | listing or the broadcast's category, and canBeCancelled() reads
+             | listing or the urgent request's category, and canBeCancelled() reads
              | the payment, so all four are loaded up front rather than one
              | query per row.
              */
-            ->with(['listing.category', 'broadcast.category', 'seller.user', 'payment'])
+            ->with(['listing.category', 'urgentRequest.category', 'seller.user', 'payment'])
             ->when($filter === 'open', fn ($query) => $query->open())
             ->when(
                 in_array($filter, ['completed', 'cancelled'], true),
@@ -182,7 +182,7 @@ class OrderController extends Controller
     {
         $order = $this->findOwnOrder($request, $order);
 
-        $order->load(['listing.category', 'broadcast.category', 'seller.user', 'payment', 'review']);
+        $order->load(['listing.category', 'urgentRequest.category', 'seller.user', 'payment', 'review']);
 
         return view('orders.show', ['order' => $order]);
     }

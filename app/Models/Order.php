@@ -11,7 +11,7 @@ use RuntimeException;
 
 /**
  * Where both order paths converge. An order comes from either a listing or a
- * broadcast — never both, never neither — and from that point on the two are
+ * urgent request — never both, never neither — and from that point on the two are
  * indistinguishable, so payment and review logic is written once.
  */
 class Order extends Model
@@ -78,7 +78,7 @@ class Order extends Model
     }
 
     /**
-     * Null on a broadcast-derived order. Includes listings the seller has
+     * Null on an urgent-request-derived order. Includes listings the seller has
      * since deleted, so an order always shows what was bought.
      */
     public function listing(): BelongsTo
@@ -87,9 +87,9 @@ class Order extends Model
     }
 
     /** Null on a listing-derived order. */
-    public function broadcast(): BelongsTo
+    public function urgentRequest(): BelongsTo
     {
-        return $this->belongsTo(Broadcast::class, 'broadcast_id', 'id');
+        return $this->belongsTo(UrgentRequest::class, 'urgent_request_id', 'id');
     }
 
     public function payment(): HasOne
@@ -146,20 +146,20 @@ class Order extends Model
     }
 
     /**
-     * Opens at `accepted`, not `pending`: the seller made the offer and the
-     * buyer chose it, so both parties have already agreed. Asking the seller
-     * to accept again would be asking twice.
+     * Opens at `accepted`, not `pending`: the buyer named the price and the
+     * seller accepted it, so both parties have already agreed. Asking the
+     * seller to accept again would be asking twice.
+     *
+     * The price is the whole job, so the order has one unit.
      */
-    public static function fromBroadcastResponse(BroadcastResponse $response, int $quantity = 1, ?string $notes = null): self
+    public static function fromUrgentRequest(UrgentRequest $urgentRequest, Seller $seller): self
     {
-        $broadcast = $response->broadcast;
+        $order = new self(['quantity' => 1]);
 
-        $order = new self(['quantity' => $quantity, 'notes' => $notes]);
-
-        $order->buyer_id     = $broadcast->buyer_id;
-        $order->seller_id    = $response->seller_id;
-        $order->broadcast_id = $broadcast->id;
-        $order->agreed_price = $response->proposed_price;
+        $order->buyer_id     = $urgentRequest->buyer_id;
+        $order->seller_id    = $seller->seller_id;
+        $order->urgent_request_id = $urgentRequest->id;
+        $order->agreed_price = $urgentRequest->compensation;
         $order->status       = 'accepted';
         $order->save();
 
@@ -217,16 +217,16 @@ class Order extends Model
         return $this->listing_id !== null;
     }
 
-    public function isFromBroadcast(): bool
+    public function isFromUrgentRequest(): bool
     {
-        return $this->broadcast_id !== null;
+        return $this->urgent_request_id !== null;
     }
 
     public function sourceLabel(): string
     {
         return $this->isFromListing()
             ? (string) $this->listing?->title
-            : 'Broadcast: '.$this->broadcast?->category?->name;
+            : 'UrgentRequest: '.$this->urgentRequest?->category?->name;
     }
 
     /*

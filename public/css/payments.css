@@ -1,6 +1,6 @@
 /* ==========================================================================
-   SMEB - payments.css
-   UC09 Make Payment, and the seller's UC18 Verify Payment panel.
+   SoSmart - payments.css
+   UC09 Make Payment, and the seller's UC17 Verify Payment panel.
    ========================================================================== */
 
 /* --- PAYMENT STATUS COLOURS --- */
@@ -122,7 +122,7 @@
     font-size: 0.8rem;
 }
 
-/* --- UC18 VERIFY PAYMENT: REVIEW BEFORE THE WORK STARTS --- */
+/* --- UC17 VERIFY PAYMENT: REVIEW BEFORE THE WORK STARTS --- */
 /* The seller's receipt check is their move, so it sits on peach. */
 .payment-review {
     margin: 0 24px 24px;

@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- *   UC27 View Reviews    - index()
- *   UC28 Moderate Review - remove(), restore()
+ *   UC26 View Reviews    - index()
+ *   UC27 Moderate Review - remove(), restore()
  */
 class ReviewModerationController extends Controller
 {
@@ -39,7 +39,7 @@ class ReviewModerationController extends Controller
                 'order.buyer.user',
                 'order.seller.user',
                 'order.listing',
-                'order.broadcast.category',
+                'order.urgentRequest.category',
             ])
             ->when($status !== 'all', fn (Builder $query) => $query
                 ->where('moderation_status', $status))

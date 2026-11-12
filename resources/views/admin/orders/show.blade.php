@@ -9,7 +9,7 @@
 <section class="admin-transaction-hero">
     <div class="admin-transaction-hero-icon">@include('partials.ui-icon', ['name' => 'orders'])</div>
     <div class="admin-content-title">
-        <span class="eyebrow-label">{{ $order->isFromListing() ? 'Listing order' : 'Broadcast order' }} &middot; {{ $order->order_date->format('j M Y, g:ia') }}</span>
+        <span class="eyebrow-label">{{ $order->isFromListing() ? 'Listing order' : 'Urgent request order' }} &middot; {{ $order->order_date->format('j M Y, g:ia') }}</span>
         <h1>Order #{{ $order->id }}</h1>
         <p>{{ $order->sourceLabel() }}</p>
         <div class="admin-content-badges">
@@ -65,7 +65,7 @@
     <section class="admin-panel">
         <div class="admin-panel-head">@include('partials.ui-icon', ['name' => 'eye'])<h2>Source and history</h2></div>
         <dl class="admin-detail-list">
-            <div><dt>Source</dt><dd>{{ $order->isFromListing() ? 'Marketplace listing' : 'Emergency broadcast' }}</dd></div>
+            <div><dt>Source</dt><dd>{{ $order->isFromListing() ? 'Marketplace listing' : 'Urgent request' }}</dd></div>
             @if ($order->listing)
                 @if ($order->listing->trashed())
                     <div><dt>Listing</dt><dd>{{ $order->listing->title }} <span class="field-hint">(deleted by seller)</span></dd></div>
@@ -77,8 +77,8 @@
                     <div><dt>Selected option</dt><dd>{{ $order->selected_option }}</dd></div>
                 @endif
             @else
-                <div><dt>Broadcast</dt><dd><a href="{{ route('admin.broadcasts.show', $order->broadcast) }}">Request #{{ $order->broadcast->id }}</a></dd></div>
-                <div><dt>Category</dt><dd>{{ $order->broadcast->category->name }}</dd></div>
+                <div><dt>Urgent request</dt><dd><a href="{{ route('admin.urgent-requests.show', $order->urgentRequest) }}">Request #{{ $order->urgentRequest->id }}</a></dd></div>
+                <div><dt>Category</dt><dd>{{ $order->urgentRequest->category->name }}</dd></div>
             @endif
             <div><dt>Ordered at</dt><dd>{{ $order->order_date->format('j M Y, g:ia') }}</dd></div>
             <div><dt>Delivered at</dt><dd>{{ $order->delivered_at?->format('j M Y, g:ia') ?? 'Not delivered' }}</dd></div>

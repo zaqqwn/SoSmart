@@ -163,7 +163,7 @@ your categories, a few test students, some listings. Run with `php artisan db:se
 ## Filament
 
 A package that **generates an admin panel from your Eloquent models**. Rather than hand-building
-your six admin screens (users, listings, orders, payments, broadcasts, reviews), you describe
+your six admin screens (users, listings, orders, payments, urgent requests, reviews), you describe
 each resource and Filament produces the tables, filters, forms and actions.
 
 ---
@@ -185,7 +185,7 @@ each resource and Filament produces the tables, filters, forms and actions.
 ## Where each term sits in your project
 
 ```
-SMEB/
+SoSmart/
 ├── app/
 │   ├── Http/Controllers/     ← Controllers  (the C in MVC)
 │   └── Models/               ← Eloquent models  (the M)

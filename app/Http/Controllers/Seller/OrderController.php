@@ -14,9 +14,9 @@ use RuntimeException;
 /**
  * The seller's side of an order:
  *
- *   UC16 View Incoming Order    - index(), show()
- *   UC17 Accept Incoming Order  - accept(), decline()
- *   UC19 Mark as Delivered      - markDelivered()
+ *   UC15 View Incoming Order    - index(), show()
+ *   UC16 Accept Incoming Order  - accept(), decline()
+ *   UC18 Mark as Delivered      - markDelivered()
  *
  * The mirror of App\Http\Controllers\OrderController, which is the buyer's.
  * Same rows, opposite party, and a different set of legal moves:
@@ -28,7 +28,7 @@ use RuntimeException;
  *
  * in_progress is never reached from here. Payment::verify() calls
  * Order::startWork(), so work begins the moment money is confirmed
- * (UC18 Verify Payment) rather than when a seller remembers to press a button.
+ * (UC17 Verify Payment) rather than when a seller remembers to press a button.
  */
 class OrderController extends Controller
 {
@@ -54,9 +54,9 @@ class OrderController extends Controller
         }
 
         $orders = $seller->orders()
-            // sourceLabel() reads the listing or the broadcast's category, and
+            // sourceLabel() reads the listing or the urgent request's category, and
             // the row shows the buyer's name, so all three load up front.
-            ->with(['listing', 'broadcast.category', 'buyer.user', 'payment'])
+            ->with(['listing', 'urgentRequest.category', 'buyer.user', 'payment'])
             ->when($filter === 'action', fn ($query) => $query->needsSellerAction())
             ->when($filter === 'open', fn ($query) => $query->open())
             ->when(
@@ -85,7 +85,7 @@ class OrderController extends Controller
     {
         $order = $this->ownOrder($request, $order);
 
-        $order->load(['listing.category', 'broadcast.category', 'buyer.user', 'payment', 'review']);
+        $order->load(['listing.category', 'urgentRequest.category', 'buyer.user', 'payment', 'review']);
 
         return view('selling.orders.show', ['order' => $order]);
     }

@@ -1,13 +1,13 @@
 /* ========================================================================== 
-   SMEB - broadcasts.css
-   Emergency broadcast pages: UC12 Create Broadcast, UC13 View Broadcast,
-   UC14 Accept Response, UC20 View Available Request, UC21 Respond Request.
+   SoSmart - urgent requests.css
+   Urgent request pages: UC12 Create Urgent Request, UC13 View Urgent Request,
+   UC19 View Available Request, UC20 Accept Request.
    Amber separates urgent requests from the
    ordinary forest-green marketplace without creating a second design system.
    ========================================================================== */
 
-.broadcast-hero,
-.broadcast-form-heading {
+.urgent-request-hero,
+.urgent-request-form-heading {
     display: flex;
     align-items: center;
     gap: 16px;
@@ -20,30 +20,30 @@
     color: var(--urgent-ink);
 }
 
-.broadcast-hero > div,
-.broadcast-form-heading > div {
+.urgent-request-hero > div,
+.urgent-request-form-heading > div {
     flex: 1;
 }
 
-.broadcast-hero h1,
-.broadcast-form-heading h1 {
+.urgent-request-hero h1,
+.urgent-request-form-heading h1 {
     margin-top: 2px;
 }
 
-.broadcast-hero p,
-.broadcast-form-heading p {
+.urgent-request-hero p,
+.urgent-request-form-heading p {
     margin-top: 5px;
     opacity: 0.9;
     font-size: 0.86rem;
 }
 
-.broadcast-hero .eyebrow-label,
-.broadcast-form-heading .eyebrow-label {
+.urgent-request-hero .eyebrow-label,
+.urgent-request-form-heading .eyebrow-label {
     color: inherit;
     opacity: 0.8;
 }
 
-.broadcast-hero-icon {
+.urgent-request-hero-icon {
     display: grid;
     place-items: center;
     width: 48px;
@@ -54,7 +54,7 @@
     color: var(--urgent-ink);
 }
 
-.broadcast-hero-icon .ui-icon {
+.urgent-request-hero-icon .ui-icon {
     width: 24px;
     height: 24px;
 }
@@ -71,38 +71,38 @@
     background: var(--urgent-dark);
 }
 
-.broadcast-hero .btn-amber {
+.urgent-request-hero .btn-amber {
     background: var(--card);
     color: var(--urgent);
 }
 
-.broadcast-hero .btn-amber:hover {
+.urgent-request-hero .btn-amber:hover {
     background: var(--urgent-tint);
 }
 
-/* Inside the segmented row the active broadcast filter is pink-red text,
+/* Inside the segmented row the active urgent request filter is pink-red text,
    not a pink-red block: the live block above is loud enough. */
-.broadcast-tabs .category-tab.is-active {
+.urgent-request-tabs .category-tab.is-active {
     color: var(--urgent);
 }
 
-.broadcast-tabs .category-tab.is-active .tab-count {
+.urgent-request-tabs .category-tab.is-active .tab-count {
     background: var(--urgent);
     color: var(--urgent-ink);
 }
 
 /* The My requests / Available work tabs are the shared .subnav in
-   components.css (amber variant .subnav-broadcast). */
+   components.css (amber variant .subnav-urgent-request). */
 
-.broadcast-list {
+.urgent-request-list {
     display: flex;
     flex-direction: column;
     gap: 12px;
     padding: 24px 0;
 }
 
-.broadcast-card,
-.broadcast-detail {
+.urgent-request-card,
+.urgent-request-detail {
     position: relative;
     padding: 20px;
     border: 1px solid var(--urgent-tint);
@@ -111,28 +111,28 @@
     box-shadow: 0 3px 16px rgba(36, 20, 63, 0.04);
 }
 
-.broadcast-card:hover {
+.urgent-request-card:hover {
     border-color: var(--urgent);
 }
 
-.broadcast-card-closed,
-.broadcast-card-expired {
+.urgent-request-card-closed,
+.urgent-request-card-expired {
     border-color: var(--border);
 }
 
-.broadcast-card-expired {
+.urgent-request-card-expired {
     background: rgba(255, 255, 255, 0.72);
 }
 
-.broadcast-card-top {
+.urgent-request-card-top {
     display: flex;
     align-items: center;
     gap: 9px;
     margin-bottom: 13px;
 }
 
-.broadcast-status,
-.broadcast-category {
+.urgent-request-status,
+.urgent-request-category {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -142,17 +142,17 @@
     font-weight: 700;
 }
 
-.broadcast-status {
+.urgent-request-status {
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 
-.broadcast-status-active {
+.urgent-request-status-active {
     background: var(--urgent);
     color: var(--urgent-ink);
 }
 
-.broadcast-status-active::before {
+.urgent-request-status-active::before {
     content: '';
     width: 6px;
     height: 6px;
@@ -160,29 +160,29 @@
     background: currentColor;
 }
 
-.broadcast-status-closed {
+.urgent-request-status-closed {
     background: var(--forest-light);
     color: var(--forest-dark);
 }
 
-.broadcast-status-expired {
+.urgent-request-status-expired {
     background: var(--cream-dark);
     color: var(--ink-muted);
 }
 
-.broadcast-category {
+.urgent-request-category {
     border: 1px solid var(--border);
     background: #fff;
     color: var(--ink-soft);
 }
 
-.broadcast-category svg {
+.urgent-request-category svg {
     width: 14px;
     height: 14px;
 }
 
-.broadcast-countdown,
-.broadcast-time {
+.urgent-request-countdown,
+.urgent-request-time {
     margin-left: auto;
     font-size: 0.76rem;
     color: var(--urgent-dark);
@@ -190,32 +190,32 @@
     font-variant-numeric: tabular-nums;
 }
 
-.broadcast-countdown.is-expired,
-.broadcast-time {
+.urgent-request-countdown.is-expired,
+.urgent-request-time {
     color: var(--ink-muted);
 }
 
-.broadcast-title {
+.urgent-request-title {
     font-size: 0.98rem;
     line-height: 1.55;
 }
 
-.broadcast-title a {
+.urgent-request-title a {
     color: var(--ink);
 }
 
-.broadcast-title a::after {
+.urgent-request-title a::after {
     content: '';
     position: absolute;
     inset: 0;
 }
 
-.broadcast-title a:hover {
+.urgent-request-title a:hover {
     color: var(--urgent-dark);
     text-decoration: none;
 }
 
-.broadcast-card-bottom {
+.urgent-request-card-bottom {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -227,46 +227,31 @@
     font-size: 0.77rem;
 }
 
-.broadcast-offer {
+.urgent-request-price {
     color: var(--urgent-dark);
     font-weight: 700;
 }
 
-.broadcast-empty .empty-state-icon {
+.urgent-request-empty .empty-state-icon {
     background: var(--urgent-tint);
     color: var(--urgent-dark);
 }
 
 /* --- SELLER OPPORTUNITY FEED --- */
-.seller-broadcast-body {
+.seller-urgent-request-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 180px;
     gap: 24px;
     align-items: center;
 }
 
-.seller-broadcast-body h2 {
+.seller-urgent-request-body h2 {
     margin-top: 6px;
     font-size: 1rem;
     line-height: 1.5;
 }
 
-.sealed-offer-note {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    margin-top: 12px;
-    color: var(--ink-muted);
-    font-size: 0.76rem;
-}
-
-.sealed-offer-note .ui-icon {
-    width: 16px;
-    height: 16px;
-    color: var(--forest);
-}
-
-.seller-broadcast-action {
+.seller-urgent-request-action {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -275,7 +260,7 @@
     border-left: 1px solid var(--cream-dark);
 }
 
-.seller-broadcast-action strong {
+.seller-urgent-request-action strong {
     color: var(--urgent-dark);
     font-size: 1.1rem;
 }
@@ -285,7 +270,7 @@
     font-size: 0.7rem;
 }
 
-.seller-broadcast-action .btn {
+.seller-urgent-request-action .btn {
     min-width: 120px;
     margin-top: 4px;
 }
@@ -298,14 +283,14 @@
     padding-right: 24px;
 }
 
-.broadcast-form-page .back-link,
+.urgent-request-form-page .back-link,
 .wrapper-medium > .back-link {
     padding-top: 26px;
 }
 
 /* The form has no box of its own: the pink-red heading above is the frame,
    and the fields sit on plain white under it. */
-.broadcast-form {
+.urgent-request-form {
     padding: 0;
 }
 
@@ -316,7 +301,7 @@
 }
 
 .category-picker legend,
-.broadcast-form .form-group > label {
+.urgent-request-form .form-group > label {
     font-size: 0.95rem;
     font-weight: 700;
 }
@@ -566,18 +551,17 @@
 
 /* The submit button: in the page on desktop, pinned above the tab bar on a
    phone so the thumb always has it. */
-.broadcast-submit {
+.urgent-request-submit {
     margin-top: 6px;
 }
 
-.broadcast-submit .btn {
+.urgent-request-submit .btn {
     justify-content: flex-start;
     padding: 16px 22px;
     font-size: 1.05rem;
 }
 
-.expiry-notice,
-.broadcast-response-placeholder {
+.urgent-request-response-placeholder {
     display: flex;
     align-items: flex-start;
     gap: 12px;
@@ -587,51 +571,24 @@
     background: var(--urgent-tint);
 }
 
-.expiry-notice > span {
-    display: grid;
-    place-items: center;
-    color: var(--urgent-dark);
-}
-
-.expiry-notice .ui-icon {
-    width: 20px;
-    height: 20px;
-}
-
-.expiry-notice strong {
-    color: var(--urgent-dark);
-    font-size: 0.84rem;
-}
-
-.expiry-notice p {
-    margin-top: 2px;
-    color: var(--ink-soft);
-    font-size: 0.76rem;
-}
-
-.broadcast-form-actions {
-    justify-content: flex-end;
-    margin-top: 22px;
-}
-
 /* --- DETAIL --- */
-.broadcast-detail {
+.urgent-request-detail {
     margin-top: 18px;
     padding: 24px;
 }
 
-.broadcast-detail > .eyebrow-label {
+.urgent-request-detail > .eyebrow-label {
     display: block;
     margin-top: 20px;
 }
 
-.broadcast-detail h1 {
+.urgent-request-detail h1 {
     margin-top: 7px;
     font-size: 1.35rem;
     line-height: 1.5;
 }
 
-.broadcast-summary {
+.urgent-request-summary {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 1px;
@@ -642,100 +599,71 @@
     background: var(--cream-dark);
 }
 
-.broadcast-summary > div {
+.urgent-request-summary > div {
     padding: 13px;
     background: #fff;
 }
 
-.broadcast-summary dt {
+.urgent-request-summary dt {
     color: var(--ink-muted);
     font-size: 0.69rem;
 }
 
-.broadcast-summary dd {
+.urgent-request-summary dd {
     margin-top: 3px;
     color: var(--ink);
     font-size: 0.84rem;
     font-weight: 700;
 }
 
-.broadcast-response-placeholder {
+.urgent-request-response-placeholder {
     margin-top: 16px;
     background: #fff;
 }
 
-.broadcast-response-placeholder h2 {
+.urgent-request-response-placeholder h2 {
     font-size: 0.93rem;
 }
 
-.broadcast-response-placeholder p {
+.urgent-request-response-placeholder p {
     margin-top: 3px;
     color: var(--ink-muted);
     font-size: 0.79rem;
 }
 
-/* --- BUYER OFFER COMPARISON --- */
-.buyer-offers {
-    margin: 18px 0 40px;
-}
-
-.buyer-offers-heading {
+/* --- WHO ACCEPTED --- */
+/* One calm purple card: the urgency ended when the seller accepted, and the
+   buyer's next move is the order (to pay). */
+.taken-card {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 18px;
-    margin-bottom: 12px;
-}
-
-.buyer-offers-heading h2 {
-    margin-top: 4px;
-    font-size: 1.05rem;
-}
-
-.buyer-offers-heading > p {
-    max-width: 330px;
-    color: var(--ink-muted);
-    font-size: 0.75rem;
-    text-align: right;
-}
-
-.buyer-offer-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.buyer-offer-card {
-    display: grid;
-    grid-template-columns: 170px minmax(0, 1fr) 135px;
-    gap: 16px;
     align-items: center;
+    gap: 12px;
+    margin: 16px 0 40px;
     padding: 14px 16px;
-    border: 1.5px solid var(--line);
+    border: 1.5px solid var(--pri);
     border-radius: var(--radius);
-    background: var(--card);
-}
-
-/* Cheapest first, so the first card is the one to look at. */
-.buyer-offer-list .buyer-offer-card:first-child {
-    border-color: var(--pri);
-}
-
-.offer-card-accepted {
-    border-color: var(--pri);
     background: var(--tint);
 }
 
-.offer-card-declined {
-    border-color: var(--line);
-    opacity: 0.7;
+.taken-card-text {
+    flex: 1;
+    min-width: 0;
 }
 
-.offer-seller {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
+.taken-card h2 {
+    font-size: 0.95rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.taken-card .btn {
+    flex-shrink: 0;
+}
+
+.taken-card p {
+    margin-top: 2px;
+    color: var(--soft);
+    font-size: 0.8rem;
 }
 
 .seller-initials {
@@ -751,74 +679,8 @@
     font-weight: 700;
 }
 
-.offer-seller h3 {
-    overflow: hidden;
-    font-size: 0.86rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.offer-seller .seller-rating {
-    margin-top: 3px;
-    font-size: 0.72rem;
-}
-
-.offer-message {
-    min-width: 0;
-}
-
-.offer-message p {
-    margin-top: 4px;
-    color: var(--soft);
-    font-size: 0.82rem;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-}
-
-.offer-status {
-    display: inline-flex;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: var(--cream-dark);
-    color: var(--soft);
-    font-size: 0.7rem;
-    font-weight: 700;
-}
-
-.offer-status-accepted {
-    background: var(--pri);
-    color: var(--pri-ink);
-}
-
-.offer-choice {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
-}
-
-.offer-choice small {
-    color: var(--soft);
-    font-size: 0.7rem;
-    text-align: right;
-}
-
-.offer-choice strong {
-    font-family: 'Baloo 2', sans-serif;
-    font-size: 1.35rem;
-    font-weight: 800;
-    line-height: 1;
-}
-
-.offer-choice .btn {
-    width: 100%;
-    margin-top: 4px;
-    padding-right: 10px;
-    padding-left: 10px;
-}
-
-/* Accepting an offer creates an ordinary order, so the dialog is purple:
-   the urgency ended the moment the buyer chose. */
+/* Accepting a request creates an ordinary order, so the dialog is purple:
+   the urgency ends the moment a seller accepts. */
 .confirm-modal-amber .modal-head {
     background: var(--tint);
 }
@@ -834,76 +696,44 @@
     color: var(--pri);
 }
 
-/* --- SELLER RESPONSE FORM --- */
-.response-request-summary {
-    margin-bottom: 14px;
-    padding: 18px 20px;
-    border: 1px solid var(--urgent-tint);
-    border-radius: var(--radius);
-    background: var(--urgent-tint);
-}
-
-.response-request-summary > p {
-    color: var(--ink-soft);
-    font-size: 0.86rem;
-    line-height: 1.6;
-}
-
-.response-request-meta {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 13px;
-    padding-top: 12px;
-    border-top: 1px solid var(--urgent-tint);
-    color: var(--ink-muted);
-    font-size: 0.74rem;
-}
-
-.response-request-meta strong {
-    margin-right: auto;
-    color: var(--urgent-dark);
-    font-size: 0.86rem;
-}
-
 @media (max-width: 640px) {
-    .broadcast-hero,
-    .broadcast-form-heading {
+    .urgent-request-hero,
+    .urgent-request-form-heading {
         align-items: flex-start;
         flex-wrap: wrap;
     }
 
-    .broadcast-hero .btn {
+    .urgent-request-hero .btn {
         width: 100%;
     }
 
     /* The tiles stay 2x2 on a phone: four tiles, one glance. */
-    .broadcast-summary {
+    .urgent-request-summary {
         grid-template-columns: 1fr;
     }
 
-    .broadcast-card-top {
+    .urgent-request-card-top {
         flex-wrap: wrap;
     }
 
-    .broadcast-countdown,
-    .broadcast-time {
+    .urgent-request-countdown,
+    .urgent-request-time {
         width: 100%;
         margin-left: 0;
     }
 
-    .broadcast-card-bottom {
+    .urgent-request-card-bottom {
         align-items: flex-start;
         flex-direction: column;
         gap: 4px;
     }
 
     /* Room for the pinned button above the tab bar. */
-    .broadcast-form {
+    .urgent-request-form {
         padding: 0 0 80px;
     }
 
-    .broadcast-submit {
+    .urgent-request-submit {
         position: fixed;
         left: 16px;
         right: 16px;
@@ -912,7 +742,7 @@
         margin: 0;
     }
 
-    .broadcast-submit .btn {
+    .urgent-request-submit .btn {
         box-shadow: 0 8px 24px rgba(232, 39, 75, 0.35);
     }
 
@@ -921,71 +751,16 @@
         font-size: 3.4rem;
     }
 
-    .seller-broadcast-body {
+    .seller-urgent-request-body {
         grid-template-columns: 1fr;
         gap: 16px;
     }
 
-    .seller-broadcast-action {
+    .seller-urgent-request-action {
         align-items: flex-start;
         padding-top: 14px;
         padding-left: 0;
         border-top: 1px solid var(--cream-dark);
         border-left: 0;
-    }
-
-    .response-request-meta {
-        align-items: flex-start;
-        flex-wrap: wrap;
-    }
-
-    .buyer-offers-heading {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    .buyer-offers-heading > p {
-        text-align: left;
-    }
-
-    /* One compact row per offer: who, then price and Accept on the right.
-       The message, if any, wraps underneath. */
-    .buyer-offer-card {
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 8px 12px;
-        padding: 12px 14px;
-    }
-
-    .offer-message {
-        grid-column: 1 / -1;
-    }
-
-    .offer-message.is-empty {
-        display: none;
-    }
-
-    .offer-choice {
-        flex-direction: row;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .offer-choice strong {
-        font-size: 1.15rem;
-    }
-
-    .offer-choice .btn {
-        width: auto;
-        padding: 9px 14px;
-        font-size: 0.85rem;
-    }
-
-    .broadcast-form-actions {
-        flex-direction: column-reverse;
-    }
-
-    .broadcast-form-actions .btn {
-        width: 100%;
     }
 }

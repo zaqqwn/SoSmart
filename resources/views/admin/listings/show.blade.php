@@ -55,7 +55,7 @@
             <div><dt>Name</dt><dd>{{ $listing->seller->user->name }}</dd></div>
             <div><dt>Email</dt><dd>{{ $listing->seller->user->email }}</dd></div>
             <div><dt>Account</dt><dd>{{ ucfirst($listing->seller->user->account_status) }}</dd></div>
-            <div><dt>Broadcast work</dt><dd>{{ $listing->seller->is_available ? 'Accepting' : 'Opted out' }}</dd></div>
+            <div><dt>Urgent requests</dt><dd>{{ $listing->seller->is_available ? 'Accepting' : 'Opted out' }}</dd></div>
         </dl>
     </section>
 </div>

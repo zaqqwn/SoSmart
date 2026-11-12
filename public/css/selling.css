@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - selling.css
+   SoSmart - selling.css
    Manage Product and Service — the seller's own listings.
    ========================================================================== */
 
@@ -205,7 +205,7 @@ select.input-field {
 }
 
 /* ==========================================================================
-   UC16 View Incoming Order, UC17 Accept Incoming Order, UC19 Mark as Delivered
+   UC15 View Incoming Order, UC16 Accept Incoming Order, UC18 Mark as Delivered
    ========================================================================== */
 
 /* The Selling sub-navigation and its amber count are now the shared .subnav

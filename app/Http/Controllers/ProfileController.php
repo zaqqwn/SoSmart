@@ -183,9 +183,9 @@ class ProfileController extends Controller
     }
 
     /**
-     * Turn emergency broadcast requests on or off.
+     * Turn urgent requests on or off.
      *
-     * This governs broadcast targeting ONLY. Turning it off does not hide the
+     * This governs urgent request targeting ONLY. Turning it off does not hide the
      * seller's listings — they are still open for normal trade. A seller who
      * wants to stop selling altogether marks their listings unavailable.
      */
@@ -201,8 +201,8 @@ class ProfileController extends Controller
         $seller->update(['is_available' => $request->boolean('is_available')]);
 
         return back()->with('status', $seller->is_available
-            ? 'You are now receiving emergency broadcasts.'
-            : 'You will not be sent emergency broadcasts.');
+            ? 'You are now receiving urgent requests.'
+            : 'You will not be sent urgent requests.');
     }
 
     /*

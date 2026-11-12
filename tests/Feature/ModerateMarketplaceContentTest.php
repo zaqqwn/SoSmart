@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Broadcast;
+use App\Models\UrgentRequest;
 use App\Models\Category;
 use App\Models\Listing;
 use App\Models\Order;
@@ -11,7 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** UC25 Moderate Product and Service, UC26 Manage Category, UC27 View Reviews, UC28 Moderate Review. */
+/** UC24 Moderate Product and Service, UC25 Manage Category, UC26 View Reviews, UC27 Moderate Review. */
 class ModerateMarketplaceContentTest extends TestCase
 {
     use RefreshDatabase;
@@ -241,18 +241,18 @@ class ModerateMarketplaceContentTest extends TestCase
             ->assertSessionHas('problem', 'This listing is already visible.');
     }
 
-    public function test_removed_listing_no_longer_qualifies_seller_for_broadcast(): void
+    public function test_removed_listing_no_longer_qualifies_seller_for_urgent_request(): void
     {
         $admin = $this->admin();
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', true);
         $category = $this->category();
         $listing = $this->listing($seller, $category);
-        $broadcast = Broadcast::raise($buyer->student->buyer, $category->id);
+        $urgentRequest = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00');
 
-        $this->assertTrue($broadcast->targetSellers()->whereKey($seller->id)->exists());
+        $this->assertTrue($urgentRequest->targetSellers()->whereKey($seller->id)->exists());
         $this->actingAs($admin)->post("/admin/listings/{$listing->id}/remove");
-        $this->assertFalse($broadcast->targetSellers()->whereKey($seller->id)->exists());
+        $this->assertFalse($urgentRequest->targetSellers()->whereKey($seller->id)->exists());
     }
 
     // --- REVIEW MODERATION ---
@@ -368,26 +368,26 @@ class ModerateMarketplaceContentTest extends TestCase
         $this->assertDatabaseCount('categories', 2);
     }
 
-    public function test_admin_can_delete_unused_category_but_not_one_used_by_listing_or_broadcast(): void
+    public function test_admin_can_delete_unused_category_but_not_one_used_by_listing_or_urgent_request(): void
     {
         $admin = $this->admin();
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', true);
         $usedByListing = $this->category('Printing', 'printing');
-        $usedByBroadcast = $this->category('Transport', 'transport');
+        $usedByUrgentRequest = $this->category('Transport', 'transport');
         $unused = $this->category('Books', 'books');
         $this->listing($seller, $usedByListing);
-        Broadcast::raise($buyer->student->buyer, $usedByBroadcast->id);
+        UrgentRequest::raise($buyer->student->buyer, $usedByUrgentRequest->id, '5.00');
 
         $this->actingAs($admin)->post("/admin/categories/{$usedByListing->slug}/delete")
             ->assertSessionHas('problem');
-        $this->actingAs($admin)->post("/admin/categories/{$usedByBroadcast->slug}/delete")
+        $this->actingAs($admin)->post("/admin/categories/{$usedByUrgentRequest->slug}/delete")
             ->assertSessionHas('problem');
         $this->actingAs($admin)->post("/admin/categories/{$unused->slug}/delete")
             ->assertSessionHas('status', 'Unused category deleted.');
 
         $this->assertDatabaseHas('categories', ['id' => $usedByListing->id]);
-        $this->assertDatabaseHas('categories', ['id' => $usedByBroadcast->id]);
+        $this->assertDatabaseHas('categories', ['id' => $usedByUrgentRequest->id]);
         $this->assertDatabaseMissing('categories', ['id' => $unused->id]);
     }
 

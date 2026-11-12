@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - modal.js
+   SoSmart - modal.js
    Opens and closes <dialog> boxes.
 
    <dialog> is a browser built-in. showModal() draws the dimmed backdrop,

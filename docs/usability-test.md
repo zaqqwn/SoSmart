@@ -1,4 +1,4 @@
-# SMEBS usability test pack
+# SoSmart usability test pack
 
 For the developer running the test (the facilitator), and as an appendix for the report.
 Method: task-based usability testing with think-aloud, followed by the System Usability
@@ -6,7 +6,7 @@ Scale (SUS). Five participants are enough to find most usability problems.
 
 ## 1. Before the day
 
-- **Participants:** 5 UiTM Jasin students who did not help build SMEBS. Mix buyers and
+- **Participants:** 5 UiTM Jasin students who did not help build SoSmart. Mix buyers and
   people who have sold something before.
 - **Devices:** the participant's own phone (Chrome), plus your laptop or a second phone
   already logged in as the seller account (saves them logging out and in mid-test).
@@ -39,16 +39,16 @@ Start timing when you finish reading; stop when they finish or give up.
 | 1 | "You want Aina's Nasi Lemak Run delivered tomorrow. Order 2 of them, and tell her 'no sambal'." | Order page shows "Waiting for Aina" | UC05, UC06 |
 | 2 | "You ordered printing from Danish earlier. Find out what you need to do next, and go to where you would upload your payment receipt. Stop there." | Pay page is open | UC07, UC09 |
 | 3 | "You urgently need someone to buy you lunch from the cafeteria. Ask nearby sellers for help, and offer RM5." | Live request page with the countdown | UC12, UC13 |
-| 4 | *(Hand over the seller device, logged in as Aina.)* "You are now Aina. Someone just asked for urgent food help. Send them an offer of RM6." Must be done **within 5 minutes of task 3**. | "Offer sent" message | UC20, UC21 |
-| 5 | "Still as Aina: an order is waiting for you. Accept it." | Order page shows "Waiting for payment" | UC16, UC17 |
-| 6 | *(Back to their phone as Arif.)* "Go back to your lunch request and choose an offer." | Order created from the offer | UC14 |
+| 4 | *(Hand over the seller device, logged in as Aina.)* "You are now Aina. Someone just asked for urgent food help. Take the job." Must be done **within 5 minutes of task 3**. | "Request accepted" message on the new order | UC19, UC20 |
+| 5 | "Still as Aina: another order is waiting for you. Accept it." | Order page shows "Waiting for payment" | UC15, UC16 |
+| 6 | *(Back to their phone as Arif.)* "Go back to your lunch request and find out who is helping you." | Order page opened from the request | UC13 |
 
 **Watch for, and note:**
 
 - where they hesitate (more than about 5 seconds without acting);
 - where they tap something that is not a button;
 - anything they say out loud ("where is…", "oh, I thought…");
-- whether they notice the amber "Your move" lines and the pink-red Broadcast button.
+- whether they notice the amber "Your move" lines and the pink-red Urgent request button.
 
 ## 4. Results sheet (one per participant)
 

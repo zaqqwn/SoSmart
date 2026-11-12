@@ -11,11 +11,11 @@ use Throwable;
  * through registration. Failures here are configuration problems, not
  * application bugs, and this separates the two.
  *
- *   php artisan smeb:mail-test you@gmail.com
+ *   php artisan sosmart:mail-test you@gmail.com
  */
 class MailTest extends Command
 {
-    protected $signature = 'smeb:mail-test {to : Address to send the test message to}';
+    protected $signature = 'sosmart:mail-test {to : Address to send the test message to}';
 
     protected $description = 'Send a test email to confirm the mail configuration works';
 
@@ -42,9 +42,9 @@ class MailTest extends Command
 
         try {
             Mail::raw(
-                "This is a test message from the Student Marketplace with Emergency Broadcast System.\n\n"
+                "This is a test message from the Student Marketplace with Urgent Request System.\n\n"
                 ."If you are reading it, SMTP is configured correctly and OTP codes will arrive by email.",
-                fn ($message) => $message->to($to)->subject('SMEB mail configuration test')
+                fn ($message) => $message->to($to)->subject('SoSmart mail configuration test')
             );
         } catch (Throwable $e) {
             $this->error('  Sending failed: '.$e->getMessage());

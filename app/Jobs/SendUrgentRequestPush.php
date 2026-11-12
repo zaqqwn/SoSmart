@@ -2,14 +2,14 @@
 
 namespace App\Jobs;
 
-use App\Models\Broadcast;
+use App\Models\UrgentRequest;
 use App\Models\PushSubscription;
 use App\Services\WebPushSender;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 
-class SendBroadcastPush implements ShouldQueue
+class SendUrgentRequestPush implements ShouldQueue
 {
     use Queueable;
 
@@ -17,7 +17,7 @@ class SendBroadcastPush implements ShouldQueue
     public int $timeout = 30;
 
     public function __construct(
-        public readonly int $broadcastId,
+        public readonly int $urgentRequestId,
         public readonly int $subscriptionId,
         public readonly int $recipientId,
     ) {
@@ -31,30 +31,30 @@ class SendBroadcastPush implements ShouldQueue
 
     public function handle(WebPushSender $sender): void
     {
-        $broadcast = Broadcast::live()->find($this->broadcastId);
+        $urgentRequest = UrgentRequest::live()->find($this->urgentRequestId);
         $subscription = PushSubscription::where('user_id', $this->recipientId)->find($this->subscriptionId);
 
         // Recheck before every attempt: the seller may have opted out, been
-        // suspended, lost a matching listing, responded, or signed out meanwhile.
+        // suspended, lost a matching listing, or signed out meanwhile. A
+        // request another seller accepted is closed, so it is no longer live.
         $skipReason = match (true) {
-            ! $broadcast => 'request_not_live',
+            ! $urgentRequest => 'request_not_live',
             ! $subscription => 'subscription_missing_or_owner_changed',
-            ! $broadcast->targetSellers()->whereKey($this->recipientId)->exists() => 'seller_no_longer_eligible',
-            $broadcast->responses()->where('seller_id', $this->recipientId)->exists() => 'seller_already_responded',
-            $broadcast->secondsRemaining() < 1 => 'response_window_ended',
+            ! $urgentRequest->targetSellers()->whereKey($this->recipientId)->exists() => 'seller_no_longer_eligible',
+            $urgentRequest->secondsRemaining() < 1 => 'response_window_ended',
             default => null,
         };
         if ($skipReason !== null) {
-            Log::info('Broadcast push skipped.', [
-                'broadcast_id' => $this->broadcastId, 'subscription_id' => $this->subscriptionId,
+            Log::info('UrgentRequest push skipped.', [
+                'urgent_request_id' => $this->urgentRequestId, 'subscription_id' => $this->subscriptionId,
                 'reason' => $skipReason,
             ]);
             return;
         }
 
-        $result = $sender->send($subscription, $broadcast->secondsRemaining());
-        Log::info('Broadcast push completed.', [
-            'broadcast_id' => $this->broadcastId, 'subscription_id' => $this->subscriptionId,
+        $result = $sender->send($subscription, $urgentRequest->secondsRemaining());
+        Log::info('UrgentRequest push completed.', [
+            'urgent_request_id' => $this->urgentRequestId, 'subscription_id' => $this->subscriptionId,
             'result' => $result,
         ]);
         if ($result === 'expired') {
@@ -63,8 +63,8 @@ class SendBroadcastPush implements ShouldQueue
                 ->where('endpoint_hash', $subscription->endpoint_hash)
                 ->where('auth_token', $subscription->auth_token)->delete();
         } elseif ($result === 'rejected') {
-            Log::warning('Push service rejected a broadcast alert.', [
-                'broadcast_id' => $this->broadcastId, 'subscription_id' => $this->subscriptionId,
+            Log::warning('Push service rejected an urgent request alert.', [
+                'urgent_request_id' => $this->urgentRequestId, 'subscription_id' => $this->subscriptionId,
             ]);
         }
     }

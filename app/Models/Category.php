@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Classifies listings and routes broadcasts.
+ * Classifies listings and routes urgent requests.
  *
  * `type` records service versus product here rather than on each listing,
  * because that is the level at which it is actually true — classify Printing
@@ -34,9 +34,9 @@ class Category extends Model
         return $this->hasMany(Listing::class, 'category_id', 'id')->withTrashed();
     }
 
-    public function broadcasts(): HasMany
+    public function urgentRequests(): HasMany
     {
-        return $this->hasMany(Broadcast::class, 'category_id', 'id');
+        return $this->hasMany(UrgentRequest::class, 'category_id', 'id');
     }
 
     public function scopeServices(Builder $query): Builder

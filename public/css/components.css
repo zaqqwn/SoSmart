@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - components.css
+   SoSmart - components.css
    Pieces shared by every signed-in screen.
 
    These started life in listings.css. Once the orders screens needed the same
@@ -457,13 +457,13 @@
 }
 
 /* --- AREA BACKGROUND --- */
-/* Plain white everywhere (design brief §7): calm, and the Emergency
-   Broadcast's pink-red is the only colour allowed to shout. The area
+/* Plain white everywhere (design brief §7): calm, and the Urgent
+   Request's pink-red is the only colour allowed to shout. The area
    classes stay on <body> for any page that needs to know where it is. */
 .app-page {
     background: var(--bg);
 }
-/* --- SUB-NAVIGATION (partials/selling-nav, partials/broadcast-nav) --- */
+/* --- SUB-NAVIGATION (partials/selling-nav, partials/urgent-request-nav) --- */
 /* Two list pages of one area, printed by layouts/app under the header.
    Drawn as underlined tabs on purpose, so they never look like the filter
    pills (.category-tab) below them: tabs change the page, pills filter the
@@ -504,13 +504,13 @@
     height: 18px;
 }
 
-/* Emergency Broadcast keeps its own pink-red. */
-.subnav-broadcast .subnav-link.is-active {
+/* Urgent Request keeps its own pink-red. */
+.subnav-urgent-request .subnav-link.is-active {
     color: var(--urgent);
     border-bottom-color: var(--urgent);
 }
 
-.subnav-broadcast .subnav-link:hover {
+.subnav-urgent-request .subnav-link:hover {
     color: var(--urgent-dark);
     border-bottom-color: var(--urgent-tint);
 }

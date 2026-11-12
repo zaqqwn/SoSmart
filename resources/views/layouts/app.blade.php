@@ -12,7 +12,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Home') | Student Marketplace</title>
+    <title>@yield('title', 'Home') | SoSmart</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +34,7 @@
     // area's name is not repeated in a label: the active item in the
     // navigation bar already says where you are.
     $area = match (true) {
-        request()->routeIs('broadcasts.*') => 'broadcasts',
+        request()->routeIs('urgent-requests.*') => 'urgent-requests',
         request()->routeIs('selling.*') => 'selling',
         request()->routeIs('orders.*', 'payments.*') => 'orders',
         request()->routeIs('profile.*') => 'profile',
@@ -88,7 +88,7 @@
     {{-- ================= FOOTER ================= --}}
     <footer class="site-footer">
         <div class="wrapper-wide">
-            <p>UiTM Student Marketplace with Emergency Broadcast System &middot; CSP650 Final Year Project</p>
+            <p>UiTM Student Marketplace with Urgent Request System &middot; CSP650 Final Year Project</p>
         </div>
     </footer>
 

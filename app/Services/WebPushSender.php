@@ -34,7 +34,7 @@ class WebPushSender
                 'publicKey' => $subscription->public_key,
                 'authToken' => $subscription->auth_token,
                 'contentEncoding' => 'aes128gcm',
-            ]), '{"type":"broadcast"}', ['TTL' => max(1, min(300, $ttl)), 'urgency' => 'high']);
+            ]), '{"type":"urgent-request"}', ['TTL' => max(1, min(300, $ttl)), 'urgency' => 'high']);
         } catch (Throwable $error) {
             Log::warning('Web Push transport exception.', [
                 'subscription_id' => $subscription->id, 'exception_type' => $error::class,

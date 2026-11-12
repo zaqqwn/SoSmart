@@ -2,8 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Broadcast;
-use App\Models\BroadcastResponse;
+use App\Models\UrgentRequest;
 use App\Models\Category;
 use App\Models\Listing;
 use App\Models\Order;
@@ -13,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** UC22 View Dashboard, UC29 View Order and Payment, UC30 View Broadcast Details. */
+/** UC21 View Dashboard, UC28 View Order and Payment, UC29 View Urgent Request Details. */
 class MonitorTransactionsTest extends TestCase
 {
     use RefreshDatabase;
@@ -115,9 +114,9 @@ class MonitorTransactionsTest extends TestCase
         $seller = $this->student('Aina Sofea', '2021000002', true);
         $category = $this->category();
         $order = $this->listingOrder($student, $this->listing($seller, $category));
-        $broadcast = Broadcast::raise($student->student->buyer, $category->id);
+        $urgentRequest = UrgentRequest::raise($student->student->buyer, $category->id, '5.00');
 
-        foreach (['/admin', '/admin/orders', "/admin/orders/{$order->id}", '/admin/broadcasts', "/admin/broadcasts/{$broadcast->id}"] as $uri) {
+        foreach (['/admin', '/admin/orders', "/admin/orders/{$order->id}", '/admin/urgent-requests', "/admin/urgent-requests/{$urgentRequest->id}"] as $uri) {
             $this->get($uri)->assertRedirect('/login');
             $this->actingAs($student)->get($uri)->assertForbidden();
             $this->post('/logout');
@@ -136,9 +135,9 @@ class MonitorTransactionsTest extends TestCase
         $paid = $this->listingOrder($buyer, $listing, 'in_progress', 1);  // RM2.50
         $this->payment($paid, 'verified');
         $this->listingOrder($buyer, $listing, 'cancelled', 4);            // excluded RM10.00
-        $broadcast = Broadcast::raise($buyer->student->buyer, $category->id, 'Urgent printing');
+        $urgentRequest = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00', 'Urgent printing');
 
-        $before = [Order::count(), Payment::count(), Broadcast::count()];
+        $before = [Order::count(), Payment::count(), UrgentRequest::count()];
 
         $this->actingAs($admin)->get('/admin')
             ->assertOk()
@@ -147,13 +146,13 @@ class MonitorTransactionsTest extends TestCase
             ->assertSee('RM7.50')
             ->assertSee('Not platform revenue')
             ->assertSee('Verified payments')
-            ->assertSee('Live broadcasts')
+            ->assertSee('Live urgent requests')
             ->assertSee("#{$open->id}")
-            ->assertSee("#{$broadcast->id}")
+            ->assertSee("#{$urgentRequest->id}")
             ->assertSee('Monitoring only')
             ->assertSee('Orders &amp; payments', false);
 
-        $this->assertSame($before, [Order::count(), Payment::count(), Broadcast::count()]);
+        $this->assertSame($before, [Order::count(), Payment::count(), UrgentRequest::count()]);
     }
 
     // --- ORDER AND PAYMENT OVERSIGHT ---
@@ -196,16 +195,15 @@ class MonitorTransactionsTest extends TestCase
         $rejected = $this->listingOrder($buyer, $listing, 'accepted');
         $this->payment($rejected, 'rejected');
 
-        $broadcast = Broadcast::raise($buyer->student->buyer, $category->id, 'Urgent report');
-        $response = BroadcastResponse::place($broadcast, $seller->student->seller, '8.00', 'Can do now');
-        $broadcastOrder = $response->accept();
+        $urgentRequest = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00', 'Urgent report');
+        $urgentRequestOrder = $urgentRequest->acceptBy($seller->student->seller);
 
         $this->actingAs($admin)->get('/admin/orders?status=in_progress&payment=verified&source=listing')
             ->assertOk()->assertSee("#{$verified->id}")->assertDontSee("#{$none->id}");
         $this->actingAs($admin)->get('/admin/orders?payment=rejected')
             ->assertSee("#{$rejected->id}")->assertDontSee("#{$pending->id}");
-        $this->actingAs($admin)->get('/admin/orders?payment=none&source=broadcast')
-            ->assertSee("#{$broadcastOrder->id}")->assertDontSee("#{$none->id}");
+        $this->actingAs($admin)->get('/admin/orders?payment=none&source=urgent-request')
+            ->assertSee("#{$urgentRequestOrder->id}")->assertDontSee("#{$none->id}");
 
         $this->actingAs($admin)->get('/admin/orders?status[]=pending&payment[]=verified&source[]=listing&q[]=bad')
             ->assertOk();
@@ -249,25 +247,25 @@ class MonitorTransactionsTest extends TestCase
             ->assertOk()->assertSee('No receipt submitted')->assertDontSee('Open private receipt');
     }
 
-    // --- BROADCAST OVERSIGHT ---
-    public function test_broadcast_filters_use_effective_expiry_not_only_stored_status(): void
+    // --- URGENT REQUEST OVERSIGHT ---
+    public function test_urgent_request_filters_use_effective_expiry_not_only_stored_status(): void
     {
         $admin = $this->admin();
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $category = $this->category();
-        $live = Broadcast::raise($buyer->student->buyer, $category->id, 'Live request');
-        $lapsed = Broadcast::raise($buyer->student->buyer, $category->id, 'Lapsed active request');
+        $live = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00', 'Live request');
+        $lapsed = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00', 'Lapsed active request');
         $lapsed->forceFill(['expires_at' => now()->subMinute()])->save();
-        $expired = Broadcast::raise($buyer->student->buyer, $category->id, 'Marked expired request');
+        $expired = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00', 'Marked expired request');
         $expired->forceFill(['status' => 'expired', 'expires_at' => now()->subMinutes(2)])->save();
-        $closed = Broadcast::raise($buyer->student->buyer, $category->id, 'Closed request');
+        $closed = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00', 'Closed request');
         $closed->forceFill(['status' => 'closed'])->save();
 
-        $this->actingAs($admin)->get('/admin/broadcasts?status=active')
+        $this->actingAs($admin)->get('/admin/urgent-requests?status=active')
             ->assertOk()->assertSee('Live request')->assertDontSee('Lapsed active request');
-        $this->actingAs($admin)->get('/admin/broadcasts?status=expired')
+        $this->actingAs($admin)->get('/admin/urgent-requests?status=expired')
             ->assertSee('Lapsed active request')->assertSee('Marked expired request')->assertDontSee('Closed request');
-        $this->actingAs($admin)->get('/admin/broadcasts?status=closed')
+        $this->actingAs($admin)->get('/admin/urgent-requests?status=closed')
             ->assertSee('Closed request')->assertDontSee('Live request');
 
         $this->assertSame('active', $lapsed->fresh()->status);
@@ -275,49 +273,43 @@ class MonitorTransactionsTest extends TestCase
         $this->assertNotSame($live->id, $expired->id);
     }
 
-    public function test_admin_can_search_broadcast_by_id_buyer_category_and_description(): void
+    public function test_admin_can_search_urgent_request_by_id_buyer_category_and_description(): void
     {
         $admin = $this->admin();
         $arif = $this->student('Arif Iskandar', '2021000001');
         $mei = $this->student('Mei Ling', '2021000002');
         $printing = $this->category();
         $transport = $this->category('Transport', 'transport');
-        $first = Broadcast::raise($arif->student->buyer, $printing->id, 'Print my thesis urgently');
-        Broadcast::raise($mei->student->buyer, $transport->id, 'Ride to KTM station');
+        $first = UrgentRequest::raise($arif->student->buyer, $printing->id, '5.00', 'Print my thesis urgently');
+        UrgentRequest::raise($mei->student->buyer, $transport->id, '5.00', 'Ride to KTM station');
 
         foreach (["#{$first->id}", 'Arif', 'Printing', 'thesis'] as $term) {
-            $this->actingAs($admin)->get('/admin/broadcasts?q='.urlencode($term))
+            $this->actingAs($admin)->get('/admin/urgent-requests?q='.urlencode($term))
                 ->assertOk()->assertSee('Print my thesis urgently')->assertDontSee('Ride to KTM station');
         }
 
-        $this->actingAs($admin)->get('/admin/broadcasts?status[]=active&q[]=bad')->assertOk();
+        $this->actingAs($admin)->get('/admin/urgent-requests?status[]=active&q[]=bad')->assertOk();
     }
 
-    public function test_broadcast_detail_shows_every_offer_and_linked_order_lowest_first(): void
+    public function test_urgent_request_detail_shows_the_accepting_seller_and_linked_order(): void
     {
         $admin = $this->admin();
         $buyer = $this->student('Arif Iskandar', '2021000001');
-        $aina = $this->student('Aina Sofea', '2021000002', true);
         $danish = $this->student('Danish Haikal', '2021000003', true);
         $category = $this->category();
-        $this->listing($aina, $category, 'Aina printing');
         $this->listing($danish, $category, 'Danish printing');
-        $broadcast = Broadcast::raise(
+        $urgentRequest = UrgentRequest::raise(
             $buyer->student->buyer,
             $category->id,
-            '<script>alert("request")</script> Need 30 pages.',
-            '5.00'
+            '7.00',
+            '<script>alert("request")</script> Need 30 pages.'
         );
-        BroadcastResponse::place($broadcast, $aina->student->seller, '10.00', 'Can finish tonight.');
-        $winner = BroadcastResponse::place($broadcast, $danish->student->seller, '7.00', 'Ready now.');
-        $order = $winner->accept();
+        $order = $urgentRequest->acceptBy($danish->student->seller);
 
-        $this->actingAs($admin)->get("/admin/broadcasts/{$broadcast->id}")
+        $this->actingAs($admin)->get("/admin/urgent-requests/{$urgentRequest->id}")
             ->assertOk()
-            ->assertSee('Aina Sofea')->assertSee('Danish Haikal')
-            ->assertSeeInOrder(['RM7.00', 'RM10.00'])
-            ->assertSee('Ready now.')->assertSee('Can finish tonight.')
-            ->assertSee("Converted to Order #{$order->id}")
+            ->assertSee("Accepted by Danish Haikal (2021000003) as Order #{$order->id}")
+            ->assertSee('RM7.00')
             ->assertSee('Inspect order')
             ->assertSee('&lt;script&gt;alert(&quot;request&quot;)&lt;/script&gt; Need 30 pages.', false)
             ->assertDontSee('<script>alert("request")</script>', false)
@@ -325,14 +317,16 @@ class MonitorTransactionsTest extends TestCase
             ->assertDontSee('Close request');
     }
 
-    public function test_broadcast_without_responses_has_a_clear_empty_state(): void
+    public function test_urgent_request_nobody_accepted_has_a_clear_empty_state(): void
     {
         $admin = $this->admin();
         $buyer = $this->student('Arif Iskandar', '2021000001');
-        $broadcast = Broadcast::raise($buyer->student->buyer, $this->category()->id);
+        $urgentRequest = UrgentRequest::raise($buyer->student->buyer, $this->category()->id, '5.00');
 
-        $this->actingAs($admin)->get("/admin/broadcasts/{$broadcast->id}")
-            ->assertOk()->assertSee('No seller responses')->assertSee('The buyer did not add a description.');
+        $this->actingAs($admin)->get("/admin/urgent-requests/{$urgentRequest->id}")
+            ->assertOk()->assertSee('No seller accepted')
+            ->assertSee('The request is still open to matching sellers.')
+            ->assertSee('The buyer did not add a description.');
     }
 
     public function test_malformed_ids_are_not_found_and_uc19_exposes_no_mutation_routes(): void
@@ -340,8 +334,8 @@ class MonitorTransactionsTest extends TestCase
         $admin = $this->admin();
 
         $this->actingAs($admin)->get('/admin/orders/not-a-number')->assertNotFound();
-        $this->actingAs($admin)->get('/admin/broadcasts/not-a-number')->assertNotFound();
+        $this->actingAs($admin)->get('/admin/urgent-requests/not-a-number')->assertNotFound();
         $this->actingAs($admin)->post('/admin/orders/1')->assertStatus(405);
-        $this->actingAs($admin)->post('/admin/broadcasts/1')->assertStatus(405);
+        $this->actingAs($admin)->post('/admin/urgent-requests/1')->assertStatus(405);
     }
 }

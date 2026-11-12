@@ -60,10 +60,10 @@
             @foreach ($orders as $order)
                 <article class="order-row @if ($order->needsBuyerAction()) needs-action @endif">
 
-                    {{-- Listing photo where one exists; broadcasts and
+                    {{-- Listing photo where one exists; urgent requests and
                          photo-less listings use their category symbol. --}}
                     @php
-                        $sourceCategory = $order->listing?->category ?? $order->broadcast?->category;
+                        $sourceCategory = $order->listing?->category ?? $order->urgentRequest?->category;
                     @endphp
                     <div class="order-thumb @if (! $order->listing?->image_path) order-thumb-fallback order-thumb-{{ $sourceCategory?->type ?? 'service' }} @endif">
                         @if ($order->listing?->image_path)

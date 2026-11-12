@@ -37,12 +37,12 @@
             @endforeach
         </nav>
 
-        <div class="broadcast-preview">
-            <span class="broadcast-preview-icon">@include('partials.ui-icon', ['name' => 'broadcast'])</span>
+        <div class="urgent-request-preview">
+            <span class="urgent-request-preview-icon">@include('partials.ui-icon', ['name' => 'urgentRequest'])</span>
             <h3>Need it urgently?</h3>
             <p>Alert matching available sellers for five minutes when an ordinary listing does not fit.</p>
-            <a href="{{ route('broadcasts.create') }}" class="broadcast-preview-link">
-                Broadcast now @include('partials.ui-icon', ['name' => 'arrow'])
+            <a href="{{ route('urgent-requests.create') }}" class="urgent-request-preview-link">
+                Send request @include('partials.ui-icon', ['name' => 'arrow'])
             </a>
         </div>
     </aside>

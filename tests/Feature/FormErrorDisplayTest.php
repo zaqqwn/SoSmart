@@ -70,12 +70,12 @@ class FormErrorDisplayTest extends TestCase
     |--------------------------------------------------------------------------
     */
 
-    public function test_a_failed_broadcast_lists_each_problem_and_marks_the_category_cards(): void
+    public function test_a_failed_urgent_request_lists_each_problem_and_marks_the_category_cards(): void
     {
         $this->actingAs($this->arif())
-            ->from('/broadcasts/create')
+            ->from('/urgent-requests/create')
             ->followingRedirects()
-            ->post('/broadcasts', ['compensation' => '-5'])
+            ->post('/urgent-requests', ['compensation' => '-5'])
             ->assertOk()
             ->assertSee('data-error-summary', false)
             ->assertSee('2 things need fixing')
@@ -87,8 +87,8 @@ class FormErrorDisplayTest extends TestCase
             // The message sits under the box, before the grey hint.
             ->assertSeeInOrder([
                 'id="compensation"',
-                'The suggested amount must be at least RM0.01.',
-                'Sellers may offer a different price.',
+                'The price must be at least RM0.01.',
+                'Sellers see this price and accept it as it is.',
             ], false);
     }
 
@@ -170,7 +170,7 @@ class FormErrorDisplayTest extends TestCase
     public function test_a_page_without_errors_has_no_summary(): void
     {
         $this->actingAs($this->arif())
-            ->get('/broadcasts/create')
+            ->get('/urgent-requests/create')
             ->assertOk()
             ->assertDontSee('data-error-summary', false)
             ->assertDontSee('has-error', false)

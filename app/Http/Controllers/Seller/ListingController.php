@@ -15,7 +15,7 @@ use Illuminate\View\View;
 use Throwable;
 
 /**
- * UC15 Manage Product and Service — create, view, edit (including pause/resume on
+ * UC14 Manage Product and Service — create, view, edit (including pause/resume on
  * the edit page) and soft delete the seller's own listings.
  *
  * Separate from App\Http\Controllers\ListingController, which is the public
@@ -189,7 +189,7 @@ class ListingController extends Controller
     /**
      * Pause or resume one listing. This is availability_status on the listing
      * itself — nothing to do with sellers.is_available, which governs only
-     * emergency broadcast targeting.
+     * urgent request targeting.
      */
     public function toggle(Request $request, int $listing): RedirectResponse
     {

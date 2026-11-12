@@ -114,7 +114,7 @@ class User extends Authenticatable
 
     /*
     |--------------------------------------------------------------------------
-    | UC24 Update Account Status
+    | UC23 Update Account Status
     |--------------------------------------------------------------------------
     | Only Student accounts are managed here. Administrators cannot suspend
     | themselves or one another through the student-account use case.

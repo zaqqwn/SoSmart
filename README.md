@@ -1,6 +1,6 @@
-# SMEB
+# SoSmart
 
-**Student Marketplace with Emergency Broadcast System** is a UiTM Final Year Project built
+**Student Marketplace with Urgent Request System** is a UiTM Final Year Project built
 with Laravel, Blade, plain CSS, vanilla JavaScript, and MySQL.
 
 Start with [SystemContext.md](SystemContext.md). It contains the complete and current project
@@ -9,9 +9,9 @@ development steps.
 
 ## Local access
 
-- Website: `http://smeb.test`
-- Database: `smeb`
-- Test database: `smeb_testing`
+- Website: `http://sosmart.test`
+- Database: `sosmart`
+- Test database: `sosmart_testing`
 
 Laragon's Apache and MySQL services must be running.
 
@@ -21,4 +21,4 @@ Laragon's Apache and MySQL services must be running.
 C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe artisan test
 ```
 
-The latest verified baseline is **222 tests and 957 assertions, all passing**.
+The latest verified baseline is **327 tests and 1,652 assertions, all passing** (12 November 2026).

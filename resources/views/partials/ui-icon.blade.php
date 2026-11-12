@@ -52,7 +52,7 @@
             <rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" />
             <rect width="7" height="7" x="3" y="14" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" />
             @break
-        @case('broadcast')
+        @case('urgentRequest')
             <path d="m3 11 18-5v12L3 14v-3z" /><path d="M11.6 16.5 13 21H8l-1.3-5.8" />
             @break
         @case('check')

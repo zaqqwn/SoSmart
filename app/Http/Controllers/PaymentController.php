@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *
  * The platform never touches the money. The buyer scans the seller's DuitNow
  * QR in their own banking app and uploads the receipt as evidence; the seller
- * confirms it against their own account (UC18 Verify Payment). This
+ * confirms it against their own account (UC17 Verify Payment). This
  * controller only stores the evidence and the claim.
  */
 class PaymentController extends Controller
@@ -44,7 +44,7 @@ class PaymentController extends Controller
             return $redirect;
         }
 
-        $order->load(['seller.user', 'payment', 'listing', 'broadcast.category']);
+        $order->load(['seller.user', 'payment', 'listing', 'urgentRequest.category']);
 
         return view('payments.create', ['order' => $order]);
     }
@@ -132,8 +132,8 @@ class PaymentController extends Controller
      *
      * The file sits outside the web root, so this is the only way to see it,
      * and every request is checked. Both parties need it — the buyer to review
-     * what they sent, the seller to verify it in UC18 Verify Payment — and an
-     * administrator to adjudicate a dispute (UC29 View Order and Payment).
+     * what they sent, the seller to verify it in UC17 Verify Payment — and an
+     * administrator to adjudicate a dispute (UC28 View Order and Payment).
      */
     public function receipt(Request $request, int $order): StreamedResponse
     {

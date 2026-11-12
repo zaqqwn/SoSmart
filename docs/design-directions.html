@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SMEBS design directions</title>
+<title>SoSmart design directions</title>
 <!--
     Three visual directions for the same four phone screens, built from
     docs/design-brief.md. Mock-up only: nothing here is wired to the system.
@@ -57,7 +57,7 @@ body { font-family: 'Instrument Sans', system-ui, sans-serif; background: #e9e9e
 .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 58px; font-size: 10.5px; font-weight: 600; color: var(--soft); }
 .tab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .tab.on { color: var(--pri); }
-/* The only urgent colour on a calm screen: the way into a broadcast. */
+/* The only urgent colour on a calm screen: the way into a urgent request. */
 .tab-sos span { display: grid; place-items: center; width: 50px; height: 50px; margin-top: -22px; border-radius: 50%;
     background: var(--urgent); color: var(--urgent-ink); box-shadow: 0 0 0 5px var(--card); }
 .tab-sos.on { color: var(--urgent); }
@@ -90,7 +90,7 @@ body { font-family: 'Instrument Sans', system-ui, sans-serif; background: #e9e9e
 .t-malam .item .pic { border-radius: 10px; font-size: 30px; }
 .t-malam .item .name { margin: 0; }
 
-/* --- CREATE BROADCAST --- */
+/* --- CREATE URGENT REQUEST --- */
 .urgent-top { margin: -22px -16px 18px; padding: 26px 16px 22px; background: var(--urgent); color: var(--urgent-ink); border-radius: 0 0 var(--r) var(--r); }
 .urgent-top p { margin-top: 4px; font-weight: 600; opacity: .9; }
 .label { margin: 16px 0 8px; font-weight: 700; }
@@ -101,7 +101,7 @@ body { font-family: 'Instrument Sans', system-ui, sans-serif; background: #e9e9e
 .field { padding: 13px 16px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); color: var(--soft); }
 .chip.on-urgent { background: var(--urgent-tint); border-color: var(--urgent); }
 
-/* --- LIVE BROADCAST --- */
+/* --- LIVE URGENT REQUEST --- */
 .live { text-align: center; }
 .cd { --p: 74%; margin: 14px auto 6px; font-family: var(--head), sans-serif; font-weight: var(--hw); font-size: 58px; line-height: 1; font-variant-numeric: tabular-nums; }
 .cd-bar { height: 8px; margin-top: 12px; border-radius: 99px; background: rgba(255,255,255,.3); overflow: hidden; }
@@ -138,8 +138,8 @@ body { font-family: 'Instrument Sans', system-ui, sans-serif; background: #e9e9e
 <body>
 
 <header class="page-head">
-    <h1>SMEBS: three design directions</h1>
-    <p>The same four phone screens, drawn three ways. Every direction follows the brief: calm everywhere, and the Emergency Broadcast is the only loud thing. Emoji stand in for real listing photos.</p>
+    <h1>SoSmart: three design directions</h1>
+    <p>The same four phone screens, drawn three ways. Every direction follows the brief: calm everywhere, and the Urgent Request is the only loud thing. Emoji stand in for real listing photos.</p>
 </header>
 
 <main id="directions"></main>
@@ -172,7 +172,7 @@ var icons = {
 };
 
 function tabs(on) {
-    var list = [['home', 'Home'], ['orders', 'Orders'], ['sos', 'Broadcast'], ['sell', 'Selling'], ['me', 'Profile']];
+    var list = [['home', 'Home'], ['orders', 'Orders'], ['sos', 'UrgentRequest'], ['sell', 'Selling'], ['me', 'Profile']];
     return '<nav class="tabs">' + list.map(function (t) {
         var svg = '<svg viewBox="0 0 24 24">' + icons[t[0]] + '</svg>';
         return '<div class="tab ' + (t[0] === 'sos' ? 'tab-sos ' : '') + (t[0] === on ? 'on' : '') + '">'
@@ -201,7 +201,7 @@ function create() {
         + '<div class="label">Add a note <span class="soft">(optional)</span></div><div class="field">20 pages, before 2pm class</div>'
         + '<div class="label">Your offer <span class="soft">(optional)</span></div><div class="chips">'
         + '<span class="chip">RM3</span><span class="chip on-urgent">RM5</span><span class="chip">RM10</span><span class="chip">Other</span></div>'
-        + '<div class="sticky"><button class="btn btn-urgent">Broadcast now <span>5:00</span></button></div></div>' + tabs('sos');
+        + '<div class="sticky"><button class="btn btn-urgent">Send request <span>5:00</span></button></div></div>' + tabs('sos');
 }
 
 function live() {
@@ -228,7 +228,7 @@ function order() {
 // --- DRAW EACH DIRECTION ---
 var root = document.getElementById('directions');
 directions.forEach(function (d) {
-    var screens = [['Home', home(d)], ['Create broadcast', create()], ['Live broadcast', live()], ['Order', order()]];
+    var screens = [['Home', home(d)], ['Create urgentRequest', create()], ['Live urgentRequest', live()], ['Order', order()]];
     root.insertAdjacentHTML('beforeend',
         '<section class="direction"><div class="direction-head"><h2>' + d.name + '</h2><p>' + d.line + ' Fonts: ' + d.fonts + '.</p>'
         + '<div class="swatches">' + d.sw.map(function (c) { return '<span style="background:' + c + '"></span>'; }).join('') + '</div></div>'

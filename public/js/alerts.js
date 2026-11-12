@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - alerts.js
+   SoSmart - alerts.js
    Lets the reader close a flash message once they have read it.
 
    partials/alert prints the close button with the `hidden` attribute, so a

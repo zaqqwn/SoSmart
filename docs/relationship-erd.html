@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SMEB · Complete Entity Relationship Diagram</title>
+  <title>SoSmart · Complete Entity Relationship Diagram</title>
   <style>
     :root {
       --forest: #0d631b;
@@ -33,14 +33,14 @@
     .zone-rule { stroke: #e6eee4; stroke-width: 1; }
     .node-box { fill: #fff; stroke: #b8cbb9; stroke-width: 2; }
     .node-box.identity { fill: #f4faf3; }
-    .node-box.broadcast { fill: #fff9ed; stroke: #e3c989; }
+    .node-box.urgentRequest { fill: #fff9ed; stroke: #e3c989; }
     .node-box.infrastructure { fill: #f8f9f6; }
     .node-title { fill: var(--forest-dark); font-size: 19px; font-weight: 800; }
-    .node-title.broadcast { fill: #795410; }
+    .node-title.urgentRequest { fill: #795410; }
     .node-field { fill: #405348; font: 14px Consolas, "Courier New", monospace; }
     .node-rule { stroke: #dae6d8; stroke-width: 1; }
     .relationship { stroke: #7c927e; stroke-width: 2.2; fill: none; stroke-linejoin: round; }
-    .relationship.broadcast { stroke: #bc8a32; }
+    .relationship.urgentRequest { stroke: #bc8a32; }
     .relationship.infrastructure { stroke-dasharray: 8 6; }
     .verb-bg { fill: #fff; stroke: #d7e3d5; }
     .verb-text { fill: var(--forest-dark); font-size: 14px; font-weight: 700; }
@@ -69,7 +69,7 @@
 </head>
 <body>
   <header class="page-head">
-    <p class="eyebrow">SMEB · Current database design</p>
+    <p class="eyebrow">SoSmart · Current database design</p>
     <h1>Complete entity relationship diagram</h1>
     <p class="intro">One connected diagram: each table appears once. Follow the arrows and relationship verbs. The number beside a table tells how many records of that table may relate to one record at the other end. Scroll horizontally to inspect every column.</p>
     <div class="legend" aria-label="Diagram key">
@@ -83,23 +83,23 @@
 
   <main>
     <section class="diagram-card" aria-labelledby="diagram-heading">
-      <div class="section-head"><h2 id="diagram-heading">All 14 tables · 18 relationships</h2><p>13 domain tables + browser push subscriptions</p></div>
-      <div class="diagram-scroll"><svg id="full-erd" viewBox="0 0 3150 1400" role="img" aria-label="Complete SMEB ERD with 14 unique tables, their attributes and 18 verb-labelled relationships"></svg></div>
+      <div class="section-head"><h2 id="diagram-heading">All 13 tables · 16 relationships</h2><p>12 domain tables + browser push subscriptions</p></div>
+      <div class="diagram-scroll"><svg id="full-erd" viewBox="0 0 3150 1400" role="img" aria-label="Complete SoSmart ERD with 13 unique tables, their attributes and 16 verb-labelled relationships"></svg></div>
       <div class="note-grid">
         <p class="note"><strong>Inheritance:</strong> Student and Admin are disjoint in application rules. Buyer and Seller overlap: the same Student may have both subtype rows. Subtypes reuse their parent's key as a PK/FK.</p>
-        <p class="note"><strong>Order source:</strong> exactly one of <code>listing_id</code> and <code>broadcast_id</code> is set (database XOR check). An Order can have at most one Payment and one Review because their <code>order_id</code> values are unique.</p>
-        <p class="note amber"><strong>Broadcast caveat:</strong> the application creates at most one Order per Broadcast, but the database does not make <code>orders.broadcast_id</code> unique. The ERD therefore shows the physical <strong>0..*</strong> cardinality at Orders.</p>
+        <p class="note"><strong>Order source:</strong> exactly one of <code>listing_id</code> and <code>urgent_request_id</code> is set (database XOR check). An Order can have at most one Payment and one Review because their <code>order_id</code> values are unique.</p>
+        <p class="note amber"><strong>Urgent Request:</strong> the buyer names a price and the first matching seller accepts it, which creates the Order. <code>orders.urgent_request_id</code> is UNIQUE (since 12 November 2026), so an urgent request generates <strong>0..1</strong> Orders. The old <code>broadcast_responses</code> offer table was dropped.</p>
         <p class="note"><strong>Infrastructure:</strong> Push Subscriptions have a <code>user_id</code> FK. The in-app <code>notifications</code> table was dropped on 27 October 2026. Laravel cache, queue, session and reset-token tables are omitted.</p>
-        <p class="note"><strong>Choice and offer rules:</strong> <code>UNIQUE(listing_id, name)</code> prevents duplicate option names. <code>UNIQUE(broadcast_id, seller_id)</code> permits one final offer per seller; the generated accepted marker permits at most one accepted offer per request.</p>
+        <p class="note"><strong>Choice rule:</strong> <code>UNIQUE(listing_id, name)</code> prevents duplicate option names on one listing.</p>
       </div>
     </section>
     <section class="reading" aria-labelledby="reading-heading">
       <h2 id="reading-heading">How to read a line</h2>
-      <p><strong>Seller [1..1] — creates → [0..*] Listing</strong> means every Listing has exactly one Seller; a Seller can have zero or many Listings. A seller's <code>is_available</code> flag controls emergency broadcast matching, not normal listing visibility. A soft-deleted Listing (<code>deleted_at</code> set) leaves the marketplace but keeps its Orders.</p>
+      <p><strong>Seller [1..1] — creates → [0..*] Listing</strong> means every Listing has exactly one Seller; a Seller can have zero or many Listings. A seller's <code>is_available</code> flag controls urgent request matching, not normal listing visibility. A soft-deleted Listing (<code>deleted_at</code> set) leaves the marketplace but keeps its Orders.</p>
       <p>Every relationship is drawn from the parent table to the table that carries its FK. The cards show current columns.</p>
     </section>
   </main>
-  <footer>Source: SMEB migrations and SystemContext.md · Prepared 12 October 2026 · updated 28 October 2026</footer>
+  <footer>Source: SoSmart migrations and SystemContext.md · Prepared 12 October 2026 · updated 12 November 2026</footer>
 
   <script>
     // One card per table. Height grows with the number of current columns.
@@ -112,10 +112,9 @@
       { id: 'sellers', x: 1110, y: 610, w: 320, type: 'identity', fields: ['PK/FK seller_id → students', 'qr_code_path?', 'is_available'] },
       { id: 'categories', x: 1110, y: 1080, w: 320, fields: ['PK id', 'name', 'slug UNIQUE', 'icon?', 'type: service / product'] },
       { id: 'listings', x: 1660, y: 300, w: 340, fields: ['PK id', 'FK seller_id', 'FK category_id', 'title', 'description', 'price DECIMAL(8,2)', 'price_unit?', 'image_path?', 'availability_status', 'moderation_status', 'deleted_at?'] },
-      { id: 'broadcasts', x: 1660, y: 820, w: 340, type: 'broadcast', fields: ['PK id', 'FK buyer_id', 'FK category_id', 'description?', 'compensation?', 'status', 'expires_at'] },
+      { id: 'urgent_requests', x: 1660, y: 820, w: 340, type: 'urgentRequest', fields: ['PK id', 'FK buyer_id', 'FK category_id', 'description?', 'compensation? (required by app)', 'status', 'expires_at'] },
       { id: 'listing_options', x: 2220, y: 100, w: 340, fields: ['PK id', 'FK listing_id', 'name', 'price DECIMAL(8,2)'] },
-      { id: 'orders', x: 2220, y: 450, w: 340, fields: ['PK id', 'FK buyer_id', 'FK seller_id', 'FK listing_id?', 'FK broadcast_id?', 'quantity', 'agreed_price', 'selected_option?', 'notes?', 'status', 'order_date', 'delivered_at?'] },
-      { id: 'broadcast_responses', x: 2220, y: 1080, w: 340, type: 'broadcast', fields: ['PK id', 'FK broadcast_id', 'FK seller_id', 'message?', 'proposed_price', 'status', 'accepted_marker?'] },
+      { id: 'orders', x: 2220, y: 450, w: 340, fields: ['PK id', 'FK buyer_id', 'FK seller_id', 'FK listing_id?', 'FK urgent_request_id? UNIQUE', 'quantity', 'agreed_price', 'selected_option?', 'notes?', 'status', 'order_date', 'delivered_at?'] },
       { id: 'payments', x: 2780, y: 490, w: 320, fields: ['PK id', 'FK order_id UNIQUE', 'receipt_path', 'status', 'verified_at?'] },
       { id: 'reviews', x: 2780, y: 850, w: 320, fields: ['PK id', 'FK order_id UNIQUE', 'rating 1–5', 'review_text?', 'review_date', 'moderation_status'] }
     ];
@@ -130,14 +129,12 @@
       { from: 'sellers', to: 'listings', points: [[1430, 650], [1660, 395]], verb: 'creates', label: [1550, 515], left: '1..1', right: '0..*' },
       { from: 'categories', to: 'listings', points: [[1430, 1120], [1660, 510]], verb: 'classifies', label: [1535, 790], left: '1..1', right: '0..*' },
       { from: 'listings', to: 'listing_options', points: [[2000, 365], [2220, 160]], verb: 'offers', label: [2100, 250], left: '1..1', right: '0..*' },
-      { from: 'buyers', to: 'broadcasts', points: [[1430, 330], [1660, 880]], verb: 'posts', label: [1545, 600], left: '1..1', right: '0..*', kind: 'broadcast' },
-      { from: 'categories', to: 'broadcasts', points: [[1430, 1170], [1660, 955]], verb: 'classifies', label: [1530, 1080], left: '1..1', right: '0..*', kind: 'broadcast' },
-      { from: 'broadcasts', to: 'broadcast_responses', points: [[2000, 950], [2220, 1140]], verb: 'receives', label: [2100, 1030], left: '1..1', right: '0..*', kind: 'broadcast' },
-      { from: 'sellers', to: 'broadcast_responses', points: [[1430, 705], [1560, 1340], [2350, 1340], [2380, 1279]], verb: 'submits', label: [1960, 1310], left: '1..1', right: '0..*', kind: 'broadcast' },
+      { from: 'buyers', to: 'urgent_requests', points: [[1430, 330], [1660, 880]], verb: 'posts', label: [1545, 600], left: '1..1', right: '0..*', kind: 'urgentRequest' },
+      { from: 'categories', to: 'urgent_requests', points: [[1430, 1170], [1660, 955]], verb: 'classifies', label: [1530, 1080], left: '1..1', right: '0..*', kind: 'urgentRequest' },
       { from: 'buyers', to: 'orders', points: [[1430, 295], [2050, 270], [2110, 420], [2220, 510]], verb: 'places', label: [2000, 235], left: '1..1', right: '0..*' },
       { from: 'sellers', to: 'orders', points: [[1430, 700], [2220, 675]], verb: 'fulfils', label: [2110, 650], left: '1..1', right: '0..*' },
       { from: 'listings', to: 'orders', points: [[2000, 500], [2220, 575]], verb: 'supplies', label: [2105, 510], left: '0..1', right: '0..*' },
-      { from: 'broadcasts', to: 'orders', points: [[2000, 850], [2220, 735]], verb: 'generates', label: [2110, 795], left: '0..1', right: '0..*', kind: 'broadcast' },
+      { from: 'urgent_requests', to: 'orders', points: [[2000, 850], [2220, 735]], verb: 'generates', label: [2110, 795], left: '0..1', right: '0..1', kind: 'urgentRequest' },
       { from: 'orders', to: 'payments', points: [[2560, 535], [2780, 555]], verb: 'has receipt', label: [2670, 505], left: '1..1', right: '0..1' },
       { from: 'orders', to: 'reviews', points: [[2560, 735], [2780, 915]], verb: 'may receive', label: [2685, 815], left: '1..1', right: '0..1' }
     ];

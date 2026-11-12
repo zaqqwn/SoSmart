@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Welcome') | Student Marketplace</title>
+    <title>@yield('title', 'Welcome') | SoSmart</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,9 +26,9 @@
     <header class="site-header">
         <div class="wrapper-wide">
 
-            <a href="{{ route('home') }}" class="site-logo" aria-label="SMEBS home">
+            <a href="{{ route('home') }}" class="site-logo" aria-label="SoSmart home">
                 @include('partials.brand-logo', ['class' => 'site-logo-image'])
-                <span class="site-logo-text">SMEBS</span>
+                <span class="site-logo-text">SoSmart</span>
             </a>
 
             {{-- Signed out: Log in / Register, supplied by the page. --}}
@@ -48,7 +48,7 @@
     {{-- ================= FOOTER ================= --}}
     <footer class="site-footer">
         <div class="wrapper-wide">
-            <p>UiTM Student Marketplace with Emergency Broadcast System &middot; CSP650 Final Year Project</p>
+            <p>UiTM Student Marketplace with Urgent Request System &middot; CSP650 Final Year Project</p>
         </div>
     </footer>
 

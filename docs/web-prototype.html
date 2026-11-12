@@ -321,7 +321,7 @@ table.t tr:last-child td{border-bottom:none;}
   <aside id="nav">
     <div class="brandbox">
       <div class="kicker">Web Prototype · Mid-Fidelity</div>
-      <h1>UiTM Servis — Student Marketplace with Emergency Broadcast</h1>
+      <h1>UiTM Servis — Student Marketplace with Urgent Request System</h1>
       <div class="meta">Turs FYP · CSP650 · Desktop web for all roles. Palette &amp; type from the Stitch “Campus Bloom” theme; content uses real seed data from your database.</div>
     </div>
     <div class="filters" id="filters"></div>
@@ -404,7 +404,7 @@ const ico = (n, cls='ic') => `<svg class="${cls}" viewBox="0 0 24 24">${P[n].spl
    SHARED CHROME
    ===================================================================== */
 function appbar(active, {who='TR'}={}){
-  const items=[['home','Home'],['megaphone','Broadcast'],['receipt','Orders'],['user','Profile']];
+  const items=[['home','Home'],['megaphone','UrgentRequest'],['receipt','Orders'],['user','Profile']];
   return `<div class="appbar">
     <div class="logo"><div class="mk">${ico('box')}</div><b>UiTM Servis</b></div>
     <div class="srch">${ico('search','ic s')}<span>Search food runner, printing, transport…</span></div>
@@ -422,8 +422,8 @@ function catRail(active){
     <div class="panel flat" style="margin-top:22px;padding:16px">
       <div style="font-size:12px;font-weight:700;margin-bottom:6px">Need it urgently?</div>
       <div style="font-size:11.5px;color:var(--on-surface-variant);line-height:1.55;margin-bottom:12px">
-        Post an emergency request and every available seller is alerted at once.</div>
-      <div class="btn amber sm blk">${ico('bolt','ic s')}Broadcast</div>
+        Post an urgent request and every available seller is alerted at once.</div>
+      <div class="btn amber sm blk">${ico('bolt','ic s')}Urgent</div>
     </div></aside>`;
 }
 
@@ -461,7 +461,7 @@ function admShell(active, title, body, badge){
   const groups=[
     ['Overview',[['chart','Dashboard']]],
     ['Marketplace',[['users','Users'],['box','Listings'],['card','Orders & Payments']]],
-    ['Emergency',[['bolt','Broadcasts']]],
+    ['Emergency',[['bolt','UrgentRequests']]],
     ['Trust & Safety',[['star','Reviews']]],
   ];
   return `<div class="adm">
@@ -806,12 +806,12 @@ add({g:'Buyer',r:'buyer',t:'Leave a Review',url:'/orders/1028/review',
         <div class="btn out">Skip</div><div class="btn fill" style="flex:1">Submit review</div></div>
     </div></div></div>`});
 
-/* ---------- EMERGENCY BROADCAST ---------- */
-add({g:'Emergency Broadcast',r:'buyer',t:'Live Network Feed',url:'/broadcasts',
+/* ---------- URGENT REQUEST ---------- */
+add({g:'Urgent Request',r:'buyer',t:'Live Network Feed',url:'/urgent-requests',
   why:'The flagship feature, and the reason this project is not just another marketplace clone. Urgent requests that no existing listing covers, pushed to every available seller at once. Amber styling separates it from the calm green marketplace at a glance.',
-  f:['broadcast.request_type','broadcast.description','broadcast.compensation','broadcast.status','broadcast.created_at','buyer.name'],
-  hint:'A broadcast is a request <b>without</b> a listing — buyer-initiated, category-targeted. That is why it cannot reuse the listings table and needs its own entity.',
-  b:`${appbar('Broadcast')}<div class="shell">${catRail('')}<div class="col">
+  f:['urgentRequest.request_type','urgentRequest.description','urgentRequest.compensation','urgentRequest.status','urgentRequest.created_at','buyer.name'],
+  hint:'A urgent request is a request <b>without</b> a listing — buyer-initiated, category-targeted. That is why it cannot reuse the listings table and needs its own entity.',
+  b:`${appbar('UrgentRequest')}<div class="shell">${catRail('')}<div class="col">
     <div class="ebanner">
       <div class="ei">${ico('bolt')}</div>
       <div style="flex:1"><h4>Live Network</h4>
@@ -867,14 +867,14 @@ add({g:'Emergency Broadcast',r:'buyer',t:'Live Network Feed',url:'/broadcasts',
           Accepted by <b style="color:var(--on-surface)">Aina Sofea</b> · became order #1031</div></div></div>
   </div></div>`});
 
-add({g:'Emergency Broadcast',r:'buyer',t:'Create Emergency Request',url:'/broadcasts/create',
+add({g:'Urgent Request',r:'buyer',t:'Create Emergency Request',url:'/urgent-requests/create',
   why:'Used when nothing on the marketplace fits and it is needed now. The buyer names the category, describes the need, and sets what they will pay — then every available seller in that category is notified.',
-  f:['broadcast.buyer_id','broadcast.request_type','broadcast.description','broadcast.compensation','broadcast.status','broadcast.expires_at?'],
+  f:['urgentRequest.buyer_id','urgentRequest.request_type','urgentRequest.description','urgentRequest.compensation','urgentRequest.status','urgentRequest.expires_at?'],
   hint:'<b>request_type</b> here must use the same category vocabulary as listings. If they drift apart, targeting silently breaks — a shared categories table would enforce this, a duplicated enum will not.',
-  b:`${appbar('Broadcast')}<div class="shell"><div class="col" style="max-width:760px;margin:0 auto">
+  b:`${appbar('UrgentRequest')}<div class="shell"><div class="col" style="max-width:760px;margin:0 auto">
     <div class="ebanner">
       <div class="ei">${ico('bolt')}</div>
-      <div><h4>New emergency request</h4>
+      <div><h4>New urgent request</h4>
         <p>Every available seller in your chosen category is alerted immediately.</p></div></div>
     <div class="panel">
       <div style="font-size:12px;font-weight:700;color:var(--on-surface-variant);margin-bottom:10px">
@@ -896,14 +896,14 @@ add({g:'Emergency Broadcast',r:'buyer',t:'Create Emergency Request',url:'/broadc
           notified in-app and by push notification.</div></div>
       <div style="display:flex;gap:12px">
         <div class="btn out">Cancel</div>
-        <div class="btn amber" style="flex:1">${ico('send','ic s')}Broadcast now</div></div>
+        <div class="btn amber" style="flex:1">${ico('send','ic s')}Send request</div></div>
     </div></div></div>`});
 
-add({g:'Emergency Broadcast',r:'buyer',t:'Request &amp; Responses',url:'/broadcasts/1',
-  why:'The buyer compares who offered to help and picks one. Accepting a response is the moment a broadcast becomes a real transaction — it converts into an ordinary order and follows the normal payment flow from there.',
-  f:['broadcast.*','response.seller_id','response.message','response.proposed_price','response.status','order.id'],
-  hint:'This is the one-to-many that justifies a separate <b>responses</b> entity: one request, many replies, exactly one accepted. Accepting should write an order and close the broadcast in the same transaction.',
-  b:`${appbar('Broadcast')}<div class="shell"><div class="col" style="max-width:860px;margin:0 auto">
+add({g:'Urgent Request',r:'buyer',t:'Request &amp; Responses',url:'/urgent-requests/1',
+  why:'The buyer compares who offered to help and picks one. Accepting a response is the moment an urgent request becomes a real transaction — it converts into an ordinary order and follows the normal payment flow from there.',
+  f:['urgentRequest.*','response.seller_id','response.message','response.proposed_price','response.status','order.id'],
+  hint:'This is the one-to-many that justifies a separate <b>responses</b> entity: one request, many replies, exactly one accepted. Accepting should write an order and close the urgent request in the same transaction.',
+  b:`${appbar('UrgentRequest')}<div class="shell"><div class="col" style="max-width:860px;margin:0 auto">
     <div class="ecard" style="margin-bottom:24px">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
         <span class="pill amber dot">LIVE</span><span class="pill gray">${ico('food','ic s')}Food Runner</span>
@@ -952,14 +952,14 @@ add({g:'Emergency Broadcast',r:'buyer',t:'Request &amp; Responses',url:'/broadca
         </div></div></div>
   </div></div>`});
 
-add({g:'Emergency Broadcast',r:'seller',t:'Respond to Request (Seller)',url:'/broadcasts/1/respond',
+add({g:'Urgent Request',r:'seller',t:'Respond to Request (Seller)',url:'/urgent-requests/1/respond',
   why:'The seller side of the flagship flow. A push and in-app notification brings them here; they offer to help and can counter the price. Speed is the whole point — the interface is deliberately short.',
-  f:['response.broadcast_id','response.seller_id','response.message','response.proposed_price','response.status'],
+  f:['response.urgent_request_id','response.seller_id','response.message','response.proposed_price','response.status'],
   hint:'Sellers only see requests matching a category they sell in. That filter is why <b>request_type</b> must be a controlled value, not free text.',
-  b:`${appbar('Broadcast',{who:'AS'})}<div class="shell"><div class="col" style="max-width:700px;margin:0 auto">
+  b:`${appbar('UrgentRequest',{who:'AS'})}<div class="shell"><div class="col" style="max-width:700px;margin:0 auto">
     <div class="ebanner">
       <div class="ei">${ico('bolt')}</div>
-      <div><h4>Emergency request matches your category</h4>
+      <div><h4>Urgent request matches your category</h4>
         <p>Food Runner · posted 12 minutes ago · 2 sellers have already responded</p></div></div>
     <div class="panel" style="margin-bottom:18px">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
@@ -1160,9 +1160,9 @@ add({g:'Shared',r:'shared',t:'Notifications',url:'/notifications',
         phone’s battery settings, but every alert is stored in this list.</div></div>
     <div class="panel" style="padding:0;overflow:hidden">
       ${[
-        ['bolt','amber','New emergency request — Food Runner','“URGENT: stuck in the library finishing my FYP, need dinner…” · RM8.00','12 min ago',true],
+        ['bolt','amber','New urgent request — Food Runner','“URGENT: stuck in the library finishing my FYP, need dinner…” · RM8.00','12 min ago',true],
         ['receipt','green','Payment verified','Aina Sofea confirmed your payment for order #1039','1 hour ago',true],
-        ['bolt','amber','New emergency request — Transport','“Need a ride to the LRT station in the next hour…” · RM12.00','2 hours ago',true],
+        ['bolt','amber','New urgent request — Transport','“Need a ride to the LRT station in the next hour…” · RM12.00','2 hours ago',true],
         ['check','gray','Order completed','Order #1028 with Danish Haikal was marked completed','Yesterday',false],
         ['star','gray','New review received','Arif Iskandar left you a 5-star review','2 days ago',false],
       ].map(([i,c,t,s,ti,un])=>`
@@ -1230,7 +1230,7 @@ add({g:'Shared',r:'shared',t:'Profile',url:'/profile',
 /* ---------- ADMIN ---------- */
 add({g:'Admin',r:'admin',t:'Admin Dashboard',url:'/admin',
   why:'Platform health at a glance for whoever runs the marketplace. Built on Filament, so most of this is generated from your models rather than hand-coded.',
-  f:['counts across users/listings/orders/broadcasts','payment.status','order.status','recent activity'],
+  f:['counts across users/listings/orders/urgent-requests','payment.status','order.status','recent activity'],
   hint:'Everything here is <b>aggregate</b> — no new tables. If a number is slow to compute later, cache it; do not denormalise it into the schema now.',
   b:admShell('Dashboard','Dashboard',`
     <div class="stats" style="margin-bottom:20px">
@@ -1240,7 +1240,7 @@ add({g:'Admin',r:'admin',t:'Admin Dashboard',url:'/admin',
         <div class="n">5</div><div class="d">1 unavailable</div></div>
       <div class="stat"><div class="top"><span>Orders this month</span>${ico('receipt','ic s')}</div>
         <div class="n">9</div><div class="d">4 completed</div></div>
-      <div class="stat"><div class="top"><span>Live broadcasts</span>${ico('bolt','ic s')}</div>
+      <div class="stat"><div class="top"><span>Live urgent requests</span>${ico('bolt','ic s')}</div>
         <div class="n">3</div><div class="d up">1 converted to order</div></div></div>
     <div style="display:flex;gap:18px">
       <div class="panel" style="flex:1">
@@ -1258,7 +1258,7 @@ add({g:'Admin',r:'admin',t:'Admin Dashboard',url:'/admin',
       <div class="panel" style="width:400px;flex:none">
         <h4>Recent activity</h4>
         ${[['Mei Ling','placed order #1042','12 min'],
-           ['Aina Sofea','responded to a broadcast','15 min'],
+           ['Aina Sofea','responded to a urgentRequest','15 min'],
            ['Arif Iskandar','uploaded payment proof','1 hr'],
            ['Danish Haikal','published a new listing','3 hr'],
            ['Umar Unverified','registered','1 day']]
@@ -1304,7 +1304,7 @@ add({g:'Admin',r:'admin',t:'Manage Users',url:'/admin/users',
 add({g:'Admin',r:'admin',t:'Manage Listings',url:'/admin/listings',
   why:'Moderation for what students actually see on the home feed. Admin can take down listings that break campus rules without touching the seller’s account.',
   f:['listing.title','listing.category','listing.price','listing.availability_status','seller.name','order count'],
-  hint:'Category currently lives as a string on each listing. A separate <b>categories</b> table would let admin add one without a migration, and would keep broadcast targeting in sync — worth deciding before you finalise.',
+  hint:'Category currently lives as a string on each listing. A separate <b>categories</b> table would let admin add one without a migration, and would keep urgent request targeting in sync — worth deciding before you finalise.',
   b:admShell('Listings','Listings',`
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
       <div class="chip on">All (6)</div><div class="chip">${ico('food','ic s')}Food Runner (2)</div>
@@ -1362,14 +1362,14 @@ add({g:'Admin',r:'admin',t:'Orders &amp; Payments',url:'/admin/orders',
         </tr>`).join('')}
       </tbody></table>`)});
 
-add({g:'Admin',r:'admin',t:'Manage Broadcasts',url:'/admin/broadcasts',
-  why:'Oversight of the flagship feature. Because emergency broadcasts alert every available seller at once, they are the most abusable surface in the system — admin needs to see and close them.',
-  f:['broadcast.request_type','broadcast.description','broadcast.compensation','broadcast.status','broadcast.accepted_by','broadcast.accepted_at','response count'],
-  hint:'<b>accepted_by</b> and <b>accepted_at</b> on the broadcast record are what let you prove a request became an order. Keep them even after the order exists — it is your audit trail for the differentiating feature.',
-  b:admShell('Broadcasts','Broadcasts',`
+add({g:'Admin',r:'admin',t:'Manage UrgentRequests',url:'/admin/urgent-requests',
+  why:'Oversight of the flagship feature. Because urgent requests alert every available seller at once, they are the most abusable surface in the system — admin needs to see and close them.',
+  f:['urgentRequest.request_type','urgentRequest.description','urgentRequest.compensation','urgentRequest.status','urgentRequest.accepted_by','urgentRequest.accepted_at','response count'],
+  hint:'<b>accepted_by</b> and <b>accepted_at</b> on the urgent request record are what let you prove a request became an order. Keep them even after the order exists — it is your audit trail for the differentiating feature.',
+  b:admShell('UrgentRequests','UrgentRequests',`
     <div class="ebanner" style="margin-bottom:20px">
       <div class="ei">${ico('bolt')}</div>
-      <div><h4>Emergency Broadcast — flagship feature</h4>
+      <div><h4>Urgent Request — flagship feature</h4>
         <p>3 active requests · 4 total responses · 1 converted to a completed order</p></div></div>
     <div style="display:flex;gap:10px;margin-bottom:18px">
       <div class="chip on">All (4)</div><div class="chip">Active (3)</div><div class="chip">Closed (1)</div></div>
@@ -1422,7 +1422,7 @@ add({g:'Admin',r:'admin',t:'Manage Reviews',url:'/admin/reviews',
    RENDER
    ===================================================================== */
 const ROLES=[['all','All'],['auth','Auth'],['buyer','Buyer'],['seller','Seller'],['shared','Shared'],['admin','Admin']];
-const ORDER=['Auth','Buyer','Emergency Broadcast','Seller','Shared','Admin'];
+const ORDER=['Auth','Buyer','Urgent Request','Seller','Shared','Admin'];
 let role='all', idx=0;
 
 function drawFilters(){

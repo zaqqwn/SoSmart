@@ -1,5 +1,5 @@
 /* ========================================================================== 
-   SMEB - admin.css
+   SoSmart - admin.css
    Administration uses a restrained slate surface around the same forest,
    cream and amber identity as the student application.
    ========================================================================== */
@@ -439,7 +439,7 @@ a.admin-menu-link:hover {
     padding-top: 22px;
 }
 
-/* --- UC25-UC28 MARKETPLACE CONTENT: LISTINGS, CATEGORIES, REVIEWS --- */
+/* --- UC24-UC27 MARKETPLACE CONTENT: LISTINGS, CATEGORIES, REVIEWS --- */
 .admin-search-with-filter .admin-select {
     flex: 0 0 190px;
     padding-left: 12px;
@@ -752,7 +752,7 @@ a.admin-menu-link:hover {
     font-size: 0.72rem;
 }
 
-/* --- UC29 / UC30 TRANSACTION AND BROADCAST MONITORING --- */
+/* --- UC28 / UC29 TRANSACTION AND URGENT REQUEST MONITORING --- */
 .admin-readonly-note,
 .admin-readonly-footer {
     display: inline-flex;
@@ -839,12 +839,12 @@ a.admin-menu-link:hover {
     color: var(--gold-dark);
 }
 
-.admin-kpi-broadcast {
+.admin-kpi-urgent-request {
     border-color: var(--danger-border-soft);
     background: var(--urgent-tint);
 }
 
-.admin-kpi-broadcast .admin-kpi-icon {
+.admin-kpi-urgent-request .admin-kpi-icon {
     background: var(--urgent);
     color: var(--urgent-ink);
 }
@@ -886,7 +886,7 @@ a.admin-menu-link:hover {
 }
 
 .admin-compact-list,
-.admin-broadcast-compact-list {
+.admin-urgent-request-compact-list {
     display: flex;
     flex-direction: column;
 }
@@ -902,12 +902,12 @@ a.admin-menu-link:hover {
 }
 
 .admin-compact-row:last-child,
-.admin-broadcast-compact-row:last-child {
+.admin-urgent-request-compact-row:last-child {
     border-bottom: 0;
 }
 
 .admin-compact-row:hover,
-.admin-broadcast-compact-row:hover {
+.admin-urgent-request-compact-row:hover {
     background: var(--cream-dark);
     text-decoration: none;
 }
@@ -919,14 +919,14 @@ a.admin-menu-link:hover {
 }
 
 .admin-compact-main,
-.admin-broadcast-compact-row > span:nth-child(2) {
+.admin-urgent-request-compact-row > span:nth-child(2) {
     display: flex;
     min-width: 0;
     flex-direction: column;
 }
 
 .admin-compact-main strong,
-.admin-broadcast-compact-row strong {
+.admin-urgent-request-compact-row strong {
     overflow: hidden;
     font-size: 0.78rem;
     text-overflow: ellipsis;
@@ -934,7 +934,7 @@ a.admin-menu-link:hover {
 }
 
 .admin-compact-main small,
-.admin-broadcast-compact-row small {
+.admin-urgent-request-compact-row small {
     margin-top: 2px;
     color: var(--ink-muted);
     font-size: 0.67rem;
@@ -945,7 +945,7 @@ a.admin-menu-link:hover {
     font-weight: 700;
 }
 
-.admin-broadcast-compact-row {
+.admin-urgent-request-compact-row {
     display: grid;
     grid-template-columns: 38px minmax(0, 1fr) auto;
     gap: 10px;
@@ -955,7 +955,7 @@ a.admin-menu-link:hover {
     color: var(--ink);
 }
 
-.admin-broadcast-compact-icon {
+.admin-urgent-request-compact-icon {
     display: grid;
     place-items: center;
     width: 36px;
@@ -965,12 +965,12 @@ a.admin-menu-link:hover {
     color: var(--urgent-ink);
 }
 
-.admin-broadcast-compact-icon svg {
+.admin-urgent-request-compact-icon svg {
     width: 19px;
     height: 19px;
 }
 
-.admin-dashboard-broadcasts {
+.admin-dashboard-urgent-requests {
     border-color: var(--danger-border-soft);
     background: var(--urgent-tint);
 }
@@ -1016,12 +1016,12 @@ a.admin-menu-link:hover {
 }
 
 .admin-transaction-table-wrap,
-.admin-broadcast-table-wrap {
+.admin-urgent-request-table-wrap {
     max-width: 1250px;
 }
 
 .admin-transaction-table,
-.admin-broadcast-table {
+.admin-urgent-request-table {
     min-width: 1120px;
 }
 
@@ -1064,8 +1064,7 @@ a.admin-menu-link:hover {
 
 .transaction-order-pending,
 .transaction-payment-pending,
-.transaction-broadcast-active,
-.transaction-response-pending {
+.transaction-urgent-request-active {
     background: var(--gold-light);
     color: var(--gold-dark);
 }
@@ -1078,28 +1077,26 @@ a.admin-menu-link:hover {
 }
 
 .transaction-order-completed,
-.transaction-payment-verified,
-.transaction-response-accepted {
+.transaction-payment-verified {
     background: var(--forest-light);
     color: var(--forest-dark);
 }
 
 .transaction-order-cancelled,
-.transaction-payment-rejected,
-.transaction-response-declined {
+.transaction-payment-rejected {
     background: var(--danger-light);
     color: var(--danger);
 }
 
 .transaction-payment-none,
-.transaction-broadcast-closed,
-.transaction-broadcast-expired {
+.transaction-urgent-request-closed,
+.transaction-urgent-request-expired {
     background: var(--tint);
     color: var(--soft);
 }
 
 .admin-transaction-hero,
-.admin-broadcast-detail-head {
+.admin-urgent-request-detail-head {
     display: flex;
     align-items: center;
     gap: 19px;
@@ -1111,7 +1108,7 @@ a.admin-menu-link:hover {
 }
 
 .admin-transaction-hero-icon,
-.admin-broadcast-detail-icon {
+.admin-urgent-request-detail-icon {
     display: grid;
     place-items: center;
     flex: 0 0 72px;
@@ -1123,7 +1120,7 @@ a.admin-menu-link:hover {
 }
 
 .admin-transaction-hero-icon .ui-icon,
-.admin-broadcast-detail-icon svg {
+.admin-urgent-request-detail-icon svg {
     width: 34px;
     height: 34px;
 }
@@ -1193,7 +1190,7 @@ a.admin-menu-link:hover {
     font-size: 0.7rem;
 }
 
-.admin-broadcast-summary {
+.admin-urgent-request-summary {
     display: flex;
     align-items: center;
     gap: 13px;
@@ -1205,7 +1202,7 @@ a.admin-menu-link:hover {
     background: var(--urgent-tint);
 }
 
-.admin-broadcast-summary-icon {
+.admin-urgent-request-summary-icon {
     display: grid;
     place-items: center;
     width: 42px;
@@ -1215,11 +1212,11 @@ a.admin-menu-link:hover {
     color: var(--urgent-ink);
 }
 
-.admin-broadcast-summary > div {
+.admin-urgent-request-summary > div {
     flex: 1;
 }
 
-.admin-broadcast-summary p {
+.admin-urgent-request-summary p {
     margin-top: 2px;
     color: var(--ink-muted);
     font-size: 0.75rem;
@@ -1235,71 +1232,18 @@ a.admin-menu-link:hover {
     -webkit-line-clamp: 2;
 }
 
-.admin-broadcast-detail-head {
+.admin-urgent-request-detail-head {
     border-color: var(--danger-border-soft);
     background: var(--urgent-tint);
 }
 
-.admin-broadcast-detail-icon {
+.admin-urgent-request-detail-icon {
     background: var(--urgent);
     color: var(--urgent-ink);
 }
 
-.admin-broadcast-description {
+.admin-urgent-request-description {
     border-left: 3px solid var(--urgent);
-}
-
-.admin-response-list {
-    display: flex;
-    flex-direction: column;
-    padding-top: 4px;
-}
-
-.admin-response-row {
-    display: grid;
-    grid-template-columns: 190px minmax(0, 1fr) 90px 85px;
-    gap: 14px;
-    align-items: center;
-    padding: 13px 0;
-    border-bottom: 1px solid var(--line);
-}
-
-.admin-response-row:last-child {
-    border-bottom: 0;
-}
-
-.admin-response-row.is-accepted {
-    margin: 0 -10px;
-    padding: 13px 10px;
-    border-radius: 9px;
-    background: var(--forest-light);
-}
-
-.admin-response-seller {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-}
-
-.admin-response-seller > span:last-child {
-    display: flex;
-    flex-direction: column;
-}
-
-.admin-response-seller small {
-    color: var(--ink-muted);
-    font-size: 0.67rem;
-}
-
-.admin-response-row > p {
-    color: var(--ink-soft);
-    font-size: 0.76rem;
-    line-height: 1.5;
-}
-
-.admin-response-price {
-    color: var(--urgent-dark);
-    text-align: right;
 }
 
 .admin-linked-order {
@@ -1673,8 +1617,8 @@ a.admin-menu-link:hover {
     }
 
     .admin-transaction-hero,
-    .admin-broadcast-detail-head,
-    .admin-broadcast-summary {
+    .admin-urgent-request-detail-head,
+    .admin-urgent-request-summary {
         align-items: flex-start;
         flex-wrap: wrap;
     }
@@ -1686,12 +1630,7 @@ a.admin-menu-link:hover {
     }
 
     .admin-order-review-summary,
-    .admin-response-row,
     .admin-linked-order {
         grid-template-columns: 1fr;
-    }
-
-    .admin-response-price {
-        text-align: left;
     }
 }

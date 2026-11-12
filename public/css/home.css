@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - home.css
+   SoSmart - home.css
    Public landing page.
    ========================================================================== */
 
@@ -79,19 +79,19 @@
     color: var(--ink-soft);
 }
 
-/* Emergency Broadcast uses amber so it stands apart from the marketplace. */
-.feature-card.feature-broadcast {
+/* Urgent Request uses amber so it stands apart from the marketplace. */
+.feature-card.feature-urgent-request {
     background: var(--gold-light);
     border-color: var(--gold-border);
 }
 
-.feature-card.feature-broadcast .feature-icon {
+.feature-card.feature-urgent-request .feature-icon {
     background: #fdeec9;
     color: var(--gold-dark);
 }
 
-.feature-card.feature-broadcast h2,
-.feature-card.feature-broadcast p {
+.feature-card.feature-urgent-request h2,
+.feature-card.feature-urgent-request p {
     color: var(--gold-dark);
 }
 

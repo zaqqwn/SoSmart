@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Administration') | Student Marketplace</title>
+    <title>@yield('title', 'Administration') | SoSmart</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +27,7 @@
                 <span class="admin-sidebar-mark">A</span>
                 <div>
                     <strong>Administration</strong>
-                    <span>SMEB control centre</span>
+                    <span>SoSmart control centre</span>
                 </div>
             </div>
 
@@ -75,11 +75,11 @@
                     @include('partials.ui-icon', ['name' => 'orders'])
                     Orders &amp; payments
                 </a>
-                <a href="{{ route('admin.broadcasts.index') }}"
-                   class="admin-menu-link @if (request()->routeIs('admin.broadcasts.*')) is-active @endif"
-                   @if (request()->routeIs('admin.broadcasts.*')) aria-current="page" @endif>
-                    @include('partials.ui-icon', ['name' => 'broadcast'])
-                    Broadcasts
+                <a href="{{ route('admin.urgent-requests.index') }}"
+                   class="admin-menu-link @if (request()->routeIs('admin.urgent-requests.*')) is-active @endif"
+                   @if (request()->routeIs('admin.urgent-requests.*')) aria-current="page" @endif>
+                    @include('partials.ui-icon', ['name' => 'urgentRequest'])
+                    Urgent requests
                 </a>
             </nav>
         </aside>

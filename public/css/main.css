@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - main.css
+   SoSmart - main.css
    Shared reset, colours, layout, buttons and form controls.
    Loaded on every page.
    ========================================================================== */
@@ -9,7 +9,7 @@
  | The "Manis" palette from docs/design-brief.md §7 (11 November 2026).
  |
  | One purple for everything the student does, one peach for pictures and
- | "your move", and one pink-red kept for the Emergency Broadcast alone.
+ | "your move", and one pink-red kept for the Urgent Request alone.
  |
  | The older names (--forest, --gold, --cream ...) are kept as aliases of the
  | new tokens so every stylesheet keeps working. New rules should use the
@@ -28,7 +28,7 @@
     --warm-dark: #9a4a1e;
     --warm-border: #ffc9a8;
 
-    /* Urgent: the Emergency Broadcast only */
+    /* Urgent: the Urgent Request only */
     --urgent: #e8274b;
     --urgent-dark: #c11d3d;
     --urgent-ink: #ffffff;
@@ -236,7 +236,7 @@ h3 {
 
 /* --- BUTTONS --- */
 /* Pills, like the mock-ups: one solid purple for the main action, an
-   outline for the quiet one, pink-red only inside the Emergency Broadcast. */
+   outline for the quiet one, pink-red only inside the Urgent Request. */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -433,7 +433,7 @@ h3 {
  |   .alert-danger   red    it did not work; the text says what to do now
  |   .alert-warning  amber  something is waiting for you
  |
- | Failures used to share amber with Emergency Broadcast and the Selling
+ | Failures used to share amber with Urgent Request and the Selling
  | pages, so a refused action looked like part of the page. Red is now kept
  | for problems only. The thick left edge and the icon shape say the same
  | thing for anyone who cannot tell the colours apart.
@@ -628,7 +628,7 @@ h3 {
 }
 
 /* Forms still need a readable line length, but 720px left excessive empty
-   space on desktop seller and broadcast pages. */
+   space on desktop seller and urgent request pages. */
 .app-page .wrapper-medium {
     max-width: 900px;
     padding-left: 32px;

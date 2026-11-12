@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - form-errors.js
+   SoSmart - form-errors.js
    After a form fails validation, take the student to the problem.
 
    The server redirects back and the browser starts at the TOP of the page.

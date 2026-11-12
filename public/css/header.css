@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - header.css
+   SoSmart - header.css
    The bar across the top of every page.
    ========================================================================== */
 
@@ -120,9 +120,9 @@
     font-weight: 700;
 }
 
-/* The Broadcast link's icon. On desktop it is an ordinary icon; on a phone
+/* The Urgent request link's icon. On desktop it is an ordinary icon; on a phone
    it becomes the raised pink-red circle in the middle of the tab bar. */
-.broadcast-mark {
+.urgent-request-mark {
     display: contents;
 }
 
@@ -197,17 +197,17 @@ a.user-name.is-active {
     color: #fff;
 }
 
-/* Emergency Broadcast keeps its own colour everywhere, including here. */
-.main-nav-link.broadcast-link {
+/* Urgent Request keeps its own colour everywhere, including here. */
+.main-nav-link.urgent-request-link {
     color: var(--urgent);
 }
 
-.main-nav-link.broadcast-link:hover {
+.main-nav-link.urgent-request-link:hover {
     background: var(--urgent-tint);
     color: var(--urgent-dark);
 }
 
-.main-nav-link.broadcast-link.is-active {
+.main-nav-link.urgent-request-link.is-active {
     background: var(--urgent);
     color: var(--urgent-ink);
 }
@@ -315,17 +315,17 @@ a.user-name.is-active {
         color: var(--urgent-ink);
     }
 
-    /* The Broadcast tab: a raised pink-red circle, the only loud thing on
+    /* The Urgent request tab: a raised pink-red circle, the only loud thing on
        a calm screen. */
-    .main-nav-link.broadcast-link,
-    .main-nav-link.broadcast-link.is-active {
+    .main-nav-link.urgent-request-link,
+    .main-nav-link.urgent-request-link.is-active {
         background: none;
         color: var(--soft);
     }
-    .main-nav-link.broadcast-link.is-active {
+    .main-nav-link.urgent-request-link.is-active {
         color: var(--urgent);
     }
-    .broadcast-mark {
+    .urgent-request-mark {
         display: grid;
         place-items: center;
         width: 52px;
@@ -336,11 +336,11 @@ a.user-name.is-active {
         color: var(--urgent-ink);
         box-shadow: 0 0 0 5px var(--card);
     }
-    .broadcast-mark .ui-icon {
+    .urgent-request-mark .ui-icon {
         width: 26px;
         height: 26px;
     }
-    .broadcast-link .nav-count {
+    .urgent-request-link .nav-count {
         top: -24px;
     }
 }

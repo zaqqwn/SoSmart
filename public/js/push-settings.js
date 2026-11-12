@@ -106,7 +106,7 @@
             // Called directly from a user click, as required by permission policies.
             const permission = await Notification.requestPermission();
             if (permission !== 'granted') {
-                status.textContent = 'Permission was not granted. New emergency requests still appear under Available work.';
+                status.textContent = 'Permission was not granted. New urgent requests still appear under Available work.';
                 return;
             }
             subscription = await registration.pushManager.getSubscription();
@@ -146,9 +146,9 @@
     test.addEventListener('click', async () => {
         controls(true);
         try {
-            await registration.showNotification('SMEBS setup test', {
-                body: 'Notification display works. This is a local device test, not a broadcast.',
-                icon: '/images/smeb-logo.png', tag: 'smebs-setup-test', data: { url: '/broadcasts/available' }
+            await registration.showNotification('SoSmart setup test', {
+                body: 'Notification display works. This is a local device test, not an urgent request.',
+                icon: '/images/sosmart-logo.png', tag: 'sosmart-setup-test', data: { url: '/urgent-requests/available' }
             });
             status.textContent = 'Test notification requested. Check your notification shade; phone settings control pop-up banners.';
         } catch (error) {

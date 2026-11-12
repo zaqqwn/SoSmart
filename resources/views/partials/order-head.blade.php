@@ -2,7 +2,7 @@
     The top of an order page, shared by the buyer's and the seller's copy.
 
     Expects:
-        $order  - with listing.category / broadcast.category and payment loaded
+        $order  - with listing.category / urgent request.category and payment loaded
         $viewer - 'buyer' or 'seller'
 
     Reads like the mock-up: one big word that says where the order is right
@@ -53,7 +53,7 @@
         default       => 'Cancelled',
     };
 
-    $sourceCategory = $order->listing?->category ?? $order->broadcast?->category;
+    $sourceCategory = $order->listing?->category ?? $order->urgentRequest?->category;
     $yours = $viewer === 'buyer' ? $order->needsBuyerAction() : $order->needsSellerAction();
 @endphp
 

@@ -265,7 +265,7 @@ class VerifyPaymentTest extends TestCase
         $this->order('accepted');
         $this->order('accepted', false);
         $this->order('completed');
-        // The seller opted out of broadcasts, which must not affect normal orders.
+        // The seller opted out of urgent requests, which must not affect normal orders.
         foreach (['/browse', '/', '/profile', '/selling', '/orders'] as $page) {
             $this->actingAs($this->seller)->get($page)->assertOk()
                 ->assertSee('aria-label="3 orders need your attention"', false);

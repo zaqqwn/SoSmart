@@ -1,4 +1,4 @@
-<title>SMEB Schema Reference</title>
+<title>SoSmart Schema Reference</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
@@ -283,8 +283,8 @@ footer{
 <div class="wrap">
 
 <header class="masthead">
-  <div class="eyebrow">UiTM CSP650 · Student Marketplace with Emergency Broadcast</div>
-  <h1>SMEB Schema Reference</h1>
+  <div class="eyebrow">UiTM CSP650 · Student Marketplace with Urgent Request System</div>
+  <h1>SoSmart Schema Reference</h1>
   <p class="standfirst">Thirteen domain tables, and the reasoning behind each one. Every rule listed here is enforced by MySQL — not by controller code — so a defect in the application cannot produce a malformed record.</p>
   <div class="tally">
     <div class="tally-item"><span class="tally-n">13</span><span class="tally-l">domain tables</span></div>
@@ -324,9 +324,9 @@ footer{
     <li><a href="#payments">payments</a></li>
     <li><a href="#reviews">reviews</a></li>
   </ul>
-  <h4>Broadcast</h4>
+  <h4>UrgentRequest</h4>
   <ul>
-    <li><a href="#broadcasts">broadcasts</a></li>
+    <li><a href="#urgentRequests">urgent_requests</a></li>
     <li><a href="#broadcast_responses">broadcast_responses</a></li>
   </ul>
   <h4>Delivery</h4>
@@ -395,7 +395,7 @@ footer{
 
 <section id="flow">
   <h2>Two paths, one order</h2>
-  <p class="lede">A normal order and a broadcast order enter through different tables and converge on <code>orders</code>. From that point they are indistinguishable, so payment and review logic is written once.</p>
+  <p class="lede">A normal order and an urgent request order enter through different tables and converge on <code>orders</code>. From that point they are indistinguishable, so payment and review logic is written once.</p>
   <div class="flows">
     <div class="flow">
       <h4>Listing order</h4>
@@ -403,27 +403,27 @@ footer{
       <ol>
         <li class="hit">sellers → listings</li>
         <li>buyer browses listings + categories</li>
-        <li class="hit">orders · listing_id set, broadcast_id NULL</li>
+        <li class="hit">orders · listing_id set, urgent_request_id NULL</li>
         <li>agreed_price copied from listings.price</li>
         <li class="hit">payments → reviews</li>
       </ol>
     </div>
     <div class="flow">
-      <h4>Broadcast order</h4>
+      <h4>Urgent request order</h4>
       <p class="sub">UC14 → UC15 → UC16 · sealed single-round bid</p>
       <ol>
-        <li class="amber">broadcasts · active, expires in 5 min</li>
+        <li class="amber">urgent_requests · active, expires in 5 min</li>
         <li>available sellers in that category notified</li>
         <li class="amber">broadcast_responses · one bid per seller</li>
         <li>buyer accepts one, others declined</li>
-        <li class="amber">orders · broadcast_id set, listing_id NULL</li>
+        <li class="amber">orders · urgent_request_id set, listing_id NULL</li>
         <li>agreed_price copied from proposed_price</li>
         <li class="hit">payments → reviews</li>
       </ol>
     </div>
   </div>
   <div class="figure" style="margin-top:16px;">
-    <svg viewBox="0 0 760 178" role="img" aria-label="Listings and broadcast responses converge on the orders table, which leads to payments and reviews.">
+    <svg viewBox="0 0 760 178" role="img" aria-label="Listings and urgent request responses converge on the orders table, which leads to payments and reviews.">
       <g font-family="JetBrains Mono, monospace" font-size="12">
         <rect x="10" y="14" width="176" height="42" rx="8" fill="var(--forest-soft)" stroke="var(--forest)" stroke-width="1.5"/>
         <text x="98" y="40" text-anchor="middle" fill="var(--forest)" font-weight="700">listings</text>
@@ -450,13 +450,13 @@ footer{
         <text x="658" y="146" text-anchor="middle" fill="var(--amber)" font-size="10">UNIQUE order_id</text>
       </g>
     </svg>
-    <p class="figcap">Exactly one of <code>listing_id</code> and <code>broadcast_id</code> is set on any order. The <code>CHECK</code> constraint makes the alternative exclusive rather than merely optional.</p>
+    <p class="figcap">Exactly one of <code>listing_id</code> and <code>urgent_request_id</code> is set on any order. The <code>CHECK</code> constraint makes the alternative exclusive rather than merely optional.</p>
   </div>
 </section>
 
 <section id="lifecycle">
   <h2>Order lifecycle</h2>
-  <p class="lede">Five forward states and one terminal exit. Broadcast-derived orders skip <code>pending</code> and open at <code>accepted</code>, because acceptance already happened when the buyer chose a bid.</p>
+  <p class="lede">Five forward states and one terminal exit. Urgent-request-derived orders skip <code>pending</code> and open at <code>accepted</code>, because acceptance already happened when the buyer chose a bid.</p>
   <div class="states">
     <div class="state"><div class="n">pending</div><div class="who">buyer</div><div class="d">Order placed, awaiting the seller's decision.</div></div>
     <div class="state"><div class="n">accepted</div><div class="who">seller</div><div class="d">Seller agrees to fulfil. Buyer may still cancel.</div></div>
@@ -560,7 +560,7 @@ footer{
   <article class="card" id="sellers">
     <div class="card-head">
       <h3>sellers</h3>
-      <p class="role">A student who offers listings and answers broadcasts.</p>
+      <p class="role">A student who offers listings and answers urgent requests.</p>
     </div>
     <div class="tblwrap"><table>
       <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
@@ -605,7 +605,7 @@ footer{
   <article class="card" id="categories">
     <div class="card-head">
       <h3>categories</h3>
-      <p class="role">Classifies listings and routes broadcasts. Seeded with four rows.</p>
+      <p class="role">Classifies listings and routes urgent requests. Seeded with four rows.</p>
     </div>
     <div class="tblwrap"><table>
       <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
@@ -672,14 +672,14 @@ footer{
         <tr><td class="col">buyer_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK buyers.buyer_id</span><span class="b b-res">RESTRICT</span></span></td><td class="note">An order is a financial record. Suspend a user rather than deleting one who has traded.</td></tr>
         <tr><td class="col">seller_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK sellers.seller_id</span><span class="b b-res">RESTRICT</span></span></td><td class="note">Stored, not derived — see below.</td></tr>
         <tr><td class="col">listing_id</td><td class="type">BIGINT UNSIGNED <span class="nullable">NULL</span></td><td><span class="badges"><span class="b b-fk">FK listings.id</span><span class="b b-res">RESTRICT</span></span></td><td class="note">Set for listing orders only.</td></tr>
-        <tr><td class="col">broadcast_id</td><td class="type">BIGINT UNSIGNED <span class="nullable">NULL</span></td><td><span class="badges"><span class="b b-fk">FK broadcasts.id</span><span class="b b-res">RESTRICT</span></span></td><td class="note">Set for broadcast orders only.</td></tr>
+        <tr><td class="col">urgent_request_id</td><td class="type">BIGINT UNSIGNED <span class="nullable">NULL</span></td><td><span class="badges"><span class="b b-fk">FK urgent requests.id</span><span class="b b-res">RESTRICT</span></span></td><td class="note">Set for urgent request orders only.</td></tr>
         <tr><td class="col">quantity</td><td class="type">INT UNSIGNED · default 1</td><td></td><td class="note">Unsigned, so a negative quantity is impossible in the type itself.</td></tr>
         <tr><td class="col">agreed_price</td><td class="type">DECIMAL(8,2)</td><td></td><td class="note">The <strong>unit</strong> price. Total = <code>quantity × agreed_price</code>.</td></tr>
         <tr><td class="col">notes</td><td class="type">TEXT <span class="nullable">NULL</span></td><td></td><td class="note">Buyer instructions for this order.</td></tr>
         <tr><td class="col">status</td><td class="type">ENUM · 6 values</td><td></td><td class="note">pending · accepted · in_progress · delivered · completed · cancelled.</td></tr>
         <tr><td class="col">order_date</td><td class="type">TIMESTAMP · CURRENT_TIMESTAMP</td><td></td><td class="note">Database default, so it is set even if application code forgets.</td></tr>
         <tr><td class="col">delivered_at</td><td class="type">TIMESTAMP <span class="nullable">NULL</span></td><td></td><td class="note">Stamped at delivery. The auto-completion job measures its window from here.</td></tr>
-        <tr><td class="col" style="color:var(--violet)">orders_source_xor</td><td class="type">CHECK</td><td><span class="badges"><span class="b b-ck">CHECK</span></span></td><td class="note"><code>(listing_id IS NULL) &lt;&gt; (broadcast_id IS NULL)</code></td></tr>
+        <tr><td class="col" style="color:var(--violet)">orders_source_xor</td><td class="type">CHECK</td><td><span class="badges"><span class="b b-ck">CHECK</span></span></td><td class="note"><code>(listing_id IS NULL) &lt;&gt; (urgent_request_id IS NULL)</code></td></tr>
       </tbody>
     </table></div>
     <div class="why">
@@ -692,7 +692,7 @@ footer{
     </div>
     <div class="why viva">
       <div class="why-label">Viva</div>
-      <p>“An order originates from either a listing or a broadcast, never both and never neither. Making both columns nullable expresses the ‘either’ but not the ‘exclusive’ — the <code>CHECK</code> constraint supplies the exclusivity, so no defect in my controllers can produce a malformed order.”</p>
+      <p>“An order originates from either a listing or an urgent request, never both and never neither. Making both columns nullable expresses the ‘either’ but not the ‘exclusive’ — the <code>CHECK</code> constraint supplies the exclusivity, so no defect in my controllers can produce a malformed order.”</p>
     </div>
   </article>
 
@@ -713,7 +713,7 @@ footer{
     </table></div>
     <div class="why">
       <div class="why-label">There is deliberately no amount column</div>
-      <p>The sum owed is <code>quantity × agreed_price</code> on the order. A buyer-entered figure would be an unverified claim capable of contradicting the order it belongs to, so it would add a fraud and typo vector while contributing nothing to verification — the seller checks their bank app either way. Same principle as no <code>rating</code> column on users and no <code>accepted_by</code> on broadcasts.</p>
+      <p>The sum owed is <code>quantity × agreed_price</code> on the order. A buyer-entered figure would be an unverified claim capable of contradicting the order it belongs to, so it would add a fraud and typo vector while contributing nothing to verification — the seller checks their bank app either way. Same principle as no <code>rating</code> column on users and no <code>accepted_by</code> on urgent requests.</p>
     </div>
     <div class="why viva">
       <div class="why-label">Viva · what “verified” actually means</div>
@@ -748,11 +748,11 @@ footer{
 </section>
 
 <section>
-  <h2>Emergency broadcast</h2>
+  <h2>Urgent request</h2>
 
-  <article class="card" id="broadcasts">
+  <article class="card" id="urgent requests">
     <div class="card-head">
-      <h3>broadcasts</h3>
+      <h3>urgent_requests</h3>
       <p class="role">An urgent request pushed to matching sellers. The flagship feature.</p>
     </div>
     <div class="tblwrap"><table>
@@ -790,14 +790,14 @@ footer{
       <thead><tr><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead>
       <tbody>
         <tr><td class="col">id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-pk">PK</span></span></td><td class="note"></td></tr>
-        <tr><td class="col">broadcast_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK broadcasts.id</span><span class="b b-cas">CASCADE</span></span></td><td class="note">An offer dies with the request it answers.</td></tr>
+        <tr><td class="col">urgent_request_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK urgent requests.id</span><span class="b b-cas">CASCADE</span></span></td><td class="note">An offer dies with the request it answers.</td></tr>
         <tr><td class="col">seller_id</td><td class="type">BIGINT UNSIGNED</td><td><span class="badges"><span class="b b-fk">FK sellers.seller_id</span><span class="b b-cas">CASCADE</span></span></td><td class="note">A buyer-only student cannot bid — including on their own request.</td></tr>
         <tr><td class="col">message</td><td class="type">TEXT <span class="nullable">NULL</span></td><td></td><td class="note">“I can be there in 10 minutes.”</td></tr>
         <tr><td class="col">proposed_price</td><td class="type">DECIMAL(8,2)</td><td></td><td class="note"><code>NOT NULL</code> even when the seller accepts the buyer's figure — see below.</td></tr>
         <tr><td class="col">status</td><td class="type">ENUM('pending','accepted','declined')</td><td></td><td class="note">Sellers may edit their own <code>pending</code> bid.</td></tr>
         <tr><td class="col">accepted_marker</td><td class="type">TINYINT UNSIGNED · generated</td><td><span class="badges"><span class="b b-gen">GENERATED</span></span></td><td class="note"><code>IF(status='accepted', 1, NULL)</code>, stored.</td></tr>
-        <tr><td class="col" style="color:var(--amber)">broadcast_id + seller_id</td><td class="type">UNIQUE</td><td><span class="badges"><span class="b b-uq">UNIQUE</span></span></td><td class="note">One bid per seller per request — no stacking.</td></tr>
-        <tr><td class="col" style="color:var(--amber)">broadcast_id + accepted_marker</td><td class="type">UNIQUE</td><td><span class="badges"><span class="b b-uq">UNIQUE</span></span></td><td class="note">At most one <em>accepted</em> bid per request.</td></tr>
+        <tr><td class="col" style="color:var(--amber)">urgent_request_id + seller_id</td><td class="type">UNIQUE</td><td><span class="badges"><span class="b b-uq">UNIQUE</span></span></td><td class="note">One bid per seller per request — no stacking.</td></tr>
+        <tr><td class="col" style="color:var(--amber)">urgent_request_id + accepted_marker</td><td class="type">UNIQUE</td><td><span class="badges"><span class="b b-uq">UNIQUE</span></span></td><td class="note">At most one <em>accepted</em> bid per request.</td></tr>
       </tbody>
     </table></div>
     <div class="why">
@@ -810,7 +810,7 @@ footer{
     </div>
     <div class="why viva">
       <div class="why-label">Viva · why one round</div>
-      <p>“Broadcast pricing is a single-round sealed bid, not a negotiation. Sellers each submit one offer and the buyer selects. Multi-round bargaining would contradict the deadline that defines the feature, and would require a messaging channel that is outside my scope — competition between multiple bidders performs the price discovery instead.”</p>
+      <p>“Urgent request pricing is a single-round sealed bid, not a negotiation. Sellers each submit one offer and the buyer selects. Multi-round bargaining would contradict the deadline that defines the feature, and would require a messaging channel that is outside my scope — competition between multiple bidders performs the price discovery instead.”</p>
     </div>
   </article>
 </section>

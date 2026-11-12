@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * which.
  *
  * SoftDeletes: a seller's Delete only stamps deleted_at. Every ordinary query
- * (browse, the seller's own list, broadcast matching, admin directory) then
+ * (browse, the seller's own list, urgent request matching, admin directory) then
  * skips the row automatically, while orders still reach it for history.
  */
 class Listing extends Model
@@ -145,7 +145,7 @@ class Listing extends Model
         return $this->availability_status === 'available';
     }
 
-    /** Account suspension blocks new sales; broadcast opt-out does not. */
+    /** Account suspension blocks new sales; urgent request opt-out does not. */
     public function isOrderable(): bool
     {
         return $this->isAvailable()

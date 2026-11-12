@@ -62,7 +62,7 @@ class WebPushSenderTest extends TestCase
         $this->assertSame('aes128gcm', $request->getHeaderLine('Content-Encoding'));
         $this->assertNotEmpty($request->getHeaderLine('Authorization'));
         $this->assertNotEmpty((string) $request->getBody());
-        $this->assertStringNotContainsString('{"type":"broadcast"}', (string) $request->getBody());
+        $this->assertStringNotContainsString('{"type":"urgent-request"}', (string) $request->getBody());
 
         $subscription->endpoint = 'https://127.0.0.1/private';
         $this->assertSame('rejected', $sender->send($subscription, 45));

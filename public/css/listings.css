@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - listings.css
+   SoSmart - listings.css
    UC05 View Product and Service: the marketplace list and the listing detail page.
 
    Shared page furniture - headings, filter tabs, empty state, the two column
@@ -72,7 +72,7 @@
     height: 18px;
 }
 
-.broadcast-preview {
+.urgent-request-preview {
     margin-top: 22px;
     padding: 17px;
     border: 1px solid var(--urgent-tint);
@@ -80,7 +80,7 @@
     background: var(--urgent-tint);
 }
 
-.broadcast-preview-icon {
+.urgent-request-preview-icon {
     display: grid;
     place-items: center;
     width: 36px;
@@ -91,23 +91,23 @@
     color: var(--urgent-ink);
 }
 
-.broadcast-preview-icon .ui-icon {
+.urgent-request-preview-icon .ui-icon {
     width: 19px;
     height: 19px;
 }
 
-.broadcast-preview h3 {
+.urgent-request-preview h3 {
     font-size: 0.82rem;
 }
 
-.broadcast-preview p {
+.urgent-request-preview p {
     margin-top: 5px;
     color: var(--ink-soft);
     font-size: 0.72rem;
     line-height: 1.55;
 }
 
-.broadcast-preview-link {
+.urgent-request-preview-link {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -117,12 +117,12 @@
     color: var(--urgent);
 }
 
-.broadcast-preview-link .ui-icon {
+.urgent-request-preview-link .ui-icon {
     width: 14px;
     height: 14px;
 }
 
-.broadcast-preview-link:hover {
+.urgent-request-preview-link:hover {
     color: var(--urgent-dark);
 }
 
@@ -1000,7 +1000,7 @@
         display: none;
     }
 
-    .broadcast-preview {
+    .urgent-request-preview {
         display: none;
     }
 

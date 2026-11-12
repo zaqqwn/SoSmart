@@ -5,17 +5,18 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * An urgent request pushed to matching sellers — the flagship feature.
  *
- * Bidding is a single sealed round: each seller submits one offer and the
- * buyer picks. The five-minute window is what makes multi-round haggling
- * inappropriate here.
+ * The buyer names the price up front and the first matching seller to accept
+ * it gets the job. There is no bidding: inside a five-minute window, one
+ * fixed price is easier for both sides to understand than comparing offers.
  */
-class Broadcast extends Model
+class UrgentRequest extends Model
 {
     public $timestamps = false;
 
@@ -43,7 +44,7 @@ class Broadcast extends Model
      *
      * `status` and `expires_at` are both computed by the database, so a model
      * created any other way has neither until it is reloaded — and isLive()
-     * would then compare against nulls and return false on a broadcast that
+     * would then compare against nulls and return false on an urgent request that
      * was posted a moment ago.
      *
      * This is a factory rather than a model event on purpose: seeders and
@@ -53,19 +54,19 @@ class Broadcast extends Model
     public static function raise(
         Buyer $buyer,
         int $categoryId,
-        ?string $description = null,
-        ?string $compensation = null
+        string $compensation,
+        ?string $description = null
     ): self {
-        $broadcast = new self([
+        $urgentRequest = new self([
             'category_id'  => $categoryId,
             'description'  => $description,
             'compensation' => $compensation,
         ]);
 
-        $broadcast->buyer_id = $buyer->buyer_id;
-        $broadcast->save();
+        $urgentRequest->buyer_id = $buyer->buyer_id;
+        $urgentRequest->save();
 
-        return $broadcast->refresh();
+        return $urgentRequest->refresh();
     }
 
     /*
@@ -84,25 +85,14 @@ class Broadcast extends Model
         return $this->belongsTo(Category::class, 'category_id', 'id');
     }
 
-    public function responses(): HasMany
-    {
-        return $this->hasMany(BroadcastResponse::class, 'broadcast_id', 'id');
-    }
-
     /**
-     * The winning bid. Derived from the responses rather than stored on this
-     * table — an `accepted_by` column would duplicate mutable state and the
-     * two copies could disagree.
+     * The order created when a seller accepted. Who accepted is read from
+     * the order's seller_id rather than stored again on this table, so the
+     * two can never disagree.
      */
-    public function acceptedResponse(): HasOne
-    {
-        return $this->hasOne(BroadcastResponse::class, 'broadcast_id', 'id')
-                    ->where('status', 'accepted');
-    }
-
     public function order(): HasOne
     {
-        return $this->hasOne(Order::class, 'broadcast_id', 'id');
+        return $this->hasOne(Order::class, 'urgent_request_id', 'id');
     }
 
     /*
@@ -166,12 +156,59 @@ class Broadcast extends Model
     }
 
     /**
-     * Closed because a bid was accepted. Distinct from expiring unanswered.
+     * Closed because a seller accepted. Distinct from expiring unanswered.
      */
     public function close(): void
     {
         $this->status = "closed";
         $this->save();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Acceptance
+    |--------------------------------------------------------------------------
+    */
+
+    /**
+     * A seller takes the job at the buyer's price. First one wins.
+     *
+     * The urgent request row is locked first, so two sellers tapping Accept at the
+     * same moment queue one behind the other: the second one then sees the
+     * request already closed. UNIQUE(orders.urgent_request_id) backs this up in
+     * the database.
+     */
+    public function acceptBy(Seller $seller): Order
+    {
+        return DB::transaction(function () use ($seller) {
+            $urgentRequest = self::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
+
+            if ($urgentRequest->status === 'closed' || $urgentRequest->order()->exists()) {
+                throw new RuntimeException('Another seller has already accepted this request.');
+            }
+
+            if (! $urgentRequest->isLive()) {
+                throw new RuntimeException('This request has expired.');
+            }
+
+            // The identifier is the same value at every level of the
+            // hierarchy, so this also stops a student taking their own request.
+            if ($urgentRequest->buyer_id === $seller->seller_id) {
+                throw new RuntimeException('You cannot accept your own request.');
+            }
+
+            if ($urgentRequest->compensation === null) {
+                throw new RuntimeException('This request has no price to accept.');
+            }
+
+            $urgentRequest->close();
+            $order = Order::fromUrgentRequest($urgentRequest, $seller);
+
+            // Keep the caller's model in step with the locked copy.
+            $this->setRawAttributes($urgentRequest->getAttributes(), true);
+
+            return $order;
+        });
     }
 
     public function markExpired(): void

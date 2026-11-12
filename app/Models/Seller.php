@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
- * A student who publishes listings and answers broadcasts. Overlaps with
+ * A student who publishes listings and accepts urgent requests. Overlaps with
  * Buyer — the same person routinely has a row in both tables.
  */
 class Seller extends Model
@@ -66,11 +66,6 @@ class Seller extends Model
         return $this->hasMany(Order::class, 'seller_id', 'seller_id');
     }
 
-    public function broadcastResponses(): HasMany
-    {
-        return $this->hasMany(BroadcastResponse::class, 'seller_id', 'seller_id');
-    }
-
     /**
      * Every review this seller has earned, reached through their orders.
      * Reviews carry no seller_id of their own, so the path is
@@ -114,9 +109,9 @@ class Seller extends Model
     */
 
     /**
-     * Sellers currently accepting EMERGENCY BROADCAST work.
+     * Sellers currently accepting URGENT REQUEST work.
      *
-     * This flag governs broadcast targeting only. It deliberately does not
+     * This flag governs urgent request targeting only. It deliberately does not
      * hide the seller's listings from the marketplace: a student can keep
      * selling normally while opting out of urgent requests, which is the
      * common case - they are in class, not off campus.
@@ -124,7 +119,7 @@ class Seller extends Model
      * A seller who wants to stop selling altogether marks their individual
      * listings unavailable, which is a per-listing decision they already
      * control. So UC05 View Product and Service filters on listings.availability_status, and
-     * only broadcast routing filters on this.
+     * only urgent request routing filters on this.
      */
     public function scopeAvailable(Builder $query): Builder
     {

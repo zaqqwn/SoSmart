@@ -26,7 +26,7 @@
 
         <p>
             List a service or an item, order from students you already share a campus with,
-            and pay directly by DuitNow. When something is urgent, broadcast it and every
+            and pay directly by DuitNow. When something is urgent, post an urgent request and every
             available seller hears you at once.
         </p>
 
@@ -75,17 +75,17 @@
             </p>
         </article>
 
-        <article class="feature-card feature-broadcast">
+        <article class="feature-card feature-urgent-request">
             <div class="feature-icon">
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                     <path d="M10 3v3M10 14v3M3 10h3M14 10h3M5.5 5.5l2 2M12.5 12.5l2 2M14.5 5.5l-2 2M7.5 12.5l-2 2"
                           stroke-linecap="round"/>
                 </svg>
             </div>
-            <h2>Emergency broadcast</h2>
+            <h2>Urgent request</h2>
             <p>
-                Need a ride in ten minutes? Post it once. Every available seller in that
-                category is notified, and offers come back to you.
+                Need a ride in ten minutes? Post it once with your price. Every available
+                seller in that category is notified, and the first to accept takes the job.
             </p>
         </article>
 

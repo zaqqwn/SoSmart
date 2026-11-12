@@ -27,7 +27,7 @@
     </select>
     <label for="sourceFilter" class="visually-hidden">Order source</label>
     <select id="sourceFilter" name="source" class="input-field admin-select">
-        <option value="all">All sources</option><option value="listing" @selected($sourceFilter === 'listing')>Listing</option><option value="broadcast" @selected($sourceFilter === 'broadcast')>Broadcast</option>
+        <option value="all">All sources</option><option value="listing" @selected($sourceFilter === 'listing')>Listing</option><option value="urgent-request" @selected($sourceFilter === 'urgent-request')>Urgent request</option>
     </select>
     <button type="submit" class="btn btn-primary">Filter</button>
     @if ($term !== '' || $paymentFilter !== 'all' || $sourceFilter !== 'all')
@@ -53,7 +53,7 @@
                 <tr>
                     <td><strong>#{{ $order->id }}</strong><small class="admin-table-date">{{ $order->order_date->format('j M Y') }}</small></td>
                     <td>{{ $order->buyer->user->name }}</td><td>{{ $order->seller->user->name }}</td>
-                    <td><span class="admin-source-label"><small>{{ $order->isFromListing() ? 'Listing' : 'Broadcast' }}</small>{{ $order->sourceLabel() }}</span></td>
+                    <td><span class="admin-source-label"><small>{{ $order->isFromListing() ? 'Listing' : 'Urgent request' }}</small>{{ $order->sourceLabel() }}</span></td>
                     <td><strong>{{ $order->displayTotal() }}</strong><small class="admin-table-date">{{ $order->quantity }} &times; RM{{ $order->agreed_price }}</small></td>
                     <td>@include('partials.admin-payment-status', ['payment' => $order->payment])</td>
                     <td>@include('partials.admin-order-status', ['status' => $order->status])</td>

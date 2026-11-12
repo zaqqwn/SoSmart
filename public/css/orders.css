@@ -1,6 +1,6 @@
 /* ==========================================================================
-   SMEB - orders.css
-   Order pages on both sides: UC07 View Order (buyer) and UC16 View Incoming
+   SoSmart - orders.css
+   Order pages on both sides: UC07 View Order (buyer) and UC15 View Incoming
    Order (seller), plus UC11's review form. Reuses .browse-header,
    .category-tabs, .empty-state, .detail-grid, .seller-card and .pagination
    from components.css, so only what is genuinely new to orders lives here.

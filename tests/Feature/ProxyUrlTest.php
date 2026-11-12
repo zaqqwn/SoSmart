@@ -20,19 +20,19 @@ class ProxyUrlTest extends TestCase
     public function test_direct_local_http_still_generates_http_urls(): void
     {
         $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
-            ->withHeaders(['Host' => 'smeb.test'])
-            ->get('http://smeb.test/login')
+            ->withHeaders(['Host' => 'sosmart.test'])
+            ->get('http://sosmart.test/login')
             ->assertOk()
-            ->assertSee('href="http://smeb.test/css/main.css', false)
-            ->assertSee('action="http://smeb.test/login"', false);
+            ->assertSee('href="http://sosmart.test/css/main.css', false)
+            ->assertSee('action="http://sosmart.test/login"', false);
     }
 
     public function test_untrusted_client_cannot_override_the_url_scheme(): void
     {
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10'])
-            ->withHeaders(['Host' => 'smeb.test', 'X-Forwarded-Proto' => 'https'])
-            ->get('http://smeb.test/login')
+            ->withHeaders(['Host' => 'sosmart.test', 'X-Forwarded-Proto' => 'https'])
+            ->get('http://sosmart.test/login')
             ->assertOk()
-            ->assertSee('action="http://smeb.test/login"', false);
+            ->assertSee('action="http://sosmart.test/login"', false);
     }
 }

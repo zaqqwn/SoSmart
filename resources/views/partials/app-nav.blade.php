@@ -2,7 +2,7 @@
     The bar across the top of every signed-in page.
 
     Kept out of layouts/app.blade.php so that adding a link later - Selling,
-    My Orders, Broadcast - is a one line change in one file, and the layout
+    My Orders, Urgent - is a one line change in one file, and the layout
     itself never has to be touched again.
 --}}
 <header class="site-header">
@@ -15,9 +15,9 @@
         <div class="header-left">
 
             {{-- --- LOGO, BACK TO THE MARKETPLACE --- --}}
-            <a href="{{ route('browse') }}" class="site-logo" aria-label="SMEBS marketplace home">
+            <a href="{{ route('browse') }}" class="site-logo" aria-label="SoSmart marketplace home">
                 @include('partials.brand-logo', ['class' => 'site-logo-image'])
-                <span class="site-logo-text">SMEBS</span>
+                <span class="site-logo-text">SoSmart</span>
             </a>
 
         </div>
@@ -31,7 +31,7 @@
             {{--
                 On a desktop this is the row of links in the top bar. On a
                 phone (header.css, below 760px) the same nav drops to the
-                bottom of the screen as a tab bar, with Broadcast raised in
+                bottom of the screen as a tab bar, with Urgent raised in
                 the middle: the one pink-red thing on an otherwise calm page.
             --}}
             <nav class="main-nav" aria-label="Main navigation">
@@ -55,15 +55,15 @@
                     @endif
                 </a>
 
-                <a href="{{ route('broadcasts.index') }}"
-                   class="main-nav-link broadcast-link @if (request()->routeIs('broadcasts.*')) is-active @endif"
-                   @if (request()->routeIs('broadcasts.*')) aria-current="page" @endif>
-                    <span class="broadcast-mark">@include('partials.ui-icon', ['name' => 'broadcast'])</span>
-                    Broadcast
-                    @if ($broadcastOpportunityCount > 0)
+                <a href="{{ route('urgent-requests.index') }}"
+                   class="main-nav-link urgent-request-link @if (request()->routeIs('urgent-requests.*')) is-active @endif"
+                   @if (request()->routeIs('urgent-requests.*')) aria-current="page" @endif>
+                    <span class="urgent-request-mark">@include('partials.ui-icon', ['name' => 'urgentRequest'])</span>
+                    Urgent
+                    @if ($urgentRequestOpportunityCount > 0)
                         <span class="nav-count"
-                              aria-label="{{ $broadcastOpportunityCount }} unanswered matching broadcast{{ $broadcastOpportunityCount === 1 ? '' : 's' }}">
-                            {{ $broadcastOpportunityCount }}
+                              aria-label="{{ $urgentRequestOpportunityCount }} open matching urgent request{{ $urgentRequestOpportunityCount === 1 ? '' : 's' }}">
+                            {{ $urgentRequestOpportunityCount }}
                         </span>
                     @endif
                 </a>

@@ -1,4 +1,4 @@
-# SMEB Claude entry point
+# SoSmart Claude entry point
 
 Read [SystemContext.md](SystemContext.md) completely before changing this project.
 
@@ -9,15 +9,23 @@ implementation changes. Preserve unrelated worktree changes.
 
 ## Current project snapshot
 
-- CSP650 development: the supervisor-reviewed 30-use-case diagram (27 October 2026) is the use-case
-  inventory; see `SystemContext.md` §9. The latest recorded full MySQL run passed 337 tests and
-  1,718 assertions; 71 routes (`route:list --except-vendor`). These are documented results, not
-  a claim that a later session reran them.
+- Renamed on 12 November 2026: **SoSmart — Student Marketplace with Urgent Request System**
+  (was SMEB/SMEBS, Student Marketplace with Emergency Broadcast System). The feature is the
+  Urgent Request; see `SystemContext.md` (top and §12) for what was renamed and what kept
+  its historical name.
+
+- CSP650 development: the supervisor-reviewed use-case diagram is the use-case inventory, renumbered
+  to 29 use cases (UC01–UC29) on 12 November 2026 after Accept Response was removed; see
+  `SystemContext.md` §9. The latest recorded full MySQL run passed 327 tests and 1,652
+  assertions; 69 routes (`route:list --except-vendor`). These are documented results, not a
+  claim that a later session reran them.
 - The marketplace, buyer and seller flows and the custom Admin workspace are implemented. The
-  in-app notification inbox and Update Offer were removed; seller listing Delete is a soft delete.
-  New emergency broadcasts queue best-effort Web Push (set up on the Profile page) for eligible
+  in-app notification inbox and urgent request offers were removed: a buyer posts a request with a
+  price, the first matching seller accepts it, and the order is created. Seller listing Delete is
+  a soft delete.
+  New urgent requests queue best-effort Web Push (set up on the Profile page) for eligible
   subscribed devices. Immediate background delivery on the test phone remains
-  unverified; scheduled order-completion and broadcast-expiry jobs are not built.
+  unverified; scheduled order-completion and urgent-request-expiry jobs are not built.
 - The next planned work is the Buyer 06 Confirm Order flow decision, continued prototype visual
   alignment, and the two scheduled jobs. See `SystemContext.md` §9 and §14 before starting.
 
@@ -29,7 +37,7 @@ implementation changes. Preserve unrelated worktree changes.
 - Explain material choices in beginner-friendly terms with a one-sentence viva justification.
   Work incrementally and do not silently add scope beyond the approved proposal.
 - For flow changes, add focused tests and run the complete MySQL-backed suite on
-  `smeb_testing`; documentation-only edits do not require that suite. Report tested scenarios
+  `sosmart_testing`; documentation-only edits do not require that suite. Report tested scenarios
   and actual results, changed files, and the recommended next move. See `SystemContext.md` §2–3.
 
 ## Diagrams and source priority
@@ -37,9 +45,9 @@ implementation changes. Preserve unrelated worktree changes.
 - [Use-case diagram](docs/use-case-diagram.html): the 19-use-case inventory, actors,
   include/extend relationships, and traceability.
 - [Data model](docs/data-model.html): reconciled domain/design class diagrams, ERD, and
-  dictionary for 13 included tables. It intentionally excludes push subscriptions
+  dictionary for 12 included tables. It intentionally excludes push subscriptions
   and Laravel infrastructure.
-- [Complete relationship ERD](docs/relationship-erd.html): 13 domain tables plus
+- [Complete relationship ERD](docs/relationship-erd.html): 12 domain tables plus
   `push_subscriptions`, each shown once, with verb-labelled relationships and cardinalities.
 - [Web prototype](docs/web-prototype.html): visual direction only; a screen mock-up does not
   approve a new flow. For schema and behavior, current migrations and code take priority;

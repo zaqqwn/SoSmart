@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - profile.css
+   SoSmart - profile.css
    UC02 View Profile and UC03 Edit Profile.
    ========================================================================== */
 
@@ -222,8 +222,8 @@ input[type="file"].input-field::file-selector-button:hover {
 /* The password popup uses the shared modal component in components.css. */
 
 /* --- PHONE NOTIFICATION SETUP --- */
-/* Part of the Selling panel: push alerts are for new matching emergency
-   requests, so they sit beside the Emergency broadcasts switch. */
+/* Part of the Selling panel: push alerts are for new matching urgent
+   requests, so they sit beside the Urgent requests switch. */
 .push-settings {
     margin-top: 24px;
     padding-top: 20px;

@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
-/** UC18 Verify Payment: only the seller on the order may review its payment receipt. */
+/** UC17 Verify Payment: only the seller on the order may review its payment receipt. */
 class PaymentController extends Controller
 {
     public function verify(Request $request, int $order): RedirectResponse

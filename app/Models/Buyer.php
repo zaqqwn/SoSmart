@@ -53,8 +53,8 @@ class Buyer extends Model
         return $this->hasMany(Order::class, 'buyer_id', 'buyer_id');
     }
 
-    public function broadcasts(): HasMany
+    public function urgentRequests(): HasMany
     {
-        return $this->hasMany(Broadcast::class, 'buyer_id', 'buyer_id');
+        return $this->hasMany(UrgentRequest::class, 'buyer_id', 'buyer_id');
     }
 }

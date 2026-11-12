@@ -13,7 +13,7 @@ use Tests\TestCase;
  *
  * Green means it worked, red means the action did not happen, amber means
  * something is waiting for the student. A refused action must never print
- * in the amber that Emergency Broadcast and the Selling pages use.
+ * in the amber that Urgent Request and the Selling pages use.
  */
 class FlashMessageTest extends TestCase
 {

@@ -41,7 +41,7 @@
         @foreach ($reviews as $review)
             @php
                 $order = $review->order;
-                $source = $order->listing?->title ?? $order->broadcast?->category?->name.' broadcast';
+                $source = $order->listing?->title ?? $order->urgentRequest?->category?->name.' urgentRequest';
             @endphp
             <article class="admin-review-card @if ($review->isRemovedByAdmin()) is-removed @endif">
                 <div class="admin-review-rating" aria-label="{{ $review->rating }} out of 5 stars"><strong>{{ $review->rating }}.0</strong><span>{{ $review->stars() }}</span></div>

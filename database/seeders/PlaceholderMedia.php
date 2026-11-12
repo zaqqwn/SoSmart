@@ -110,7 +110,7 @@ class PlaceholderMedia
         $line(250, $payer, $ink);
 
         $line(300, 'Reference', $muted);
-        $line(320, 'SMEB'.strtoupper(substr(md5($path), 0, 10)), $ink);
+        $line(320, 'SoSmart'.strtoupper(substr(md5($path), 0, 10)), $ink);
 
         $line(370, 'Date', $muted);
         $line(390, now()->format('d M Y, g:ia'), $ink);

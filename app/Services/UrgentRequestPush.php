@@ -2,16 +2,16 @@
 
 namespace App\Services;
 
-use App\Jobs\SendBroadcastPush;
-use App\Models\Broadcast;
+use App\Jobs\SendUrgentRequestPush;
+use App\Models\UrgentRequest;
 use App\Models\PushSubscription;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-class BroadcastPush
+class UrgentRequestPush
 {
-    public function queue(Broadcast $broadcast, array $recipientIds): void
+    public function queue(UrgentRequest $urgentRequest, array $recipientIds): void
     {
         if (! config('webpush.vapid.publicKey') || ! config('webpush.vapid.privateKey')
             || ! config('webpush.vapid.subject')) {
@@ -20,16 +20,16 @@ class BroadcastPush
 
         try {
             PushSubscription::whereIn('user_id', $recipientIds)->select(['id', 'user_id'])
-                ->chunkById(100, function ($subscriptions) use ($broadcast) {
+                ->chunkById(100, function ($subscriptions) use ($urgentRequest) {
                     foreach ($subscriptions as $subscription) {
-                        Bus::dispatch(new SendBroadcastPush($broadcast->id, $subscription->id, $subscription->user_id));
+                        Bus::dispatch(new SendUrgentRequestPush($urgentRequest->id, $subscription->id, $subscription->user_id));
                     }
                 });
         } catch (Throwable) {
-            // The broadcast has already been committed and matching sellers
+            // The urgent request has already been committed and matching sellers
             // still see it under Available work; only the phone alert is lost.
             // Never put endpoints or key-bearing exception messages in the log.
-            Log::warning('Broadcast push could not be queued; the broadcast was kept.', ['broadcast_id' => $broadcast->id]);
+            Log::warning('UrgentRequest push could not be queued; the urgent request was kept.', ['urgent_request_id' => $urgentRequest->id]);
         }
     }
 }

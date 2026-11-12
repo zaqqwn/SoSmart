@@ -1,4 +1,4 @@
-/* SMEB — live five-minute countdown for emergency broadcasts.
+/* SoSmart — live five-minute countdown for urgent requests.
 
    Two looks share one clock:
      .live-countdown  the big "3:42" on the request page, with a bar under

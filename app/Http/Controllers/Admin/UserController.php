@@ -11,8 +11,8 @@ use Illuminate\View\View;
 use RuntimeException;
 
 /**
- *   UC23 View Users            - index(), show()
- *   UC24 Update Account Status - verify(), suspend(), reinstate()
+ *   UC22 View Users            - index(), show()
+ *   UC23 Update Account Status - verify(), suspend(), reinstate()
  */
 class UserController extends Controller
 {
@@ -81,7 +81,7 @@ class UserController extends Controller
             'seller'      => $seller,
             'stats'       => [
                 'orders_placed'   => $buyer?->orders()->count() ?? 0,
-                'broadcasts'      => $buyer?->broadcasts()->count() ?? 0,
+                'urgentRequests'      => $buyer?->urgentRequests()->count() ?? 0,
                 'orders_received' => $seller?->orders()->count() ?? 0,
                 'listings'        => $seller?->listings()->count() ?? 0,
                 'reviews'         => $seller?->reviewCount() ?? 0,

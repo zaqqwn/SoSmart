@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - order-total.js
+   SoSmart - order-total.js
    Shows quantity x unit price while the buyer types.
 
    This is a convenience only. The price that ends up on the order is read

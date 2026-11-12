@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - register-validation.js
+   SoSmart - register-validation.js
    Shows an error under each field while the user is typing.
 
    IMPORTANT: this is for feedback only. Every rule below is also enforced in

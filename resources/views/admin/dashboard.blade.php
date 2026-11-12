@@ -7,7 +7,7 @@
 <div class="admin-page-head">
     <div>
         <h1>Dashboard</h1>
-        <p class="page-intro">An overview of marketplace activity, payments and the emergency broadcast flow.</p>
+        <p class="page-intro">An overview of marketplace activity, payments and the urgent request flow.</p>
     </div>
     <div class="admin-readonly-note">@include('partials.ui-icon', ['name' => 'eye']) Monitoring only</div>
 </div>
@@ -18,7 +18,7 @@
     <article class="admin-kpi-card"><span class="admin-kpi-icon">@include('partials.ui-icon', ['name' => 'orders'])</span><div><span>Total orders</span><strong>{{ $stats['orders'] }}</strong></div></article>
     <article class="admin-kpi-card admin-kpi-money"><span class="admin-kpi-icon">@include('partials.ui-icon', ['name' => 'money'])</span><div><span>Non-cancelled order value</span><strong>RM{{ $stats['order_value'] }}</strong><small>Not platform revenue</small></div></article>
     <article class="admin-kpi-card"><span class="admin-kpi-icon">@include('partials.ui-icon', ['name' => 'receipt'])</span><div><span>Verified payments</span><strong>{{ $stats['verified_payments'] }}</strong></div></article>
-    <article class="admin-kpi-card admin-kpi-broadcast"><span class="admin-kpi-icon">@include('partials.ui-icon', ['name' => 'broadcast'])</span><div><span>Live broadcasts</span><strong>{{ $stats['live_broadcasts'] }}</strong></div></article>
+    <article class="admin-kpi-card admin-kpi-urgent-request"><span class="admin-kpi-icon">@include('partials.ui-icon', ['name' => 'urgentRequest'])</span><div><span>Live urgent requests</span><strong>{{ $stats['live_urgent_requests'] }}</strong></div></article>
 </section>
 
 <div class="admin-dashboard-grid">
@@ -43,20 +43,20 @@
         @endif
     </section>
 
-    <section class="admin-panel admin-dashboard-panel admin-dashboard-broadcasts">
+    <section class="admin-panel admin-dashboard-panel admin-dashboard-urgent-requests">
         <div class="admin-panel-head admin-panel-head-between">
-            <span>@include('partials.ui-icon', ['name' => 'broadcast']) <strong>Recent broadcasts</strong></span>
-            <a href="{{ route('admin.broadcasts.index') }}">View all</a>
+            <span>@include('partials.ui-icon', ['name' => 'urgentRequest']) <strong>Recent urgent requests</strong></span>
+            <a href="{{ route('admin.urgent-requests.index') }}">View all</a>
         </div>
-        @if ($recentBroadcasts->isEmpty())
-            <p class="admin-panel-empty">No emergency broadcasts have been posted yet.</p>
+        @if ($recentUrgentRequests->isEmpty())
+            <p class="admin-panel-empty">No urgent requests have been posted yet.</p>
         @else
-            <div class="admin-broadcast-compact-list">
-                @foreach ($recentBroadcasts as $broadcast)
-                    <a href="{{ route('admin.broadcasts.show', $broadcast) }}" class="admin-broadcast-compact-row">
-                        <span class="admin-broadcast-compact-icon">@include('partials.category-icon', ['icon' => $broadcast->category->icon])</span>
-                        <span><strong>{{ $broadcast->category->name }} #{{ $broadcast->id }}</strong><small>{{ $broadcast->buyer->user->name }} &middot; {{ $broadcast->responses_count }} response{{ $broadcast->responses_count === 1 ? '' : 's' }}</small></span>
-                        @include('partials.admin-broadcast-status', ['broadcast' => $broadcast])
+            <div class="admin-urgent-request-compact-list">
+                @foreach ($recentUrgentRequests as $urgentRequest)
+                    <a href="{{ route('admin.urgent-requests.show', $urgentRequest) }}" class="admin-urgent-request-compact-row">
+                        <span class="admin-urgent-request-compact-icon">@include('partials.category-icon', ['icon' => $urgentRequest->category->icon])</span>
+                        <span><strong>{{ $urgentRequest->category->name }} #{{ $urgentRequest->id }}</strong><small>{{ $urgentRequest->buyer->user->name }}@if ($urgentRequest->compensation !== null) &middot; RM{{ $urgentRequest->compensation }}@endif</small></span>
+                        @include('partials.admin-urgent-request-status', ['urgentRequest' => $urgentRequest])
                     </a>
                 @endforeach
             </div>

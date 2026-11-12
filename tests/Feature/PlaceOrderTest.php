@@ -211,7 +211,7 @@ class PlaceOrderTest extends TestCase
         $this->assertSame($buyer->id, (int) $order->buyer_id);
         $this->assertSame($seller->id, (int) $order->seller_id);
         $this->assertSame($listing->id, (int) $order->listing_id);
-        $this->assertNull($order->broadcast_id);
+        $this->assertNull($order->urgent_request_id);
         $this->assertSame(20, (int) $order->quantity);
         $this->assertSame('pending', $order->status);
         $this->assertSame('Collect at Blok B after 4pm.', $order->notes);

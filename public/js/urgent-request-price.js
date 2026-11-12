@@ -1,11 +1,13 @@
 /* ==========================================================================
-   SMEB - broadcast-offer.js
-   The RM3 / RM5 / RM10 / Other chips on the Create Broadcast form.
+   SoSmart - urgent-request-price.js
+   The RM3 / RM5 / RM10 / Other chips on the Create Urgent Request form.
 
-   The chips are a shortcut for the one optional `compensation` field: a
+   The chips are a shortcut for the required `compensation` (price) field: a
    quick pick writes its amount into the (hidden) number box, and "Other"
    reveals the box so the student can type their own. Without JavaScript the
-   box is simply shown and typed into, so nothing is lost.
+   box is simply shown and typed into, so nothing is lost. The box has no
+   `required` attribute because a hidden required field blocks the submit
+   silently; the server's "Choose how much you will pay" message covers it.
    ========================================================================== */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -29,7 +31,7 @@ document.addEventListener('DOMContentLoaded', function () {
         chips[i].addEventListener('click', function () {
             var amount = this.getAttribute('data-offer');
 
-            // Tapping the chip that is already on clears the offer.
+            // Tapping the chip that is already on clears the price.
             if (this.classList.contains('is-on')) {
                 select(null);
                 input.value = '';

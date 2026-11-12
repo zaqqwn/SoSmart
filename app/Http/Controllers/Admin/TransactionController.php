@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** UC29 View Order and Payment — read-only order and payment oversight. */
+/** UC28 View Order and Payment — read-only order and payment oversight. */
 class TransactionController extends Controller
 {
     private const PER_PAGE = 15;
@@ -33,20 +33,20 @@ class TransactionController extends Controller
         $payment = is_string($paymentInput) && in_array($paymentInput, self::PAYMENT_STATUSES, true)
             ? $paymentInput
             : 'all';
-        $source = is_string($sourceInput) && in_array($sourceInput, ['listing', 'broadcast'], true)
+        $source = is_string($sourceInput) && in_array($sourceInput, ['listing', 'urgent-request'], true)
             ? $sourceInput
             : 'all';
         $term = is_string($searchInput) ? mb_substr(trim($searchInput), 0, 100) : '';
 
         $orders = Order::query()
-            ->with(['buyer.user', 'seller.user', 'listing.category', 'broadcast.category', 'payment'])
+            ->with(['buyer.user', 'seller.user', 'listing.category', 'urgentRequest.category', 'payment'])
             ->when($status !== 'all', fn (Builder $query) => $query->where('status', $status))
             ->when($payment === 'none', fn (Builder $query) => $query->whereDoesntHave('payment'))
             ->when($payment !== 'all' && $payment !== 'none', fn (Builder $query) => $query
                 ->whereHas('payment', fn (Builder $paymentQuery) => $paymentQuery
                     ->where('status', $payment)))
             ->when($source === 'listing', fn (Builder $query) => $query->whereNotNull('listing_id'))
-            ->when($source === 'broadcast', fn (Builder $query) => $query->whereNotNull('broadcast_id'))
+            ->when($source === 'urgent-request', fn (Builder $query) => $query->whereNotNull('urgent_request_id'))
             ->when($term !== '', fn (Builder $query) => $this->applySearch($query, $term))
             ->orderByDesc('order_date')
             ->orderByDesc('id')
@@ -81,7 +81,7 @@ class TransactionController extends Controller
             'buyer.user.student',
             'seller.user.student',
             'listing.category',
-            'broadcast.category',
+            'urgentRequest.category',
             'payment',
             'review',
         ]);
@@ -110,12 +110,12 @@ class TransactionController extends Controller
                     ->where('matric_no', 'like', "%{$term}%"))
                 ->orWhereHas('listing', fn (Builder $listing) => $listing
                     ->where('title', 'like', "%{$term}%"))
-                ->orWhereHas('broadcast.category', fn (Builder $category) => $category
+                ->orWhereHas('urgentRequest.category', fn (Builder $category) => $category
                     ->where('name', 'like', "%{$term}%"));
         });
     }
 
-    /** Total of non-cancelled orders, not platform revenue or money held by SMEB. */
+    /** Total of non-cancelled orders, not platform revenue or money held by SoSmart. */
     private function orderValue(): string
     {
         $value = Order::query()

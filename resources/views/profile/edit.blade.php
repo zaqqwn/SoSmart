@@ -132,7 +132,7 @@
 
         {{--
             Only offered once the seller row exists. is_available governs
-            emergency broadcast targeting alone - it does not hide listings.
+            urgent request targeting alone - it does not hide listings.
         --}}
         @if ($seller)
             <form method="POST" action="{{ route('profile.availability') }}" class="availability-form">
@@ -140,7 +140,7 @@
 
                 {{-- The hidden field means an unchecked box still submits a
                      value. An unchecked checkbox sends nothing at all, so
-                     without this, switching broadcasts off would submit
+                     without this, switching urgent requests off would submit
                      nothing and boolean() would read it as false by accident
                      rather than by intent. --}}
                 <input type="hidden" name="is_available" value="0">
@@ -150,7 +150,7 @@
                      the paragraph does not toggle it by mistake. --}}
                 <div class="setting-row">
                     <div class="setting-text">
-                        <h3 class="subheading">Emergency broadcasts</h3>
+                        <h3 class="subheading">Urgent requests</h3>
                         <p class="field-hint">
                             When this is on, urgent requests in your categories are sent to you.
                             Turning it off does not hide your listings &mdash; you can still be
@@ -161,7 +161,7 @@
                     <label class="setting-switch">
                         <input type="checkbox" name="is_available" value="1"
                                {{ $seller->is_available ? 'checked' : '' }}>
-                        <span class="visually-hidden">Send me emergency broadcast requests</span>
+                        <span class="visually-hidden">Send me urgent requests</span>
                     </label>
                 </div>
 
@@ -170,7 +170,7 @@
                 </div>
             </form>
 
-            {{-- Notification setting: phone alerts for matching emergency requests. --}}
+            {{-- Notification setting: phone alerts for matching urgent requests. --}}
             @include('partials.push-settings')
         @endif
     </section>

@@ -93,11 +93,11 @@ class BrowseListingsTest extends TestCase
             ->assertSee('Categories')
             ->assertSee('All listings')
             ->assertSee('href="'.route('browse').'" class="site-logo"', false)
-            ->assertSee('src="'.asset('images/smeb-logo.png'), false)
-            ->assertSee('<span class="site-logo-text">SMEBS</span>', false)
+            ->assertSee('src="'.asset('images/sosmart-logo.png'), false)
+            ->assertSee('<span class="site-logo-text">SoSmart</span>', false)
             ->assertSee('Search food, printing, rides, sellers')
-            ->assertSee('Broadcast now')
-            ->assertSee('href="'.route('broadcasts.create').'"', false)
+            ->assertSee('Send request')
+            ->assertSee('href="'.route('urgent-requests.create').'"', false)
             ->assertSee('Cheap Printing')
             ->assertSee('Danish Haikal');
     }
@@ -205,11 +205,11 @@ class BrowseListingsTest extends TestCase
     }
 
     /**
-     * sellers.is_available governs emergency broadcast targeting only. A
-     * seller who has opted out of broadcasts is still open for normal trade,
+     * sellers.is_available governs urgent request targeting only. A
+     * seller who has opted out of urgent requests is still open for normal trade,
      * so their listings must stay in the marketplace.
      */
-    public function test_a_seller_who_declines_broadcasts_still_appears_in_the_marketplace(): void
+    public function test_a_seller_who_declines_urgent_requests_still_appears_in_the_marketplace(): void
     {
         $farah = $this->seller('Farah Nadia', 'farah@student.uitm.edu.my', '2021778899');
         $farah->update(['is_available' => false]);

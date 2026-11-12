@@ -2,8 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\Broadcast;
-use App\Models\BroadcastResponse;
+use App\Models\UrgentRequest;
 use App\Models\Category;
 use App\Models\Listing;
 use App\Models\Order;
@@ -23,7 +22,7 @@ use Illuminate\Database\Seeder;
  * with the approved design.
  *
  * Everything here goes through the real domain methods — Order::fromListing(),
- * Payment::verify(), BroadcastResponse::place() — so if the seeder runs
+ * Payment::verify(), UrgentRequest::acceptBy() — so if the seeder runs
  * cleanly, those code paths work.
  */
 class DevelopmentSeeder extends Seeder
@@ -49,7 +48,7 @@ class DevelopmentSeeder extends Seeder
         $arif   = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877', buyer: true);
 
         // A seller who is currently not taking work. She has a Transport
-        // listing, so broadcast targeting has someone to correctly skip.
+        // listing, so urgent request targeting has someone to correctly skip.
         $farah = $this->student('Farah Nadia', 'farah@student.uitm.edu.my', '2021778899', buyer: true, seller: true);
         $farah->student->seller->update(['is_available' => false]);
 
@@ -99,7 +98,7 @@ class DevelopmentSeeder extends Seeder
             ->markUnavailable();
 
         // Belongs to a seller who is not currently available, so it should not
-        // appear in broadcast targeting even though the category matches.
+        // appear in urgent request targeting even though the category matches.
         $this->listing($farah, $category['transport'], 'Weekend Airport Run',
             'KLIA and KLIA2 drop-off. Book a day ahead.', '65.00', 'per trip');
 
@@ -163,42 +162,40 @@ class DevelopmentSeeder extends Seeder
         );
 
         // ------------------------------------------------------------------
-        // Broadcasts
+        // Urgent requests
         // ------------------------------------------------------------------
 
-        // Live request with bids waiting — the flagship screen needs this.
-        $live = Broadcast::raise(
+        // Live request waiting for a seller — the flagship screen needs this.
+        UrgentRequest::raise(
             $arif->student->buyer,
-            $category["transport"],
-            "Need an urgent ride to KTM station, leaving in 15 minutes. Have one suitcase.",
-            "15.00"
+            $category['transport'],
+            '15.00',
+            'Need an urgent ride to KTM station, leaving in 15 minutes. Have one suitcase.'
         );
-        BroadcastResponse::place($live, $mei->student->seller->fresh(), '18.00', 'I can leave right now, car has boot space.');
-        BroadcastResponse::place($live, $aina->student->seller, '14.00', 'Motorbike only, small bag would be fine.');
 
-        // A request nobody answered before the deadline.
-        $lapsed = Broadcast::raise(
+        // A request nobody accepted before the deadline.
+        $lapsed = UrgentRequest::raise(
             $arif->student->buyer,
             $category['food-runner'],
+            '3.00',
             'Anyone heading to the cafeteria in the next 5 minutes?'
         );
         $lapsed->forceFill(['expires_at' => now()->subMinutes(20)])->save();
         $lapsed->markExpired();
 
-        // A request that was accepted and became a completed, reviewed order.
-        $closed = Broadcast::raise(
+        // A request a seller accepted, which became a completed, reviewed order.
+        $closed = UrgentRequest::raise(
             $mei->student->buyer,
             $category['printing'],
-            'Need 30 pages printed before the 3pm submission.',
-            '5.00'
+            '5.00',
+            'Need 30 pages printed before the 3pm submission.'
         );
-        $winning = BroadcastResponse::place($closed, $danish->student->seller, '4.00', 'Free now, 5 minutes to print.');
-        $fromBroadcast = $winning->accept(1, 'Collecting from Blok B');
-        $fromBroadcast->payment()->create(['receipt_path' => 'receipts/meiling-urgent-print.jpg'])->verify();
-        $fromBroadcast->refresh();
-        $fromBroadcast->markDelivered();
-        $fromBroadcast->markReceived();
-        $fromBroadcast->review()->create([
+        $fromUrgentRequest = $closed->acceptBy($danish->student->seller);
+        $fromUrgentRequest->payment()->create(['receipt_path' => 'receipts/meiling-urgent-print.jpg'])->verify();
+        $fromUrgentRequest->refresh();
+        $fromUrgentRequest->markDelivered();
+        $fromUrgentRequest->markReceived();
+        $fromUrgentRequest->review()->create([
             'rating'      => 5,
             'review_text' => 'Answered within a minute and printed immediately. Saved my submission.',
         ]);

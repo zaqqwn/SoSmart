@@ -218,7 +218,7 @@ class ManageProfileTest extends TestCase
         $this->assertNotNull($seller->qr_code_path);
         Storage::disk('public')->assertExists($seller->qr_code_path);
 
-        // A new seller starts out accepting emergency broadcasts.
+        // A new seller starts out accepting urgent requests.
         $this->assertTrue($seller->is_available);
     }
 
@@ -294,11 +294,11 @@ class ManageProfileTest extends TestCase
 
     /*
     |--------------------------------------------------------------------------
-    | Broadcast availability
+    | Urgent request availability
     |--------------------------------------------------------------------------
     */
 
-    public function test_a_seller_can_turn_broadcasts_off_and_on(): void
+    public function test_a_seller_can_turn_urgent_requests_off_and_on(): void
     {
         Storage::fake('public');
 

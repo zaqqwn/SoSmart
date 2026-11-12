@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * UC15 Manage Product and Service — create, view, edit (with pause/resume), soft delete.
+ * UC14 Manage Product and Service — create, view, edit (with pause/resume), soft delete.
  */
 class ManageListingTest extends TestCase
 {
@@ -527,7 +527,7 @@ class ManageListingTest extends TestCase
         $this->assertSame('Cheap Printing', Listing::withTrashed()->find($listing->id)->title);
     }
 
-    public function test_a_deleted_listing_no_longer_matches_emergency_broadcasts(): void
+    public function test_a_deleted_listing_no_longer_matches_urgent_requests(): void
     {
         $seller = $this->seller();
         $buyer  = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
@@ -535,8 +535,8 @@ class ManageListingTest extends TestCase
 
         $this->actingAs($seller)->post("/selling/{$listing->id}/delete");
 
-        $broadcast = \App\Models\Broadcast::raise($buyer->student->buyer, $this->printing->id, 'Need printing', null);
-        $this->assertFalse($broadcast->targetSellers()->exists());
+        $urgentRequest = \App\Models\UrgentRequest::raise($buyer->student->buyer, $this->printing->id, '5.00', 'Need printing');
+        $this->assertFalse($urgentRequest->targetSellers()->exists());
     }
 
     /** The deleted row still references the category, so the category stays protected. */

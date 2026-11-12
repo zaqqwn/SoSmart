@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Broadcast;
+use App\Models\UrgentRequest;
 use App\Models\Category;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -54,7 +54,7 @@ class PageTopLayoutTest extends TestCase
     {
         $seller = $this->seller();
 
-        foreach (['/browse', '/orders', '/selling', '/selling/orders', '/broadcasts', '/profile'] as $page) {
+        foreach (['/browse', '/orders', '/selling', '/selling/orders', '/urgent-requests', '/profile'] as $page) {
             $this->actingAs($seller)->get($page)->assertOk()
                 ->assertDontSee('section-context', false)
                 ->assertDontSee('Seller workspace')
@@ -95,24 +95,24 @@ class PageTopLayoutTest extends TestCase
         $this->assertDoesNotMatchRegularExpression($current('My listings'), $orders);
     }
 
-    public function test_broadcast_list_pages_share_the_amber_tabs_but_the_detail_page_does_not(): void
+    public function test_urgent_request_list_pages_share_the_amber_tabs_but_the_detail_page_does_not(): void
     {
         $seller = $this->seller();
 
-        foreach (['/broadcasts', '/broadcasts/available'] as $page) {
+        foreach (['/urgent-requests', '/urgent-requests/available'] as $page) {
             $this->actingAs($seller)->get($page)->assertOk()
-                ->assertSee('subnav subnav-broadcast', false)
-                ->assertSeeInOrder(['subnav-broadcast', 'broadcast-hero'], false);
+                ->assertSee('subnav subnav-urgent-request', false)
+                ->assertSeeInOrder(['subnav-urgent-request', 'urgent-request-hero'], false);
         }
 
-        $broadcast = Broadcast::raise($seller->student->buyer, $this->printing->id, 'Need 20 pages.', null);
+        $urgentRequest = UrgentRequest::raise($seller->student->buyer, $this->printing->id, '5.00', 'Need 20 pages.');
 
-        $this->actingAs($seller)->get("/broadcasts/{$broadcast->id}")->assertOk()
+        $this->actingAs($seller)->get("/urgent-requests/{$urgentRequest->id}")->assertOk()
             ->assertDontSee('class="subnav', false)
-            ->assertSee('My emergency requests');
+            ->assertSee('My urgent requests');
     }
 
-    public function test_pages_outside_selling_and_broadcast_print_no_sub_navigation(): void
+    public function test_pages_outside_selling_and_urgent_request_print_no_sub_navigation(): void
     {
         $buyer = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
 

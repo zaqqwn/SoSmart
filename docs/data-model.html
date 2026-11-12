@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SMEB — Data Model</title>
+<title>SoSmart — Data Model</title>
 <style>
 :root{
   --forest:#0d631b; --forest-dark:#0a5417; --forest-light:#eef6ef; --forest-border:#a9d3b0;
@@ -153,15 +153,15 @@ footer{
 <header class="top">
   <div class="wrap">
     <p class="eyebrow">CSP650 · Final Year Project</p>
-    <h1>SMEB — Data Model</h1>
+    <h1>SoSmart — Data Model</h1>
     <p>
       Domain Class Diagram, Design Class Diagram and Entity Relationship Diagram for the
-      Student Marketplace with Emergency Broadcast System. Every table, column, key and
+      Student Marketplace with Urgent Request System. Every table, column, key and
       constraint on this page was read from the running MySQL database rather than
       transcribed from an earlier design document. This view excludes <code>push_subscriptions</code> and Laravel infrastructure tables; they remain
-      in the database. The <code>notifications</code> table was dropped on 27 October 2026.
+      in the database. The <code>notifications</code> table was dropped on 27 October 2026 and <code>broadcast_responses</code> on 12 November 2026 (sellers now accept the buyer's price instead of sending offers).
     </p>
-    <span class="stamp">Verified against the live schema · 6 October 2026, updated 28 October 2026 · 13 included tables · 21 applied migrations</span>
+    <span class="stamp">Verified against the live schema · 6 October 2026, updated 12 November 2026 · 12 included tables · 22 applied migrations</span>
   </div>
 </header>
 
@@ -258,7 +258,7 @@ footer{
         <text class="cname" x="375" y="369">Seller</text>
         <text class="attr" x="292" y="396">qrCodePath</text>
         <text class="attr" x="292" y="414">isAvailable</text>
-        <text class="role" x="292" y="433">(broadcasts only)</text>
+        <text class="role" x="292" y="433">(urgent requests only)</text>
       </g>
 
       <!-- Category -->
@@ -285,29 +285,17 @@ footer{
         <text class="attr" x="732" y="317">moderationStatus · deletedAt</text>
       </g>
 
-      <!-- Broadcast -->
+      <!-- UrgentRequest -->
       <g>
         <rect class="box" x="720" y="560" width="200" height="124" rx="3"/>
         <rect class="box-head-alt" x="720" y="560" width="200" height="28" rx="3"/>
         <line class="divider" x1="720" y1="588" x2="920" y2="588"/>
-        <text class="cname" x="820" y="579">Broadcast</text>
+        <text class="cname" x="820" y="579">UrgentRequest</text>
         <text class="attr" x="732" y="606">description</text>
         <text class="attr" x="732" y="624">compensation</text>
         <text class="attr" x="732" y="642">status · expiresAt</text>
         <text class="role" x="732" y="661">urgent request,</text>
         <text class="role" x="732" y="676">lives 5 minutes</text>
-      </g>
-
-      <!-- BroadcastResponse -->
-      <g>
-        <rect class="box" x="720" y="760" width="200" height="104" rx="3"/>
-        <rect class="box-head-alt" x="720" y="760" width="200" height="28" rx="3"/>
-        <line class="divider" x1="720" y1="788" x2="920" y2="788"/>
-        <text class="cname" x="820" y="779">BroadcastResponse</text>
-        <text class="attr" x="732" y="806">proposedPrice</text>
-        <text class="attr" x="732" y="824">message · status</text>
-        <text class="role" x="732" y="843">one offer per seller</text>
-        <text class="role" x="732" y="858">per broadcast</text>
       </g>
 
       <!-- Order -->
@@ -387,39 +375,27 @@ footer{
       <text class="mult" x="828" y="196">0..*</text>
       <text class="role" x="836" y="172">classifies</text>
 
-      <!-- Category ◇— Broadcast (aggregation) -->
+      <!-- Category ◇— UrgentRequest (aggregation) -->
       <path class="link" d="M920,76 L985,76 L985,622 L920,622" marker-start="url(#dia-open)"/>
       <text class="mult" x="948" y="70">1</text>
       <text class="mult" x="928" y="616">0..*</text>
       <text class="role" x="992" y="350">routes</text>
 
-      <!-- Buyer 1 — * Broadcast (routed over the top) -->
+      <!-- Buyer 1 — * UrgentRequest (routed over the top) -->
       <path class="link" d="M40,388 L18,388 L18,14 L1030,14 L1030,700 L870,700 L870,684"/>
       <text class="mult" x="24" y="382">1</text>
       <text class="mult" x="876" y="712">0..*</text>
       <text class="role" x="470" y="9">raises</text>
-
-      <!-- Broadcast ◆— BroadcastResponse (composition) -->
-      <path class="link" d="M820,684 L820,760" marker-start="url(#dia-solid)"/>
-      <text class="mult" x="828" y="708">1</text>
-      <text class="mult" x="828" y="756">0..*</text>
-      <text class="role" x="836" y="734">attracts</text>
-
-      <!-- Seller 1 — * BroadcastResponse -->
-      <path class="link" d="M280,420 L250,420 L250,940 L770,940 L770,864"/>
-      <text class="mult" x="256" y="414">1</text>
-      <text class="mult" x="778" y="880">0..*</text>
-      <text class="role" x="480" y="933">bids with</text>
 
       <!-- Listing 0..1 — * Order  (XOR) -->
       <path class="link" d="M770,324 L770,430 L620,430 L620,640 L580,640"/>
       <text class="mult" x="778" y="344">0..1</text>
       <text class="mult" x="590" y="632">0..*</text>
 
-      <!-- Broadcast 0..1 — * Order  (XOR) -->
+      <!-- UrgentRequest 0..1 — 0..1 Order  (XOR; the first seller to accept creates it) -->
       <path class="link" d="M720,600 L580,600"/>
       <text class="mult" x="694" y="594">0..1</text>
-      <text class="mult" x="590" y="594">0..*</text>
+      <text class="mult" x="590" y="594">0..1</text>
 
       <!-- XOR constraint between the two order sources -->
       <path class="link-dash" d="M626,636 L660,604"/>
@@ -456,7 +432,7 @@ footer{
       <b>Figure 1 — Domain Class Diagram.</b>
       Hollow triangle = generalisation. Hollow diamond = aggregation (the part survives the
       whole). Filled diamond = composition (the part dies with the whole). The dashed
-      <code>{XOR}</code> link records that an Order originates from a Listing or a Broadcast,
+      <code>{XOR}</code> link records that an Order originates from a Listing or a UrgentRequest,
       never both and never neither.
     </div>
   </div>
@@ -483,25 +459,21 @@ footer{
       <tr><td>Buyer — Order</td><td>1 : 0..*</td><td>association</td>
           <td>A buyer places many orders; an order has exactly one buyer.</td></tr>
       <tr><td>Seller — Order</td><td>1 : 0..*</td><td>association</td>
-          <td>Copied from the listing or the winning bid, never from a request.</td></tr>
+          <td>Copied from the listing or from the seller who accepted the urgent request, never from form input.</td></tr>
       <tr><td>Seller — Listing</td><td>1 : 0..*</td><td>association</td>
           <td>A listing belongs to exactly one seller.</td></tr>
       <tr><td>Category — Listing</td><td>1 : 0..*</td><td>aggregation</td>
           <td>Deleting a category must not destroy its listings.</td></tr>
-      <tr><td>Category — Broadcast</td><td>1 : 0..*</td><td>aggregation</td>
-          <td>The category is how a broadcast finds its sellers.</td></tr>
-      <tr><td>Buyer — Broadcast</td><td>1 : 0..*</td><td>association</td>
+      <tr><td>Category — UrgentRequest</td><td>1 : 0..*</td><td>aggregation</td>
+          <td>The category is how an urgent request finds its sellers.</td></tr>
+      <tr><td>Buyer — UrgentRequest</td><td>1 : 0..*</td><td>association</td>
           <td>Only a buyer raises an urgent request.</td></tr>
       <tr><td>Listing — ListingOption</td><td>1 : 0..*</td><td>composition</td>
           <td>Named prices belong to a listing; its deletion cascades to its choices.</td></tr>
       <tr><td>Listing — Order</td><td>0..1 : 0..*</td><td>association <b>{XOR}</b></td>
-          <td>Null on a broadcast-derived order.</td></tr>
-      <tr><td>Broadcast — Order</td><td>0..1 : 0..*</td><td>association <b>{XOR}</b></td>
-          <td>Null on a listing-derived order.</td></tr>
-      <tr><td>Broadcast — BroadcastResponse</td><td>1 : 0..*</td><td>composition</td>
-          <td>A response has no meaning without its broadcast.</td></tr>
-      <tr><td>Seller — BroadcastResponse</td><td>1 : 0..*</td><td>association</td>
-          <td>One offer per seller per broadcast.</td></tr>
+          <td>Null on a urgent-request-derived order.</td></tr>
+      <tr><td>UrgentRequest — Order</td><td>0..1 : 0..1</td><td>association <b>{XOR}</b></td>
+          <td>Null on a listing-derived order. The first seller to accept an urgent request creates its one order (UNIQUE <code>urgent_request_id</code>).</td></tr>
       <tr><td>Order — Payment</td><td>1 : 0..1</td><td>composition</td>
           <td>Proof of a transfer the system never sees.</td></tr>
       <tr><td>Order — Review</td><td>1 : 0..1</td><td>composition</td>
@@ -578,7 +550,7 @@ footer{
         <li>+ deliveryNotes : ?string</li>
       </ul>
       <ul>
-        <li class="note">navigation: student, user, orders, broadcasts</li>
+        <li class="note">navigation: student, user, orders, urgent requests</li>
       </ul>
     </div>
 
@@ -593,7 +565,7 @@ footer{
         <li class="derived">+ averageRating() : ?float</li>
         <li class="derived">+ reviewCount() : int</li>
         <li>+ scopeAvailable(Builder) : Builder</li>
-        <li class="note">navigation: student, user, listings, orders, broadcastResponses, reviews (through orders)</li>
+        <li class="note">navigation: student, user, listings, orders, reviews (through orders)</li>
       </ul>
     </div>
 
@@ -673,7 +645,7 @@ footer{
         <li>+ buyerId : int {FK}</li>
         <li>+ sellerId : int {FK}</li>
         <li>+ listingId : ?int {FK} {XOR}</li>
-        <li>+ broadcastId : ?int {FK} {XOR}</li>
+        <li>+ urgentRequestId : ?int {FK, unique} {XOR}</li>
         <li>+ quantity : int = 1</li>
         <li>+ agreedPrice : decimal(8,2)</li>
         <li>+ selectedOption : ?string(100) {snapshot}</li>
@@ -685,7 +657,7 @@ footer{
       </ul>
       <ul>
         <li>«static» + fromListing(Buyer, Listing, int, ?string, ?int) : Order</li>
-        <li>«static» + fromBroadcastResponse(BroadcastResponse, int, ?string) : Order</li>
+        <li>«static» + fromUrgentRequest(UrgentRequest, Seller) : Order</li>
         <li class="derived">+ total() : string</li>
         <li class="derived">+ displayTotal() : string</li>
         <li>+ canTransitionTo(string) : bool</li>
@@ -743,46 +715,25 @@ footer{
     </div>
 
     <div class="class-card">
-      <div class="cc-head"><strong>Broadcast</strong><em>broadcasts · the flagship</em></div>
+      <div class="cc-head"><strong>UrgentRequest</strong><em>urgent_requests · the flagship</em></div>
       <ul>
         <li>+ id : int {PK}</li>
         <li>+ buyerId : int {FK}</li>
         <li>+ categoryId : int {FK}</li>
         <li>+ description : ?text</li>
-        <li>+ compensation : ?decimal(8,2)</li>
+        <li>+ compensation : decimal(8,2) {the buyer's fixed price}</li>
         <li>+ status : enum</li>
         <li>+ expiresAt : Carbon = now + 5 min</li>
       </ul>
       <ul>
-        <li>«static» + raise(Buyer, int, ?string, ?string) : Broadcast</li>
+        <li>«static» + raise(Buyer, int, string, ?string) : UrgentRequest</li>
+        <li>+ acceptBy(Seller) : Order {locks row; first seller wins}</li>
         <li>+ isLive() : bool · hasLapsed() : bool</li>
         <li class="derived">+ secondsRemaining() : int</li>
         <li>+ close() : void · markExpired() : void</li>
         <li>+ targetSellers() : Builder</li>
         <li>+ scopeLive / scopeLapsed</li>
         <li class="note">isLive() checks status AND expiresAt — a lapsed row may still say 'active' until a future scheduled job updates it</li>
-      </ul>
-    </div>
-
-    <div class="class-card">
-      <div class="cc-head"><strong>BroadcastResponse</strong><em>broadcast_responses</em></div>
-      <ul>
-        <li>+ id : int {PK}</li>
-        <li>+ broadcastId : int {FK}</li>
-        <li>+ sellerId : int {FK}</li>
-        <li>+ message : ?text</li>
-        <li>+ proposedPrice : decimal(8,2)</li>
-        <li>+ status : enum</li>
-        <li>+ acceptedMarker : ?tinyint {generated}</li>
-      </ul>
-      <ul>
-        <li>«static» + place(Broadcast, Seller, string, ?string) : BroadcastResponse</li>
-        <li>+ accept(int, ?string) : Order</li>
-        <li>+ decline() : void</li>
-        <li>+ revise(string, ?string) : void</li>
-        <li>+ canBeEdited() : bool</li>
-        <li>+ isPending / isAccepted / isDeclined : bool</li>
-        <li>+ scopePending / scopeCheapestFirst</li>
       </ul>
     </div>
 
@@ -811,13 +762,13 @@ footer{
 <div class="wrap">
   <h2>3 · Entity Relationship Diagram</h2>
   <p class="lead">
-    The physical schema: 13 domain tables, their primary and foreign keys, and the delete rule
+    The physical schema: 12 domain tables, their primary and foreign keys, and the delete rule
     on every relationship. Crow's foot notation — the fork marks the "many" end.
   </p>
 
   <div class="figure">
     <svg viewBox="0 0 1300 1180" width="100%" role="img"
-         aria-label="Entity relationship diagram of the 13 domain tables">
+         aria-label="Entity relationship diagram of the 12 domain tables">
       <defs>
         <marker id="crow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13"
                 orient="auto">
@@ -931,7 +882,7 @@ footer{
         <text class="attr-fk" x="362" y="662">FK  buyer_id → buyers</text>
         <text class="attr-fk" x="362" y="680">FK  seller_id → sellers</text>
         <text class="attr-fk" x="362" y="698">FK  listing_id → listings   NULL</text>
-        <text class="attr-fk" x="362" y="716">FK  broadcast_id → broadcasts  NULL</text>
+        <text class="attr-fk" x="362" y="716">FK  urgent_request_id → urgent requests  NULL UK</text>
         <text class="attr" x="362" y="734">quantity · agreed_price · notes</text>
         <text class="attr" x="362" y="752">status · order_date · delivered_at</text>
         <text class="attr" x="362" y="770">selected_option (nullable snapshot)</text>
@@ -940,11 +891,11 @@ footer{
         <text class="role" x="362" y="828">an order keeps its history</text>
       </g>
 
-      <!-- broadcasts -->
+      <!-- urgent requests -->
       <g>
         <rect class="box" x="740" y="620" width="240" height="190" rx="3"/>
         <rect class="box-head-alt" x="740" y="620" width="240" height="26" rx="3"/>
-        <text class="cname" x="860" y="638">broadcasts</text>
+        <text class="cname" x="860" y="638">urgent_requests</text>
         <text class="attr-key" x="752" y="664">PK  id</text>
         <text class="attr-fk" x="752" y="682">FK  buyer_id → buyers</text>
         <text class="attr-fk" x="752" y="700">FK  category_id → categories</text>
@@ -953,21 +904,6 @@ footer{
         <text class="attr" x="752" y="754">expires_at</text>
         <text class="role" x="752" y="774">DEFAULT NOW() + 5 MINUTE</text>
         <text class="role" x="752" y="792">buyer CASCADE · category RESTRICT</text>
-      </g>
-
-      <!-- broadcast_responses -->
-      <g>
-        <rect class="box" x="740" y="880" width="240" height="182" rx="3"/>
-        <rect class="box-head-alt" x="740" y="880" width="240" height="26" rx="3"/>
-        <text class="cname" x="860" y="898">broadcast_responses</text>
-        <text class="attr-key" x="752" y="924">PK  id</text>
-        <text class="attr-fk" x="752" y="942">FK  broadcast_id → broadcasts</text>
-        <text class="attr-fk" x="752" y="960">FK  seller_id → sellers</text>
-        <text class="attr" x="752" y="978">message · proposed_price</text>
-        <text class="attr" x="752" y="996">status</text>
-        <text class="attr" x="752" y="1014">accepted_marker (generated)</text>
-        <text class="attr-key" x="752" y="1034">UK  (broadcast_id, seller_id)</text>
-        <text class="attr-key" x="752" y="1052">UK  (broadcast_id, accepted_marker)</text>
       </g>
 
       <!-- payments -->
@@ -1031,26 +967,19 @@ footer{
       <!-- categories → listings -->
       <path class="link" d="M860,160 L860,210" marker-start="url(#one)" marker-end="url(#crow)"/>
       <text class="role" x="868" y="188">RESTRICT</text>
-      <!-- categories → broadcasts -->
+      <!-- categories → urgent requests -->
       <path class="link" d="M980,95 L1000,95 L1000,680 L980,680" marker-start="url(#one)" marker-end="url(#crow)"/>
       <text class="role" x="1006" y="400">RESTRICT</text>
-      <!-- buyers → broadcasts (over the top) -->
+      <!-- buyers → urgent requests (over the top) -->
       <path class="link" d="M40,450 L18,450 L18,14 L1290,14 L1290,760 L980,760"
             marker-start="url(#one)" marker-end="url(#crow)"/>
       <text class="role" x="1000" y="754">CASCADE</text>
       <!-- listings → orders -->
       <path class="link" d="M740,340 L690,340 L690,672 L640,672" marker-start="url(#optional)" marker-end="url(#crow)"/>
       <text class="role" x="654" y="500">RESTRICT</text>
-      <!-- broadcasts → orders -->
-      <path class="link" d="M740,706 L640,706" marker-start="url(#optional)" marker-end="url(#crow)"/>
+      <!-- urgent requests → orders -->
+      <path class="link" d="M740,706 L640,706" marker-start="url(#optional)" marker-end="url(#optional)"/>
       <text class="role" x="656" y="700">RESTRICT</text>
-      <!-- broadcasts → broadcast_responses -->
-      <path class="link" d="M860,810 L860,880" marker-start="url(#one)" marker-end="url(#crow)"/>
-      <text class="role" x="868" y="852">CASCADE</text>
-      <!-- sellers → broadcast_responses -->
-      <path class="link" d="M330,470 L300,470 L300,1110 L800,1110 L800,1062"
-            marker-start="url(#one)" marker-end="url(#crow)"/>
-      <text class="role" x="540" y="1104">CASCADE</text>
       <!-- orders → payments -->
       <path class="link" d="M400,840 L400,870 L165,870 L165,900" marker-start="url(#one)" marker-end="url(#optional)"/>
       <text class="role" x="212" y="864">CASCADE · 0..1</text>
@@ -1097,7 +1026,7 @@ footer{
 <div class="wrap">
   <h2>4 · Data Dictionary</h2>
   <p class="lead">
-    Every column of the 13 included tables, read from <code>SHOW FULL COLUMNS</code>,
+    Every column of the 12 included tables, read from <code>SHOW FULL COLUMNS</code>,
     with keys and constraints checked against <code>SHOW CREATE TABLE</code> and <code>SHOW INDEX</code>.
     Push subscriptions and Laravel cache, queue, session, password-reset and migration tables are omitted.
   </p>
@@ -1148,7 +1077,7 @@ footer{
       <tr><td>buyer_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>NO</td><td>→ buyers.buyer_id; ON DELETE RESTRICT</td></tr>
       <tr><td>seller_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>NO</td><td>→ sellers.seller_id; ON DELETE RESTRICT</td></tr>
       <tr><td>listing_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>YES</td><td>→ listings.id; ON DELETE RESTRICT<br>DEFAULT NULL<br>CHECK: exactly one order source</td></tr>
-      <tr><td>broadcast_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>YES</td><td>→ broadcasts.id; ON DELETE RESTRICT<br>DEFAULT NULL<br>CHECK: exactly one order source</td></tr>
+      <tr><td>urgent_request_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span> <span class="pill uk">UK</span></td><td>YES</td><td>UNIQUE(urgent_request_id)<br>→ urgent requests.id; ON DELETE RESTRICT<br>DEFAULT NULL<br>CHECK: exactly one order source</td></tr>
       <tr><td>quantity</td><td>int unsigned</td><td></td><td>NO</td><td>DEFAULT 1</td></tr>
       <tr><td>agreed_price</td><td>decimal(8,2)</td><td></td><td>NO</td><td></td></tr>
       <tr><td>selected_option</td><td>varchar(100)</td><td></td><td>YES</td><td>DEFAULT NULL<br>Selected label snapshot; no option FK</td></tr>
@@ -1167,20 +1096,13 @@ footer{
       <tr><td>review_text</td><td>text</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
       <tr><td>review_date</td><td>timestamp</td><td></td><td>NO</td><td>DEFAULT CURRENT_TIMESTAMP</td></tr>
       <tr><td>moderation_status</td><td>enum('visible','removed')</td><td></td><td>NO</td><td>DEFAULT visible</td></tr>
-      <tr><td rowspan="7"><b>broadcasts</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>NO</td><td>AUTO_INCREMENT</td></tr>
+      <tr><td rowspan="7"><b>urgent_requests</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>NO</td><td>AUTO_INCREMENT</td></tr>
       <tr><td>buyer_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>NO</td><td>→ buyers.buyer_id; ON DELETE CASCADE</td></tr>
       <tr><td>category_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>NO</td><td>→ categories.id; ON DELETE RESTRICT</td></tr>
       <tr><td>description</td><td>text</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
-      <tr><td>compensation</td><td>decimal(8,2)</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
+      <tr><td>compensation</td><td>decimal(8,2)</td><td></td><td>YES</td><td>DEFAULT NULL<br>The buyer's fixed price; required by the application since 12 November 2026</td></tr>
       <tr><td>status</td><td>enum('active','closed','expired')</td><td></td><td>NO</td><td>DEFAULT active</td></tr>
       <tr><td>expires_at</td><td>timestamp</td><td></td><td>NO</td><td>DEFAULT (now() + interval 5 minute)</td></tr>
-      <tr><td rowspan="7"><b>broadcast_responses</b></td><td>id</td><td>bigint unsigned</td><td><span class="pill pk">PK</span></td><td>NO</td><td>AUTO_INCREMENT</td></tr>
-      <tr><td>broadcast_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span> <span class="pill uk">UK composite</span> <span class="pill uk">UK composite</span></td><td>NO</td><td>UNIQUE(broadcast_id, seller_id)<br>UNIQUE(broadcast_id, accepted_marker)<br>→ broadcasts.id; ON DELETE CASCADE</td></tr>
-      <tr><td>seller_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span> <span class="pill uk">UK composite</span></td><td>NO</td><td>UNIQUE(broadcast_id, seller_id)<br>→ sellers.seller_id; ON DELETE CASCADE</td></tr>
-      <tr><td>message</td><td>text</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
-      <tr><td>proposed_price</td><td>decimal(8,2)</td><td></td><td>NO</td><td></td></tr>
-      <tr><td>status</td><td>enum('pending','accepted','declined')</td><td></td><td>NO</td><td>DEFAULT pending</td></tr>
-      <tr><td>accepted_marker</td><td>tinyint unsigned</td><td><span class="pill uk">UK composite</span></td><td>YES</td><td>UNIQUE(broadcast_id, accepted_marker)<br>STORED GENERATED: IF(status='accepted', 1, NULL)</td></tr>
     </tbody>
   </table>
   </div>
@@ -1213,8 +1135,8 @@ footer{
     <thead><tr><th style="width:4%">#</th><th style="width:30%">Rule</th>
       <th style="width:33%">Implementation</th><th>Why it exists</th></tr></thead>
     <tbody>
-      <tr><td>1</td><td>An order comes from a listing <b>or</b> a broadcast — never both, never neither</td>
-        <td><code>CHECK ((listing_id IS NULL) &lt;&gt; (broadcast_id IS NULL))</code></td>
+      <tr><td>1</td><td>An order comes from a listing <b>or</b> an urgent request — never both, never neither</td>
+        <td><code>CHECK ((listing_id IS NULL) &lt;&gt; (urgent_request_id IS NULL))</code></td>
         <td>The two entry paths converge on one table, so the lifecycle is written once. This keeps that convergence honest.</td></tr>
       <tr><td>2</td><td>One review per order</td>
         <td><code>UNIQUE(reviews.order_id)</code></td>
@@ -1225,13 +1147,10 @@ footer{
       <tr><td>4</td><td>A rating is 1 to 5</td>
         <td><code>CHECK (rating BETWEEN 1 AND 5)</code></td>
         <td>The average is computed from these rows, so an out-of-range value would corrupt every seller's rating.</td></tr>
-      <tr><td>5</td><td>One offer per seller per broadcast</td>
-        <td><code>UNIQUE(broadcast_id, seller_id)</code></td>
-        <td>Stops a seller flooding an urgent request with repeated bids.</td></tr>
-      <tr><td>6</td><td>At most <b>one accepted</b> offer per broadcast</td>
-        <td><code>UNIQUE(broadcast_id, accepted_marker)</code> over a generated column <code>IF(status='accepted',1,NULL)</code></td>
-        <td>A partial unique index, which MySQL does not support directly. Because <code>UNIQUE</code> permits many <code>NULL</code>s, every non-accepted row is invisible to the constraint and only the accepted one is policed.</td></tr>
-      <tr><td>7</td><td>Unique option names within each listing</td><td><code>UNIQUE(listing_id, name)</code></td><td>The case-insensitive collation also rejects case-only duplicate names within one listing.</td></tr>
+      <tr><td>5</td><td>One order per urgent request</td>
+        <td><code>UNIQUE(orders.urgent_request_id)</code></td>
+        <td>The first seller to accept wins. The row lock in <code>UrgentRequest::acceptBy()</code> makes a second accept wait and then fail; this index guarantees one order even if a future code path forgot the lock. Many <code>NULL</code>s are allowed, so listing orders are unaffected.</td></tr>
+      <tr><td>6</td><td>Unique option names within each listing</td><td><code>UNIQUE(listing_id, name)</code></td><td>The case-insensitive collation also rejects case-only duplicate names within one listing.</td></tr>
     </tbody>
   </table>
 
@@ -1244,8 +1163,8 @@ footer{
       <code>Order::transitionTo()</code>, which throws on an illegal move. The database
       constrains the vocabulary; the model constrains the grammar.
       The application also keeps Student and Admin disjoint, creates a Buyer at registration,
-      and creates at most one order per accepted broadcast. The database has no cross-table
-      subtype exclusion constraint and no UNIQUE constraint on <code>orders.broadcast_id</code>.
+      and requires a price on every new urgent request. The database has no cross-table
+      subtype exclusion constraint, and <code>urgent_requests.compensation</code> stays nullable for rows posted before the price became required.
       Option mode requires 2–10 choices in application validation; the database permits 0..many.
     </p>
   </div>
@@ -1271,9 +1190,9 @@ footer{
         <td>A stored average drifts the moment a review is edited or deleted. Reviews carry no
             <code>seller_id</code> either — the seller is reached through the order, so a review
             can only ever be attributed to the transaction that earned it.</td></tr>
-      <tr><td><code>broadcasts.accepted_by</code></td><td>the response with <code>status='accepted'</code></td>
-        <td>The row already says who won. A column would be a second place for that fact to be
-            wrong, and rule 6 above already guarantees there is at most one.</td></tr>
+      <tr><td><code>urgent_requests.accepted_by</code></td><td>the seller on the urgent request's one order</td>
+        <td>The order already says which seller accepted. A column would be a second place for that
+            fact to be wrong, and rule 5 above already guarantees there is at most one order.</td></tr>
       <tr><td><code>orders.total</code></td><td><code>Order::total()</code> — <code>bcmul(agreed_price, quantity)</code></td>
         <td>Derivable from two columns on the same row. <code>bcmul</code> rather than
             <code>*</code> because floating point would reintroduce exactly the rounding error
@@ -1289,7 +1208,7 @@ footer{
     <h4>Historical snapshots and the listing display price</h4>
     <p>
       <code>orders.agreed_price</code> snapshots the listing price, selected option price, or
-      accepted response price. <code>orders.selected_option</code> snapshots the option name,
+      buyer's urgent request price. <code>orders.selected_option</code> snapshots the option name,
       so editing or deleting an option cannot rewrite the agreement. There is no option FK on orders.
       For listings with choices, <code>listings.price</code> is maintained as the cheapest option
       price for the “From” display. Seller ratings use only visible reviews.
@@ -1301,9 +1220,9 @@ footer{
 <footer>
   <div class="wrap">
     <p>
-      SMEB · Student Marketplace with Emergency Broadcast System · CSP650 Final Year Project,
-      UiTM. Verified against the live <code>smeb</code> MySQL schema on 6 October 2026 and updated on
-      28 October 2026: 13 included tables, 75 columns, 17 foreign keys, 21 applied migrations.
+      SoSmart · Student Marketplace with Urgent Request System · CSP650 Final Year Project,
+      UiTM. Verified against the live <code>sosmart</code> MySQL schema on 6 October 2026 and updated on
+      12 November 2026: 12 included tables, 68 columns, 15 foreign keys, 22 applied migrations.
       Push subscriptions are excluded from this document only.
       Current migrations and executable code remain authoritative.
     </p>

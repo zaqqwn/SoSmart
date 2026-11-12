@@ -20,7 +20,7 @@ class OtpMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->code.' is your SMEB verification code');
+        return new Envelope(subject: $this->code.' is your SoSmart verification code');
     }
 
     public function content(): Content

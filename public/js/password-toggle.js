@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SMEB - password-toggle.js
+   SoSmart - password-toggle.js
    Eye button that reveals what is typed in a password box.
    Used on the register and login pages.
    ========================================================================== */

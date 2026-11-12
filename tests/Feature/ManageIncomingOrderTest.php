@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * UC16 View Incoming Order, UC17 Accept Incoming Order and UC19 Mark as
+ * UC15 View Incoming Order, UC16 Accept Incoming Order and UC18 Mark as
  * Delivered — the seller's side.
  */
 class ManageIncomingOrderTest extends TestCase

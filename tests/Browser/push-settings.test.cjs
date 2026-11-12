@@ -71,7 +71,7 @@ test('successful setup enables local test; disabling stops server delivery first
     await elements.enable.click();
     assert.equal(elements.test.disabled, false);
     await elements.test.click();
-    assert.ok(calls.includes('SMEBS setup test'));
+    assert.ok(calls.includes('SoSmart setup test'));
     await elements.disable.click();
     assert.ok(calls.indexOf('/unsubscribe') < calls.indexOf('browser-unsubscribe'));
     assert.equal(elements.test.disabled, true);
@@ -92,7 +92,7 @@ test('worker displays generic text and ignores external notification destination
     vm.runInNewContext(fs.readFileSync(path.join(root, 'public/service-worker.js'), 'utf8'), {
         URL,
         self: {
-            location: { origin: 'https://smebs.example' },
+            location: { origin: 'https://sosmart.example' },
             addEventListener(name, callback) { events[name] = callback; },
             registration: { async showNotification(title, options) { calls.push({ title, options }); } },
             clients: { async openWindow(url) { calls.push(url); } }
@@ -102,11 +102,11 @@ test('worker displays generic text and ignores external notification destination
     events.push({ data: { json: () => ({ body: 'private text', url: 'https://evil.example' }) },
         waitUntil(promise) { pending = promise; } });
     await pending;
-    assert.equal(calls[0].title, 'SMEBS update');
+    assert.equal(calls[0].title, 'SoSmart update');
     assert.equal(calls[0].options.body.includes('private text'), false);
     events.notificationclick({ notification: { data: { url: 'https://evil.example' }, close() {} },
         waitUntil(promise) { pending = promise; } });
     await pending;
-    assert.equal(calls[1], 'https://smebs.example/broadcasts/available');
+    assert.equal(calls[1], 'https://sosmart.example/urgent-requests/available');
     assert.equal(events.fetch, undefined);
 });

@@ -168,7 +168,7 @@
   <div id="sidebar">
     <div class="brand">
       <div class="k">Low-Fidelity Prototype</div>
-      <h1>Student Marketplace with Emergency Broadcast System</h1>
+      <h1>Student Marketplace with Urgent Request System</h1>
       <div class="p">Turs FYP — CSP650 · UiTM Jasin. Wireframes for every screen, mapped to the Laravel/MySQL schema, grouped by user role.</div>
     </div>
     <div class="role-tabs" id="roleTabs"></div>
@@ -304,7 +304,7 @@ add({group:'Buyer', role:'buyer', title:'Home / Service Feed', tables:['listings
     <div class="wf-h2">Available now</div>
     ${listingCard()}${listingCard()}${listingCard()}
   </div>
-  ${bottomNav(['Home','Broadcast','Orders','Profile'],0)}
+  ${bottomNav(['Home','UrgentRequest','Orders','Profile'],0)}
   `});
 
 add({group:'Buyer', role:'buyer', title:'Listing Detail', tables:['listings','users','reviews'],
@@ -360,7 +360,7 @@ add({group:'Buyer', role:'buyer', title:'My Orders', tables:['orders','payments'
   <div class="wf-pad">
     ${['Pending','Accepted','In Progress'].map(s=>`<div class="card row">${img(46)}<div style="flex:1">${line('55%')}${line('30%','sm')}</div>${badge(s)}</div>`).join('')}
   </div>
-  ${bottomNav(['Home','Broadcast','Orders','Profile'],2)}
+  ${bottomNav(['Home','UrgentRequest','Orders','Profile'],2)}
   `});
 
 add({group:'Buyer', role:'buyer', title:'Order Detail', tables:['orders','payments','reviews'],
@@ -392,8 +392,8 @@ add({group:'Buyer', role:'buyer', title:'Leave a Review', tables:['reviews','ord
     ${btn('Submit Review')}
   </div>`});
 
-/* ===== EMERGENCY BROADCAST (flagship — amber accent) ===== */
-add({group:'Emergency Broadcast', role:'buyer', title:'Live Network Feed', tables:['broadcasts / emergency_requests'],
+/* ===== URGENT REQUEST (flagship — amber accent) ===== */
+add({group:'Urgent Request', role:'buyer', title:'Live Network Feed', tables:['urgentRequests / emergency_requests'],
   purpose:'The differentiating feature. A dedicated feed of urgent, time-sensitive requests — visually distinct (amber) from the calm green marketplace to signal urgency.',
   type:'mobile', amber:true, body:`
   ${topbar('Live Network',{back:false})}
@@ -406,20 +406,20 @@ add({group:'Emergency Broadcast', role:'buyer', title:'Live Network Feed', table
       <div class="row">${line('25%','sm')}<span style="flex:1"></span>${btn('Respond','primary',false)}</div>
     </div>`).join('')}
   </div>
-  ${bottomNav(['Home','Broadcast','Orders','Profile'],1)}
+  ${bottomNav(['Home','UrgentRequest','Orders','Profile'],1)}
   `});
 
-add({group:'Emergency Broadcast', role:'buyer', title:'Create Emergency Request', tables:['broadcasts / emergency_requests'],
-  purpose:'Buyer posts an urgent need when no listing fits in time. Broadcasts to relevant sellers by category — the core "SOS" action of the system.',
+add({group:'Urgent Request', role:'buyer', title:'Create Emergency Request', tables:['urgentRequests / emergency_requests'],
+  purpose:'Buyer posts an urgent need when no listing fits in time. UrgentRequests to relevant sellers by category — the core "SOS" action of the system.',
   type:'mobile', amber:true, body:`
   ${topbar('New Emergency Request')}
   <div class="wf-pad">
     <div class="note">Used when you need help urgently and can\'t wait for a normal listing.</div>
     ${field('Request Type (category)')}${field('Describe what you need')}${field('Compensation (RM)')}${field('Expires in')}
-    ${btn('Broadcast Now')}
+    ${btn('UrgentRequest Now')}
   </div>`});
 
-add({group:'Emergency Broadcast', role:'buyer', title:'Request Detail — Responses', tables:['broadcasts','emergency_responses','orders'],
+add({group:'Urgent Request', role:'buyer', title:'Request Detail — Responses', tables:['urgent_requests','emergency_responses','orders'],
   purpose:'Buyer sees every seller who responded to their request and accepts one — the accepted response converts into a normal order (`emergency_request_id` on `orders`).',
   type:'mobile', amber:true, body:`
   ${topbar('Your Request')}
@@ -429,12 +429,12 @@ add({group:'Emergency Broadcast', role:'buyer', title:'Request Detail — Respon
     ${[1,2,3].map(()=>`<div class="card row">${avatar(34)}<div style="flex:1">${line('45%','sm')}${line('60%','sm')}</div>${btn('Accept','outline',false)}</div>`).join('')}
   </div>`});
 
-add({group:'Emergency Broadcast', role:'seller', title:'Respond to Request', tables:['emergency_responses'],
+add({group:'Urgent Request', role:'seller', title:'Respond to Request', tables:['emergency_responses'],
   purpose:"Seller-side view of the same flow: notified instantly of a matching-category emergency, and can propose to help with an optional counter price.",
   type:'mobile', amber:true, body:`
   ${topbar('Emergency Request')}
   <div class="wf-pad">
-    <div class="note">⚡ New emergency request matches your category</div>
+    <div class="note">⚡ New urgent request matches your category</div>
     <div class="card">${line('40%','sm')}${line('85%')}${line('50%','sm')}</div>
     ${field('Your message to buyer')}${field('Proposed price (optional)')}
     ${btn('Send Response')}
@@ -494,7 +494,7 @@ add({group:'Shared', role:'shared', title:'Notifications', tables:['notification
   <div class="wf-pad">
     ${listItem({title:'70%',sub:'50%'})}${listItem({title:'55%',sub:'40%'})}${listItem({title:'65%',sub:'45%'})}${listItem({title:'50%',sub:'35%'})}
   </div>
-  ${bottomNav(['Home','Broadcast','Orders','Profile'],0)}
+  ${bottomNav(['Home','UrgentRequest','Orders','Profile'],0)}
   `});
 
 add({group:'Shared', role:'shared', title:'Profile', tables:['users'],
@@ -511,14 +511,14 @@ add({group:'Shared', role:'shared', title:'Profile', tables:['users'],
     ${listItem({title:'45%',sub:'0%',trail:true,lead:false})}
     ${listItem({title:'35%',sub:'0%',trail:true,lead:false})}
   </div>
-  ${bottomNav(['Home','Broadcast','Orders','Profile'],3)}
+  ${bottomNav(['Home','UrgentRequest','Orders','Profile'],3)}
   `});
 
 /* ===== ADMIN (desktop, Filament panel) ===== */
 const adminSidebar = [
   {g:'Overview', items:['Dashboard']},
   {g:'Marketplace', items:['Users','Listings','Orders & Payments']},
-  {g:'Emergency', items:['Broadcasts']},
+  {g:'Emergency', items:['UrgentRequests']},
   {g:'Trust', items:['Reviews']},
 ];
 function adminShell(activeIdx, contentHTML){
@@ -529,7 +529,7 @@ function adminShell(activeIdx, contentHTML){
   </div>`;
 }
 
-add({group:'Admin', role:'admin', title:'Admin Dashboard', tables:['users','listings','orders','broadcasts'],
+add({group:'Admin', role:'admin', title:'Admin Dashboard', tables:['users','listings','orders','urgent_requests'],
   purpose:'Overview KPIs for the Filament admin panel: platform health at a glance for the person running the marketplace.',
   type:'desktop', body: adminShell(0, `
     <div class="wf-h1">${line('22%')}</div>
@@ -560,8 +560,8 @@ add({group:'Admin', role:'admin', title:'Orders & Payments', tables:['orders','p
     ${tableWF(['Order #','Buyer','Seller','Amount','Payment','Status'],6)}
   `)});
 
-add({group:'Admin', role:'admin', title:'Manage Broadcasts', tables:['broadcasts / emergency_requests'],
-  purpose:'Monitor the flagship Emergency Broadcast feature system-wide — active vs closed requests, response volume, misuse.',
+add({group:'Admin', role:'admin', title:'Manage UrgentRequests', tables:['urgentRequests / emergency_requests'],
+  purpose:'Monitor the flagship Urgent Request feature system-wide — active vs closed requests, response volume, misuse.',
   type:'desktop', amber:true, body: adminShell(3, `
     <div class="note">⚡ Flagship feature — monitored closely</div>
     ${tableWF(['Buyer','Type','Compensation','Responses','Status'],5)}
@@ -588,7 +588,7 @@ let activeRole = 'all';
 let activeIdx = 0;
 
 function groupOrder(){
-  const order = ['Auth','Buyer','Emergency Broadcast','Seller','Shared','Admin'];
+  const order = ['Auth','Buyer','Urgent Request','Seller','Shared','Admin'];
   return order;
 }
 

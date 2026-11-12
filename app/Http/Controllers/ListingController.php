@@ -11,7 +11,7 @@ use Illuminate\View\View;
  * UC05 View Product and Service - the marketplace list and one listing's
  * detail, as a buyer sees them.
  *
- * Seller-side listing management (UC15 Manage Product and Service) is
+ * Seller-side listing management (UC14 Manage Product and Service) is
  * Seller\ListingController. Same table, different audience: this one is read
  * only and shows every seller's work, that one writes and only ever touches
  * your own rows.

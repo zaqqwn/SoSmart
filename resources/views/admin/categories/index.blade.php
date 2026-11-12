@@ -5,7 +5,7 @@
 @section('content')
 
 <div class="admin-page-head">
-    <div><h1>Categories</h1><p class="page-intro">Organise listings and decide which sellers receive each emergency broadcast.</p></div>
+    <div><h1>Categories</h1><p class="page-intro">Organise listings and decide which sellers receive each urgent request.</p></div>
     <div class="admin-total"><strong>{{ $categories->count() }}</strong><span>Categories</span></div>
 </div>
 
@@ -24,22 +24,22 @@
 @forelse ($categories as $category)
     <article class="admin-category-card">
         <div class="admin-category-symbol">@include('partials.category-icon', ['icon' => $category->icon])</div>
-        <div class="admin-category-heading"><div><span class="role-pill">{{ ucfirst($category->type) }}</span><h2>{{ $category->name }}</h2><small>/{{ $category->slug }}</small></div><div class="admin-category-counts"><span><strong>{{ $category->listings_count }}</strong> listings</span><span><strong>{{ $category->broadcasts_count }}</strong> broadcasts</span></div></div>
+        <div class="admin-category-heading"><div><span class="role-pill">{{ ucfirst($category->type) }}</span><h2>{{ $category->name }}</h2><small>/{{ $category->slug }}</small></div><div class="admin-category-counts"><span><strong>{{ $category->listings_count }}</strong> listings</span><span><strong>{{ $category->urgent_requests_count }}</strong> urgent requests</span></div></div>
         <form method="POST" action="{{ route('admin.categories.update', $category) }}" class="admin-category-edit">
             @csrf
             <div class="form-group"><label for="categoryName{{ $category->id }}">Name</label><input id="categoryName{{ $category->id }}" name="name" class="input-field @error('name', 'category'.$category->id) input-error @enderror" value="{{ $category->name }}" maxlength="100" required>@error('name', 'category'.$category->id)<span class="error-msg show">{{ $message }}</span>@enderror</div>
             <div class="form-group"><label for="categoryType{{ $category->id }}">Type</label><select id="categoryType{{ $category->id }}" name="type" class="input-field @error('type', 'category'.$category->id) input-error @enderror"><option value="service" @selected($category->type === 'service')>Service</option><option value="product" @selected($category->type === 'product')>Product</option></select>@error('type', 'category'.$category->id)<span class="error-msg show">{{ $message }}</span>@enderror</div>
             <div class="form-group"><label for="categoryIcon{{ $category->id }}">Icon</label><select id="categoryIcon{{ $category->id }}" name="icon" class="input-field @error('icon', 'category'.$category->id) input-error @enderror">@foreach ($icons as $icon)<option value="{{ $icon }}" @selected($category->icon === $icon)>{{ ucfirst($icon) }}</option>@endforeach</select>@error('icon', 'category'.$category->id)<span class="error-msg show">{{ $message }}</span>@enderror</div>
             <button type="submit" class="btn btn-secondary btn-small">Save changes</button>
-            <button type="button" class="btn btn-text btn-danger-text" data-dialog="deleteCategory{{ $category->id }}" @disabled($category->listings_count > 0 || $category->broadcasts_count > 0)>Delete</button>
+            <button type="button" class="btn btn-text btn-danger-text" data-dialog="deleteCategory{{ $category->id }}" @disabled($category->listings_count > 0 || $category->urgent_requests_count > 0)>Delete</button>
         </form>
-        @if ($category->listings_count > 0 || $category->broadcasts_count > 0)<p class="admin-category-lock">In use: deletion is protected to preserve marketplace records.</p>@endif
+        @if ($category->listings_count > 0 || $category->urgent_requests_count > 0)<p class="admin-category-lock">In use: deletion is protected to preserve marketplace records.</p>@endif
     </article>
 
-    @if ($category->listings_count === 0 && $category->broadcasts_count === 0)
+    @if ($category->listings_count === 0 && $category->urgent_requests_count === 0)
         <dialog id="deleteCategory{{ $category->id }}" class="modal confirm-modal confirm-modal-danger" aria-labelledby="delete-category-title-{{ $category->id }}">
             <div class="modal-head confirm-modal-head"><span class="confirm-modal-symbol">@include('partials.ui-icon', ['name' => 'warning'])</span><div><span class="eyebrow-label">Permanent deletion</span><h2 id="delete-category-title-{{ $category->id }}">Delete {{ $category->name }}?</h2></div><button type="button" class="modal-close" data-close aria-label="Close">&times;</button></div>
-            <div class="modal-body confirm-modal-body"><p>This unused category has no listings or broadcasts. Deleting it cannot be undone.</p><form method="POST" action="{{ route('admin.categories.destroy', $category) }}" class="modal-actions">@csrf<button type="button" class="btn btn-secondary" data-close>Keep category</button><button type="submit" class="btn btn-danger">Delete category</button></form></div>
+            <div class="modal-body confirm-modal-body"><p>This unused category has no listings or urgent requests. Deleting it cannot be undone.</p><form method="POST" action="{{ route('admin.categories.destroy', $category) }}" class="modal-actions">@csrf<button type="button" class="btn btn-secondary" data-close>Keep category</button><button type="submit" class="btn btn-danger">Delete category</button></form></div>
         </dialog>
     @endif
 @empty

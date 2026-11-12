@@ -1,28 +1,28 @@
 @extends('layouts.app')
 
-@section('title', 'New emergency request')
+@section('title', 'New urgent request')
 
 @section('styles')
-    <link rel="stylesheet" href="{{ asset('css/broadcasts.css') }}?v={{ filemtime(public_path('css/broadcasts.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/urgent-requests.css') }}?v={{ filemtime(public_path('css/urgent-requests.css')) }}">
 @endsection
 
 @section('content')
 
-<div class="wrapper-medium broadcast-form-page">
+<div class="wrapper-medium urgent-request-form-page">
 
-    <p class="back-link"><a href="{{ route('broadcasts.index') }}">&larr; My emergency requests</a></p>
+    <p class="back-link"><a href="{{ route('urgent-requests.index') }}">&larr; My urgent requests</a></p>
 
     {{-- The one loud block in the app: pink-red, like the raised tab that
          brought the student here. --}}
-    <header class="broadcast-form-heading">
-        <span class="broadcast-hero-icon">@include('partials.ui-icon', ['name' => 'broadcast'])</span>
+    <header class="urgent-request-form-heading">
+        <span class="urgent-request-hero-icon">@include('partials.ui-icon', ['name' => 'urgentRequest'])</span>
         <div>
             <h1>Need it now?</h1>
-            <p>Matching sellers get five minutes to send you an offer.</p>
+            <p>Name your price. The first matching seller to accept it within five minutes gets the job.</p>
         </div>
     </header>
 
-    <form method="POST" action="{{ route('broadcasts.store') }}" class="broadcast-form">
+    <form method="POST" action="{{ route('urgent-requests.store') }}" class="urgent-request-form">
         @csrf
 
         @include('partials.error-summary', ['fields' => ['category_id', 'description', 'compensation']])
@@ -58,11 +58,11 @@
             @error('description')<span class="error-msg show">{{ $message }}</span>@enderror
         </div>
 
-        {{-- --- OFFER --- --}}
-        {{-- Quick picks fill the same optional compensation field; "Other"
-             reveals the number box. Nothing new is stored. --}}
+        {{-- --- PRICE --- --}}
+        {{-- Quick picks fill the required compensation field; "Other"
+             reveals the number box. Sellers accept this exact price. --}}
         <div class="form-group offer-picker" data-offer-picker>
-            <label for="compensation">Your offer <span class="label-hint">(optional)</span></label>
+            <label for="compensation">You will pay <span aria-hidden="true">*</span></label>
 
             <div class="offer-chips" role="group" aria-label="Suggested amounts">
                 @foreach (['3', '5', '10'] as $amount)
@@ -82,7 +82,7 @@
                        inputmode="decimal" placeholder="0.00">
             </div>
             @error('compensation')<span class="error-msg show">{{ $message }}</span>@enderror
-            <span class="field-hint">Sellers may offer a different price.</span>
+            <span class="field-hint">Sellers see this price and accept it as it is.</span>
         </div>
 
         {{-- The five-minute limit is the system's, not the buyer's. --}}
@@ -92,9 +92,9 @@
         </p>
 
         {{-- On a phone this sits above the tab bar, where a thumb reaches. --}}
-        <div class="broadcast-submit">
+        <div class="urgent-request-submit">
             <button type="submit" class="btn btn-urgent btn-block">
-                Broadcast now <span class="btn-value">5:00</span>
+                Send request <span class="btn-value">5:00</span>
             </button>
         </div>
     </form>
@@ -104,5 +104,5 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('js/broadcast-offer.js') }}?v={{ filemtime(public_path('js/broadcast-offer.js')) }}"></script>
+    <script src="{{ asset('js/urgent-request-price.js') }}?v={{ filemtime(public_path('js/urgent-request-price.js')) }}"></script>
 @endsection

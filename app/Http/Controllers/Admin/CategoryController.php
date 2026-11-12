@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/** UC26 Manage Category — create, view, edit and delete (an unused category only). */
+/** UC25 Manage Category — create, view, edit and delete (an unused category only). */
 class CategoryController extends Controller
 {
     private const ICONS = ['food', 'print', 'car', 'box', 'tag'];
@@ -22,7 +22,7 @@ class CategoryController extends Controller
     {
         return view('admin.categories.index', [
             'categories' => Category::query()
-                ->withCount(['listings', 'broadcasts'])
+                ->withCount(['listings', 'urgentRequests'])
                 ->orderBy('name')
                 ->get(),
             'icons' => self::ICONS,
@@ -80,14 +80,14 @@ class CategoryController extends Controller
             $deleted = DB::transaction(function () use ($category) {
                 $locked = Category::query()->lockForUpdate()->findOrFail($category->id);
 
-                if ($locked->listings()->exists() || $locked->broadcasts()->exists()) {
+                if ($locked->listings()->exists() || $locked->urgentRequests()->exists()) {
                     return false;
                 }
 
                 return (bool) $locked->delete();
             });
         } catch (QueryException $exception) {
-            // A listing/broadcast may have been created after the check but
+            // A listing/urgent request may have been created after the check but
             // before DELETE. The foreign key is the final source of truth.
             if ((int) ($exception->errorInfo[1] ?? 0) !== 1451) {
                 throw $exception;
@@ -97,7 +97,7 @@ class CategoryController extends Controller
         if (! $deleted) {
             return redirect()->route('admin.categories.index')->with(
                 'problem',
-                'This category is already used by a listing or broadcast, so it cannot be deleted.'
+                'This category is already used by a listing or urgent request, so it cannot be deleted.'
             );
         }
 

@@ -79,7 +79,7 @@
                 <span class="role-card @if ($buyer) is-active @endif">Buyer {{ $buyer ? 'enabled' : 'not enabled' }}</span>
                 <span class="role-card @if ($seller) is-active @endif">Seller {{ $seller ? 'enabled' : 'not enabled' }}</span>
                 @if ($seller)
-                    <p>Emergency broadcasts: <strong>{{ $seller->is_available ? 'accepting matching requests' : 'opted out' }}</strong></p>
+                    <p>Urgent requests: <strong>{{ $seller->is_available ? 'accepting matching requests' : 'opted out' }}</strong></p>
                 @endif
             @endif
         </div>
@@ -94,7 +94,7 @@
         </div>
         <div class="admin-stat-grid">
             <div><strong>{{ $stats['orders_placed'] }}</strong><span>Orders placed</span></div>
-            <div><strong>{{ $stats['broadcasts'] }}</strong><span>Broadcasts posted</span></div>
+            <div><strong>{{ $stats['urgentRequests'] }}</strong><span>Urgent requests posted</span></div>
             <div><strong>{{ $stats['listings'] }}</strong><span>Listings</span></div>
             <div><strong>{{ $stats['orders_received'] }}</strong><span>Orders received</span></div>
             <div>
