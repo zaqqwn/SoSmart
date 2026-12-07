@@ -11,7 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** UC24 Moderate Product and Service, UC25 Manage Category, UC26 View Reviews, UC27 Moderate Review. */
+/** UC28 Update Product and Service Status, UC29 Manage Category, UC30 View Reviews, UC31 Update Review Status. */
 class ModerateMarketplaceContentTest extends TestCase
 {
     use RefreshDatabase;

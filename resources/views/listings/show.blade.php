@@ -16,9 +16,9 @@
         ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
         ->implode('');
 
-    $canOrder = ! $listing->isOwnedBy(auth()->user())
-        && $listing->isAvailable()
-        && $listing->isOrderable();
+    // The same rule Order::fromListing() applies on the locked row.
+    $orderRefusal = $listing->orderRefusalFor(auth()->id());
+    $canOrder = $orderRefusal === null;
     $selectedOption = $listing->hasOptions()
         ? ($listing->options->firstWhere('id', (int) old('listing_option_id')) ?? $listing->options->first())
         : null;
@@ -41,9 +41,10 @@
     <div class="listing-detail-layout">
 
         {{-- ================= LISTING INFORMATION ================= --}}
-        <main class="listing-detail-content">
+        <div class="listing-detail-content">
 
-            <div class="listing-detail-media listing-detail-media-{{ $listing->category->type }}">
+            <div class="listing-detail-media cat-{{ $listing->category->icon }} @unless ($listing->image_path) is-placeholder @endunless"
+                 style="view-transition-name: listing-{{ $listing->id }}">
                 @if ($listing->image_path)
                     <img src="{{ asset('storage/'.$listing->image_path) }}" alt="{{ $listing->title }}">
                 @else
@@ -56,7 +57,7 @@
                 <h1>{{ $listing->title }}</h1>
 
                 <div class="listing-detail-facts" aria-label="Listing status and seller rating">
-                    @if ($listing->isAvailable() && $listing->isOrderable())
+                    @if ($listing->isOrderable())
                         <span class="listing-state listing-state-available">
                             <span aria-hidden="true"></span> Available
                         </span>
@@ -106,8 +107,25 @@
                         </div>
                     </div>
                 @else
+                    @php
+                        // A card per written review. Star-only ratings are
+                        // summed up in one line, so three identical "no
+                        // comment" cards never stack up (23 Nov 2026).
+                        [$written, $starsOnly] = $listing->seller->reviews
+                            ->partition(fn ($review) => filled($review->review_text));
+                    @endphp
+
+                    @if ($starsOnly->isNotEmpty())
+                        <p class="listing-review-summary">
+                            <span class="listing-review-stars" aria-hidden="true">&#9733;</span>
+                            <strong>{{ number_format($starsOnly->avg('rating'), 1) }}</strong>
+                            from {{ $starsOnly->count() }} {{ Str::plural('rating', $starsOnly->count()) }}
+                            with no written comment
+                        </p>
+                    @endif
+
                     <div class="listing-review-list">
-                        @foreach ($listing->seller->reviews as $review)
+                        @foreach ($written as $review)
                             @php
                                 $reviewerName = $review->order?->buyer?->user?->name ?? 'Verified buyer';
                                 $reviewerInitials = collect(preg_split('/\s+/', trim($reviewerName)))
@@ -131,7 +149,7 @@
                                             {{ $review->review_date?->format('j M Y') }}
                                         </time>
                                     </header>
-                                    <p>{{ $review->review_text ?: 'No written comment was added.' }}</p>
+                                    <p>{{ $review->review_text }}</p>
                                 </div>
                             </article>
                         @endforeach
@@ -139,16 +157,15 @@
                 @endif
             </section>
 
-        </main>
+        </div>
 
         {{-- ================= PRICE, SELLER AND ORDER ================= --}}
         <aside class="listing-order-column" aria-label="Order this listing">
             <div class="listing-order-panel">
                 <div class="listing-order-price">@if ($listing->hasOptions())From @endif RM{{ $listing->price }}</div>
                 <p class="listing-order-unit">
-                    {{ $listing->price_unit ?: 'per order' }}
-                    <span aria-hidden="true">&middot;</span>
-                    Pay after seller accepts
+                    {{ $listing->price_unit ?: 'per order' }}.
+                    You pay after the seller accepts.
                 </p>
 
                 <div class="listing-seller-summary">
@@ -172,7 +189,7 @@
                 </div>
 
                 {{-- --- ORDER FORM, OR AN ACCURATE REASON IT IS HIDDEN --- --}}
-                @if ($listing->isOwnedBy(auth()->user()))
+                @if ($orderRefusal === \App\Models\Listing::REFUSED_OWN)
                     <div class="listing-order-notice">
                         <span>@include('partials.ui-icon', ['name' => 'store'])</span>
                         <div>
@@ -183,7 +200,7 @@
                     <a href="{{ route('selling.edit', $listing) }}" class="btn btn-secondary btn-block">
                         Manage this listing
                     </a>
-                @elseif (! $listing->isAvailable())
+                @elseif ($orderRefusal === \App\Models\Listing::REFUSED_WITHDRAWN)
                     <div class="listing-order-notice listing-order-notice-warning">
                         <span>@include('partials.ui-icon', ['name' => 'clock'])</span>
                         <div>
@@ -191,7 +208,7 @@
                             <p>The seller has paused this listing, so it cannot be ordered right now.</p>
                         </div>
                     </div>
-                @elseif (! $listing->isOrderable())
+                @elseif ($orderRefusal === \App\Models\Listing::REFUSED_SELLER_UNAVAILABLE)
                     <div class="listing-order-notice listing-order-notice-warning">
                         <span>@include('partials.ui-icon', ['name' => 'warning'])</span>
                         <div>
@@ -213,7 +230,7 @@
                                     @foreach ($listing->options as $option)
                                         <option value="{{ $option->id }}" data-price="{{ $option->price }}"
                                             @selected((int) old('listing_option_id', $selectedOption?->id) === $option->id)>
-                                            {{ $option->name }} &mdash; RM{{ $option->price }}
+                                            {{ $option->name }} (RM{{ $option->price }})
                                         </option>
                                     @endforeach
                                 </select>
@@ -235,7 +252,7 @@
 
                         <div class="form-group">
                             <label for="notes">
-                                Notes for seller <span class="label-hint">&mdash; optional</span>
+                                Notes for seller <span class="label-hint">(optional)</span>
                             </label>
                             <textarea id="notes" name="notes" rows="3"
                                       class="input-field @error('notes') input-error @enderror"

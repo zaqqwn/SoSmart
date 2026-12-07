@@ -1,8 +1,9 @@
 /* SoSmart — live five-minute countdown for urgent requests.
 
    Two looks share one clock:
-     .live-countdown  the big "3:42" on the request page, with a bar under
-                      it that shrinks in step (data-total = full window).
+     .live-countdown  the big "3:42" in the middle of the request page's
+                      dial; the ring around it empties in step
+                      (data-total = full window).
      anything else    the small "3m 42s left" on list cards.
 */
 document.addEventListener('DOMContentLoaded', function () {
@@ -15,6 +16,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (seconds === 0) {
             element.textContent = big ? '0:00' : 'Expired';
+
+            var emptyRing = element.closest('.live-dial');
+            if (emptyRing) {
+                emptyRing.querySelector('.live-ring-fill').style.strokeDashoffset = 100;
+                emptyRing.classList.add('is-expired');
+            }
             element.classList.add('is-expired');
 
             // The deadline is the source of truth. Reload once so the server
@@ -35,14 +42,20 @@ document.addEventListener('DOMContentLoaded', function () {
         if (big) {
             element.textContent = minutes + ':' + remainingSeconds;
 
+            // The ring is measured in percent (pathLength=100): offset 0 is
+            // full, 100 is empty.
             var total = parseInt(element.getAttribute('data-total'), 10) || 300;
-            var bar = element.nextElementSibling;
-            if (bar && bar.classList.contains('live-bar')) {
-                bar.firstElementChild.style.width = Math.min(100, (seconds / total) * 100) + '%';
+            var dial = element.closest('.live-dial');
+            var ring = dial ? dial.querySelector('.live-ring-fill') : null;
+            if (ring) {
+                ring.style.strokeDashoffset = 100 - Math.min(100, (seconds / total) * 100);
             }
 
             // The last minute reads as urgent: the digits pulse.
             element.classList.toggle('is-final-minute', seconds <= 60);
+            if (dial) {
+                dial.classList.toggle('is-final-minute', seconds <= 60);
+            }
         } else {
             element.textContent = minutes + 'm ' + remainingSeconds + 's left';
         }

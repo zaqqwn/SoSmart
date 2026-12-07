@@ -1,0 +1,11 @@
+{
+ "page": null,
+ "url": "http://sosmart.test/",
+ "root": null,
+ "kind": "software",
+ "category": "campus marketplace for UiTM students",
+ "primary": "Sign up with UiTM email",
+ "rounds": 3,
+ "start": "2026-11-24T07:21:39.582Z",
+ "by": "gate.mjs --start"
+}

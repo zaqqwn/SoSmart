@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** UC29 View Urgent Request Details — read-only monitoring for the flagship Urgent Request flow. */
+/** UC33 View Urgent Request Details — read-only monitoring for the flagship Urgent Request flow. */
 class UrgentRequestMonitorController extends Controller
 {
     private const PER_PAGE = 15;

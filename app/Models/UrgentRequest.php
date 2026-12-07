@@ -201,6 +201,13 @@ class UrgentRequest extends Model
                 throw new RuntimeException('This request has no price to accept.');
             }
 
+            // Read now, inside the lock: the seller may have turned urgent
+            // requests off or paused their last listing in this category since
+            // the feed showed them this request.
+            if (! $urgentRequest->matchesSeller($seller->seller_id)) {
+                throw new RuntimeException('You can no longer accept this request. You need urgent requests turned on and an available listing in this category.');
+            }
+
             $urgentRequest->close();
             $order = Order::fromUrgentRequest($urgentRequest, $seller);
 
@@ -219,15 +226,37 @@ class UrgentRequest extends Model
 
     /*
     |--------------------------------------------------------------------------
-    | Routing
+    | Matching — the one rule for which sellers a request reaches
     |--------------------------------------------------------------------------
+    | A seller matches a request when they:
+    |   - have urgent requests turned on (sellers.is_available);
+    |   - have an orderable listing in its category (Listing::available():
+    |     not paused, not removed by an admin, not deleted, seller verified);
+    |   - are not the buyer who posted it.
+    | A seller's categories are implied by the listings they publish, so no
+    | seller-to-category table is needed.
+    |
+    | Three ways in, built from the same pieces:
+    |   matchingSeller()  requests for one seller: Available work, the
+    |                     navigation count
+    |   targetSellers()   sellers for one request: the "matched N sellers"
+    |                     message and phone alerts
+    |   matchesSeller()   one seller, one request: acceptBy(), under the lock
+    | AcceptUrgentRequestTest checks all three agree case by case.
     */
 
+    public function scopeMatchingSeller(Builder $query, Seller $seller): Builder
+    {
+        if (! $seller->is_available) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query
+            ->where('buyer_id', '!=', $seller->seller_id)
+            ->whereIn('category_id', $seller->listings()->available()->select('category_id'));
+    }
+
     /**
-     * Who gets notified. A seller's categories are implied by the listings
-     * they publish, so no seller-to-category table is needed — the
-     * relationship already exists through `listings`.
-     *
      * The buyer is excluded: the identifier is the same value at every level
      * of the hierarchy, so a student who both buys and sells would otherwise
      * be notified of their own request.
@@ -237,13 +266,14 @@ class UrgentRequest extends Model
         return Seller::query()
             ->available()
             ->where('seller_id', '!=', $this->buyer_id)
-            ->whereHas('listings', function (Builder $q) {
-                $q->where('category_id', $this->category_id)
-                  ->where('availability_status', 'available')
-                  ->where('moderation_status', 'visible');
-            })
-            ->whereHas('user', function (Builder $q) {
-                $q->where('account_status', 'verified');
-            });
+            ->whereHas('listings', fn (Builder $listing) => $listing
+                ->available()
+                ->where('category_id', $this->category_id));
+    }
+
+    /** Reads the database now, so it sees changes made after a page loaded. */
+    public function matchesSeller(int $sellerId): bool
+    {
+        return $this->targetSellers()->whereKey($sellerId)->exists();
     }
 }

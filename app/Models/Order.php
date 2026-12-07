@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\OrderStep;
+use App\Exceptions\ListingNotOrderable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -119,9 +122,20 @@ class Order extends Model
     ): self
     {
         return DB::transaction(function () use ($buyer, $listing, $quantity, $notes, $listingOptionId) {
-            // Serialises buyer checkout with seller option edits. The selected
-            // price is always resolved from the current database state.
-            $lockedListing = Listing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
+            // Serialises buyer checkout with seller option edits, pausing,
+            // deleting and admin removal. withTrashed() so a listing deleted
+            // mid-checkout is refused with a reason rather than a 404.
+            $lockedListing = Listing::withTrashed()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
+
+            // Checked on the locked row, not on the caller's copy: whatever
+            // the page showed a moment ago, this is the state the order uses.
+            // (The seller's account row is read, not locked: suspension is an
+            // admin action with its own lock, and the window is negligible.)
+            $refusal = $lockedListing->orderRefusalFor((int) $buyer->buyer_id);
+            if ($refusal !== null) {
+                throw new ListingNotOrderable($refusal);
+            }
+
             $optionQuery = $lockedListing->options();
             $hasOptions = $optionQuery->exists();
             $option = $listingOptionId === null ? null : $optionQuery->whereKey($listingOptionId)->first();
@@ -226,7 +240,7 @@ class Order extends Model
     {
         return $this->isFromListing()
             ? (string) $this->listing?->title
-            : 'UrgentRequest: '.$this->urgentRequest?->category?->name;
+            : 'Urgent request: '.$this->urgentRequest?->category?->name;
     }
 
     /*
@@ -338,37 +352,91 @@ class Order extends Model
         $this->transitionTo('cancelled', 'pending');
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Where the order is, and whose move it is
+    |--------------------------------------------------------------------------
+    */
+
     /**
-     * Whether the seller is the one holding this order up.
+     * The one place that turns the order status and the payment status into
+     * the moment the order is in. Every order screen reads this instead of
+     * combining the two columns itself.
      *
-     * pending     - they have not accepted or declined it yet.
-     * in_progress - payment cleared, so the work is theirs to deliver.
-     *
-     * accepted with a pending receipt also needs the seller to verify payment.
+     * "accepted" with a verified payment cannot normally exist (verifying
+     * moves the order to in_progress in the same transaction), so it falls to
+     * AwaitingPayment only as a safe default.
      */
+    public function step(): OrderStep
+    {
+        return match ($this->status) {
+            'pending'     => OrderStep::Placed,
+            'accepted'    => match (true) {
+                $this->payment?->isPending() === true  => OrderStep::ReceiptToCheck,
+                $this->payment?->isRejected() === true => OrderStep::ReceiptRejected,
+                default                                => OrderStep::AwaitingPayment,
+            },
+            'in_progress' => OrderStep::InProgress,
+            'delivered'   => OrderStep::Delivered,
+            'completed'   => OrderStep::Completed,
+            default       => OrderStep::Cancelled,
+        };
+    }
+
+    /** The seller is holding the order up: accept, check a receipt, or do the job. */
     public function needsSellerAction(): bool
     {
-        return in_array($this->status, ['pending', 'in_progress'], true)
-            || ($this->status === 'accepted' && $this->payment?->isPending());
+        return $this->step()->whoseMove() === 'seller';
     }
 
     /**
-     * The mirror image: whether the buyer is the one holding this order up.
-     *
-     * accepted  - no receipt yet, or the seller rejected the last one, so
-     *             the buyer has to pay and upload.
-     * delivered - the buyer has to confirm they received it.
+     * The buyer is holding the order up: pay, upload again, or confirm receipt.
      *
      * Display only. It marks rows on My orders; the open-order count in the
      * navigation keeps its own meaning and does not use it.
      */
     public function needsBuyerAction(): bool
     {
-        return $this->status === 'delivered'
-            || ($this->status === 'accepted' && ($this->payment === null || $this->payment->isRejected()));
+        return $this->step()->whoseMove() === 'buyer';
     }
 
-    /** Same rule for counts and filters, without loading every order. */
+    /**
+     * What $viewer ('buyer' or 'seller') reads about the current step, with
+     * names and the total filled in: the page's big word, the list-row line
+     * (null when there is nothing to say) and the next-step panel sentence.
+     * 'yours' is true when it is the viewer's move. The sentences live in
+     * lang/en/order-steps.php.
+     */
+    public function stepWords(string $viewer): array
+    {
+        $step   = $this->step();
+        $seller = $this->seller->user->name;
+        $key    = "order-steps.{$viewer}.{$step->value}";
+
+        $replace = [
+            'buyer'        => $this->buyer->user->name,
+            'seller'       => $seller,
+            'seller_first' => Str::before(trim($seller), ' '),
+            'total'        => $this->displayTotal(),
+            'review'       => $step === OrderStep::Completed && $viewer === 'buyer'
+                ? __('order-steps.buyer.'.($this->review ? 'review_submitted' : 'review_invite'))
+                : '',
+        ];
+
+        $row = __("{$key}.row", $replace);
+
+        return [
+            'word'  => __("{$key}.word", $replace),
+            'row'   => $row === '' ? null : $row,
+            'panel' => trim(__("{$key}.panel", $replace)),
+            'yours' => $step->whoseMove() === $viewer,
+        ];
+    }
+
+    /**
+     * Same rule as needsSellerAction() for counts and filters, in SQL so the
+     * badge does not load every order. OrderStepTest checks they agree.
+     */
     public function scopeNeedsSellerAction(Builder $query): Builder
     {
         return $query->where(function (Builder $query) {

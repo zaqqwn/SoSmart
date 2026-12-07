@@ -79,7 +79,9 @@ headings, big picture panels, one purple and one peach, pink-red reserved for th
 | `--pri-ink` | `#ffffff` | text on `--pri` |
 | `--tint` | `#f1ebfb` | search box, light purple panels |
 | `--warm` | `#ffe3d1` | picture panels, "your move" panel, avatars |
-| `--bg` / `--card` | `#ffffff` | page and cards (cards are told apart by a `--line` border, not a shadow) |
+| `--bg` | `#f6f2fc` | page: a soft lilac (was `#ffffff` until 19 Nov 2026, which read as too plain) |
+| `--card` | `#ffffff` | cards, header, inputs: white, lifted off the page by `--shadow-card` |
+| `--base` | `#efe8fa` | footer, a slightly deeper lilac under the page |
 | `--ink` | `#24143f` | text |
 | `--soft` | `#73668c` | secondary text |
 | `--line` | `#ece6f5` | borders |

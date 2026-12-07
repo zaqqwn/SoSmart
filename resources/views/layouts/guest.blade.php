@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
     <title>@yield('title', 'Welcome') | SoSmart</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,6 +19,8 @@
 <body>
 
 <div class="page">
+
+    <a class="skip-link" href="#main-content">Skip to content</a>
 
     {{-- ================= HEADER ================= --}}
     @auth
@@ -41,14 +44,14 @@
     @endauth
 
     {{-- ================= PAGE CONTENT ================= --}}
-    <div class="page-body">
+    <main class="page-body" id="main-content">
         @yield('content')
-    </div>
+    </main>
 
     {{-- ================= FOOTER ================= --}}
     <footer class="site-footer">
         <div class="wrapper-wide">
-            <p>UiTM Student Marketplace with Urgent Request System &middot; CSP650 Final Year Project</p>
+            <p><strong>SoSmart</strong>. Buying and selling between UiTM students.</p>
         </div>
     </footer>
 
@@ -56,6 +59,7 @@
 
 <script src="{{ asset('js/alerts.js') }}?v={{ filemtime(public_path('js/alerts.js')) }}"></script>
 <script src="{{ asset('js/form-errors.js') }}?v={{ filemtime(public_path('js/form-errors.js')) }}"></script>
+<script src="{{ asset('js/submit-busy.js') }}?v={{ filemtime(public_path('js/submit-busy.js')) }}"></script>
 
 {{-- Page specific scripts go here --}}
 @yield('scripts')

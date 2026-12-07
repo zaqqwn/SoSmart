@@ -14,8 +14,9 @@
         --}}
         <div class="header-left">
 
-            {{-- --- LOGO, BACK TO THE MARKETPLACE --- --}}
-            <a href="{{ route('browse') }}" class="site-logo" aria-label="SoSmart marketplace home">
+            {{-- --- LOGO, BACK TO THE LANDING PAGE (THE STALL) ---
+                 The Home tab below already leads to the marketplace feed. --}}
+            <a href="{{ route('home') }}" class="site-logo" aria-label="SoSmart home">
                 @include('partials.brand-logo', ['class' => 'site-logo-image'])
                 <span class="site-logo-text">SoSmart</span>
             </a>

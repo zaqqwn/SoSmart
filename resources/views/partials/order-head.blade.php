@@ -6,76 +6,40 @@
         $viewer - 'buyer' or 'seller'
 
     Reads like the mock-up: one big word that says where the order is right
-    now ("Pay Danish", "Check the receipt", "On its way"), a five-segment
-    progress bar, then the picture row of what was ordered. The word is
+    now ("Pay Danish", "Check the receipt", "On its way"), a string of
+    five lights (partials/order-lights), then the picture row of what was ordered. The word is
     written for whoever is looking, so the same order says "Pay Danish" to
     the buyer and "Waiting for payment" to the seller.
 --}}
 @php
+    // Order::step() decides where the order is; lang/en/order-steps.php
+    // holds what each viewer reads about it.
     $buyerName  = $order->buyer->user->name;
     $sellerName = $order->seller->user->name;
-    $first      = fn (string $name) => \Illuminate\Support\Str::before(trim($name), ' ');
-    $payment    = $order->payment;
-
-    // The lifecycle as a list, so the bar knows how far along the order is.
-    $stages  = ['pending', 'accepted', 'in_progress', 'delivered', 'completed'];
-    $reached = array_search($order->status, $stages, true);
-
-    if ($viewer === 'buyer') {
-        $word = match (true) {
-            $order->status === 'pending'     => 'Waiting for '.$first($sellerName),
-            $order->status === 'accepted' && $payment?->isPending()  => 'Receipt sent',
-            $order->status === 'accepted' && $payment?->isRejected() => 'Upload a new receipt',
-            $order->status === 'accepted'    => 'Pay '.$first($sellerName),
-            $order->status === 'in_progress' => 'In progress',
-            $order->status === 'delivered'   => 'Delivered to you',
-            $order->status === 'completed'   => 'Completed',
-            default                          => 'Cancelled',
-        };
-    } else {
-        $word = match (true) {
-            $order->status === 'pending'     => 'New order',
-            $order->status === 'accepted' && $payment?->isPending()  => 'Check the receipt',
-            $order->status === 'accepted'    => 'Waiting for payment',
-            $order->status === 'in_progress' => 'Do the job',
-            $order->status === 'delivered'   => 'Delivered',
-            $order->status === 'completed'   => 'Completed',
-            default                          => 'Cancelled',
-        };
-    }
-
-    $stageLabel = match ($order->status) {
-        'pending'     => 'Placed',
-        'accepted'    => 'Accepted',
-        'in_progress' => 'Paid, in progress',
-        'delivered'   => 'Delivered',
-        'completed'   => 'Completed',
-        default       => 'Cancelled',
-    };
+    $step       = $order->step();
+    $words      = $order->stepWords($viewer);
+    $yours      = $words['yours'];
 
     $sourceCategory = $order->listing?->category ?? $order->urgentRequest?->category;
-    $yours = $viewer === 'buyer' ? $order->needsBuyerAction() : $order->needsSellerAction();
 @endphp
 
-<header class="order-top @if ($yours) is-yours @endif @if ($order->status === 'cancelled') is-cancelled @endif">
+<header class="order-top @if ($yours) is-yours @endif @if ($step === \App\Enums\OrderStep::Cancelled) is-cancelled @endif">
     <p class="order-top-id">Order #{{ $order->id }}</p>
-    <h1 class="order-word">{{ $word }}</h1>
+    <h1 class="order-word">{{ $words['word'] }}</h1>
 
-    @if ($order->status === 'cancelled')
+    {{-- The string of lights (partials/order-lights): lit up to where the
+         order is, all lit when it is done, dark when it was cancelled. The
+         line under it says the same in words, for screen readers too. --}}
+    @include('partials.order-lights', ['order' => $order, 'yours' => $yours])
+
+    @if ($step->light() === null)
         <p class="order-stage">Cancelled before payment was verified.</p>
     @else
-        {{-- Completed is the end of the line, so every segment is solid; there
-             is no "current step" left to outline. --}}
-        <div class="order-steps" aria-hidden="true">
-            @foreach ($stages as $index => $stage)
-                <i class="@if ($index < $reached || $order->status === 'completed') done @elseif ($index === $reached) now @endif"></i>
-            @endforeach
-        </div>
-        <p class="order-stage">Step {{ $reached + 1 }} of 5 &middot; {{ $stageLabel }}</p>
+        <p class="order-stage">Step {{ $step->light() }} of 5 &middot; {{ $step->lightLabel() }}</p>
     @endif
 
     <div class="order-item">
-        <div class="order-thumb @if (! $order->listing?->image_path) order-thumb-fallback order-thumb-{{ $sourceCategory?->type ?? 'service' }} @endif">
+        <div class="order-thumb @if (! $order->listing?->image_path) order-thumb-fallback cat-{{ $sourceCategory?->icon }} @endif">
             @if ($order->listing?->image_path)
                 <img src="{{ asset('storage/'.$order->listing->image_path) }}" alt="{{ $order->sourceLabel() }}">
             @else

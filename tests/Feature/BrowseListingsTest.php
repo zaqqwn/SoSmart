@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * UC05 View Product and Service (list, search and category filter).
+ * UC09 View Product and Service (list, search and category filter).
  */
 class BrowseListingsTest extends TestCase
 {
@@ -92,14 +92,44 @@ class BrowseListingsTest extends TestCase
             ->assertSee('Hi, Arif')
             ->assertSee('Categories')
             ->assertSee('All listings')
-            ->assertSee('href="'.route('browse').'" class="site-logo"', false)
-            ->assertSee('src="'.asset('images/sosmart-logo.png'), false)
+            ->assertSee('href="'.route('home').'" class="site-logo"', false)
+            ->assertSee('src="'.asset('images/sosmart-logo-small.png'), false)
             ->assertSee('<span class="site-logo-text">SoSmart</span>', false)
             ->assertSee('Search food, printing, rides, sellers')
             ->assertSee('Send request')
             ->assertSee('href="'.route('urgent-requests.create').'"', false)
             ->assertSee('Cheap Printing')
             ->assertSee('Danish Haikal');
+    }
+
+    public function test_a_card_picture_and_its_listing_page_share_one_transition_name(): void
+    {
+        $listing = $this->listing($this->danish(), $this->printing, 'Cheap Printing');
+        $buyer   = $this->buyer();
+        $name    = 'view-transition-name: listing-'.$listing->id;
+
+        // The browser grows the card picture into the listing page picture
+        // only when both carry the same name (main.css, PAGE TRANSITIONS).
+        $this->actingAs($buyer)->get('/browse')->assertOk()->assertSee($name, false);
+        $this->actingAs($buyer)->get(route('listings.show', $listing))->assertOk()->assertSee($name, false);
+    }
+
+    public function test_every_layout_loads_the_double_submit_guard(): void
+    {
+        $script = 'js/submit-busy.js';
+
+        // Guest, signed-in and Admin layouts.
+        $this->get('/login')->assertOk()->assertSee($script, false);
+        $this->actingAs($this->buyer())->get('/browse')->assertOk()->assertSee($script, false);
+
+        $admin = User::create(['name' => 'Rahman Admin', 'email' => 'rahman@uitm.edu.my', 'password' => 'secret1234']);
+        $admin->role              = 'admin';
+        $admin->account_status    = 'verified';
+        $admin->email_verified_at = now();
+        $admin->save();
+        $admin->admin()->create(['staff_id' => 'STAFF001']);
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee($script, false);
     }
 
     public function test_a_withdrawn_listing_is_hidden(): void
@@ -230,6 +260,7 @@ class BrowseListingsTest extends TestCase
             ->get('/browse?q=helicopter')
             ->assertOk()
             ->assertSee('Nothing matches that yet')
+            ->assertSee('empty-scene-tag', false) // a blank price tag, "RM ?"
             ->assertDontSee('Cheap Printing');
     }
 

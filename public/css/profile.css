@@ -1,6 +1,7 @@
 /* ==========================================================================
    SoSmart - profile.css
-   UC02 View Profile and UC03 Edit Profile.
+   UC03 View Profile, UC04 Edit Profile, UC05 Change Password,
+   UC06 Upload DuitNow QR and UC07 Update Urgent Request Availability.
    ========================================================================== */
 
 /* --- ONE SECTION OF THE PAGE --- */
@@ -10,6 +11,7 @@
     border: 1px solid var(--line);
     border-radius: var(--r);
     background: var(--card);
+    box-shadow: var(--shadow-card);
 }
 
 .panel > h2 {
@@ -60,25 +62,13 @@
 }
 
 /* --- THE QR ON FILE --- */
+/* Text only: the QR picture is clipped to the trader card. */
 .qr-current {
-    display: flex;
-    align-items: center;
-    gap: 18px;
     padding: 16px;
     margin-bottom: 18px;
     border: 1px solid var(--forest-border);
     border-radius: var(--radius);
     background: var(--forest-light);
-}
-
-.qr-current img {
-    width: 96px;
-    height: 96px;
-    object-fit: contain;
-    border-radius: var(--radius-sm);
-    background: #fff;
-    padding: 6px;
-    border: 1px solid var(--border);
 }
 
 .qr-status {
@@ -249,5 +239,343 @@ input[type="file"].input-field::file-selector-button:hover {
 @media (max-width: 520px) {
     .push-actions .btn {
         width: 100%;
+    }
+}
+
+/* --- TRADER CARD (partials/trader-card) --- */
+/*
+ | A campus trader card at the top of the profile: a purple laminated card
+ | hanging from a lanyard clip, with the stall's awning along its top edge
+ | and the DuitNow QR clipped to its side, slightly crooked, with a paper
+ | clip. Without a QR the clip holds an empty dashed slot that links to the
+ | upload field.
+ |
+ | Motion, once on load: the card drops onto its lanyard and settles, then
+ | the laminate catches the light (a shine sweeps across). The shine runs
+ | again when the name is edited (trader-card.js adds .is-shining). Off for
+ | prefers-reduced-motion.
+ */
+.trader {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 168px;
+    align-items: center;
+    margin: 46px 0 26px;            /* room above for the lanyard */
+}
+
+/* The lanyard: a peach strap coming down to a metal clip. */
+.trader-lanyard {
+    position: absolute;
+    z-index: 2;
+    left: calc((100% - 168px) / 2);
+    top: -46px;
+    width: 22px;
+    height: 46px;
+    margin-left: -11px;
+    background:
+        linear-gradient(90deg, var(--warm-border) 0 30%, var(--warm) 30% 70%, var(--warm-border) 70%);
+    border-radius: 3px 3px 0 0;
+}
+
+.trader-lanyard::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -14px;
+    width: 34px;
+    height: 20px;
+    margin-left: -17px;
+    border-radius: 6px;
+    background: linear-gradient(#e9e4f2, #b9b0c9);
+    box-shadow: inset 0 -2px 0 rgba(36, 20, 63, 0.18), 0 2px 4px rgba(36, 20, 63, 0.2);
+}
+
+.trader-card {
+    position: relative;
+    overflow: hidden;
+    padding: 34px 28px 22px;
+    border-radius: 22px;
+    background:
+        radial-gradient(circle at 85% 10%, rgba(255, 255, 255, 0.14), transparent 45%),
+        linear-gradient(135deg, #5b35a3, var(--pri) 45%, var(--pri-dark));
+    color: #fff;
+    box-shadow: 0 18px 40px rgba(36, 20, 63, 0.28);
+    transform-origin: 50% -40px;    /* it hangs from the clip */
+}
+
+/* The stall's awning along the top edge: pink-red and peach stripes with
+   a scalloped edge, the same as the landing page's stall. */
+.trader-awning {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 12px;
+    background: repeating-linear-gradient(90deg, var(--urgent) 0 28px, var(--warm) 28px 56px);
+}
+
+.trader-awning::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 8px;
+    background:
+        radial-gradient(circle at 14px 0, var(--urgent) 13px, transparent 14px) 0 0 / 56px 8px repeat-x,
+        radial-gradient(circle at 42px 0, var(--warm) 13px, transparent 14px) 0 0 / 56px 8px repeat-x;
+}
+
+.trader-body {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+/* The photo spot: the initials on peach. */
+.trader-photo {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 78px;
+    height: 92px;
+    border: 3px solid rgba(255, 255, 255, 0.9);
+    border-radius: 14px;
+    background: var(--warm);
+    color: var(--pri-dark);
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 1.9rem;
+    font-weight: 800;
+}
+
+.trader-who {
+    min-width: 0;
+}
+
+.trader-kind {
+    color: var(--warm);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.trader-name {
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+
+.trader-id {
+    margin-top: 2px;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.86rem;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+/* What the stall is doing now: three figures on a strip. */
+.trader-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: 20px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.trader-stats div {
+    padding: 10px 14px;
+    background: rgba(26, 10, 52, 0.35);
+}
+
+.trader-stats dt {
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.trader-stats dd {
+    margin: 2px 0 0;
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.trader-stats small {
+    font-family: 'Figtree', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    opacity: 0.8;
+}
+
+.trader-note {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.9rem;
+}
+
+/* The laminate: a band of light that crosses the card. */
+.trader-shine {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.28) 48%, transparent 60%);
+    translate: -100% 0;
+}
+
+/* --- The DuitNow QR, clipped to the card's side --- */
+.trader-qr {
+    position: relative;
+    z-index: 1;
+    margin: 0 0 0 -26px;           /* overlaps the card's edge */
+    padding: 10px 10px 8px;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 12px 26px rgba(36, 20, 63, 0.22);
+    rotate: 4deg;
+    text-align: center;
+}
+
+.trader-qr img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+.trader-qr figcaption {
+    margin-top: 4px;
+    color: var(--soft);
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+/* No QR yet: an empty dashed slot that takes you to the upload field. */
+.trader-qr.is-empty {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 0.86;
+    padding: 18px;
+    border: 2px dashed var(--tint-border);
+    background: var(--tint);
+    box-shadow: none;
+    color: var(--pri);
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.trader-qr.is-empty:hover {
+    text-decoration: none;
+    border-color: var(--pri);
+}
+
+/* The paper clip: a rounded wire loop over the top edge. */
+.trader-clip {
+    position: absolute;
+    left: 50%;
+    top: -14px;
+    width: 18px;
+    height: 34px;
+    margin-left: -9px;
+    border: 3px solid #a9a1b8;
+    border-radius: 9px;
+    rotate: -6deg;
+}
+
+.trader-clip::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    top: 4px;
+    bottom: 8px;
+    border: 3px solid #a9a1b8;
+    border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .trader-card {
+        animation: trader-hang 0.9s cubic-bezier(0.3, 1.4, 0.45, 1) both;
+    }
+
+    .trader-shine {
+        animation: trader-shine 1.1s 0.85s ease-in-out both;
+    }
+
+    .trader-card.is-shining .trader-shine {
+        animation: trader-shine 1.1s ease-in-out both;
+    }
+
+    .trader-qr {
+        animation: trader-clip-on 0.6s 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+    }
+}
+
+@keyframes trader-hang {
+    0%   { opacity: 0; translate: 0 -28px; rotate: -4deg; }
+    55%  { opacity: 1; rotate: 2deg; }
+    80%  { rotate: -0.8deg; }
+    100% { opacity: 1; translate: 0 0; rotate: 0deg; }
+}
+
+@keyframes trader-shine {
+    from { translate: -100% 0; }
+    to   { translate: 100% 0; }
+}
+
+@keyframes trader-clip-on {
+    from { opacity: 0; translate: 20px -10px; rotate: 14deg; }
+    to   { opacity: 1; translate: 0 0; rotate: 4deg; }
+}
+
+/* Phone: the QR hangs under the card, crooked, overlapping its bottom. */
+@media (max-width: 640px) {
+    .trader {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+    }
+
+    .trader-lanyard {
+        left: 50%;
+    }
+
+    .trader-card {
+        width: 100%;
+        padding: 30px 18px 18px;
+    }
+
+    .trader-photo {
+        width: 64px;
+        height: 76px;
+        font-size: 1.5rem;
+    }
+
+    .trader-name {
+        font-size: 1.45rem;
+    }
+
+    .trader-stats div {
+        padding: 8px 10px;
+    }
+
+    .trader-stats dd {
+        font-size: 1.1rem;
+    }
+
+    .trader-qr {
+        width: 150px;
+        margin: -14px 0 0;
+    }
+
+    /* The empty slot is wider than tall here, so it does not push the form down. */
+    .trader-qr.is-empty {
+        width: 210px;
+        aspect-ratio: 2.4;
     }
 }

@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** UC22 View Users and UC23 Update Account Status. */
+/** UC26 View Users and UC27 Update Account Status. */
 class ManageUserAccountsTest extends TestCase
 {
     use RefreshDatabase;

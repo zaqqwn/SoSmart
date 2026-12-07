@@ -1,11 +1,17 @@
 /* ========================================================================== 
    SoSmart - urgent requests.css
-   Urgent request pages: UC12 Create Urgent Request, UC13 View Urgent Request,
-   UC19 View Available Request, UC20 Accept Request.
+   Urgent request pages: UC16 Create Urgent Request, UC17 View Urgent Request,
+   UC23 View Available Request, UC24 Accept Request.
    Amber separates urgent requests from the
    ordinary forest-green marketplace without creating a second design system.
    ========================================================================== */
 
+/*
+ | Two headings. The Create form keeps the loud pink-red block: it is the
+ | moment the student is asking for help. The list pages (My requests,
+ | Available work) use a calm page heading with a small pink-red symbol, so
+ | the live request cards below are what stands out (23 Nov 2026).
+ */
 .urgent-request-hero,
 .urgent-request-form-heading {
     display: flex;
@@ -13,8 +19,10 @@
     gap: 16px;
     margin-top: var(--page-top);
     margin-bottom: 22px;
+}
+
+.urgent-request-form-heading {
     padding: 22px;
-    border: 0;
     border-radius: var(--r);
     background: var(--urgent);
     color: var(--urgent-ink);
@@ -33,14 +41,15 @@
 .urgent-request-hero p,
 .urgent-request-form-heading p {
     margin-top: 5px;
-    opacity: 0.9;
-    font-size: 0.86rem;
+    font-size: 0.9rem;
 }
 
-.urgent-request-hero .eyebrow-label,
-.urgent-request-form-heading .eyebrow-label {
-    color: inherit;
-    opacity: 0.8;
+.urgent-request-hero p {
+    color: var(--ink-soft);
+}
+
+.urgent-request-form-heading p {
+    opacity: 0.9;
 }
 
 .urgent-request-hero-icon {
@@ -50,8 +59,12 @@
     height: 48px;
     flex: 0 0 48px;
     border-radius: 13px;
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--urgent);
     color: var(--urgent-ink);
+}
+
+.urgent-request-form-heading .urgent-request-hero-icon {
+    background: rgba(255, 255, 255, 0.2);
 }
 
 .urgent-request-hero-icon .ui-icon {
@@ -59,8 +72,7 @@
     height: 24px;
 }
 
-/* Inside the pink-red hero the button is white, so it still reads as the
-   action; elsewhere .btn-amber is the pink-red urgent button. */
+/* The pink-red urgent button. */
 .btn-amber {
     background: var(--urgent);
     color: var(--urgent-ink);
@@ -71,13 +83,14 @@
     background: var(--urgent-dark);
 }
 
-.urgent-request-hero .btn-amber {
-    background: var(--card);
-    color: var(--urgent);
-}
+@media (max-width: 560px) {
+    .urgent-request-hero {
+        flex-wrap: wrap;
+    }
 
-.urgent-request-hero .btn-amber:hover {
-    background: var(--urgent-tint);
+    .urgent-request-hero .btn-amber {
+        width: 100%;
+    }
 }
 
 /* Inside the segmented row the active urgent request filter is pink-red text,
@@ -108,11 +121,13 @@
     border: 1px solid var(--urgent-tint);
     border-radius: var(--radius);
     background: #fff;
-    box-shadow: 0 3px 16px rgba(36, 20, 63, 0.04);
+    box-shadow: var(--shadow-card);
+    transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .urgent-request-card:hover {
     border-color: var(--urgent);
+    box-shadow: var(--shadow-card-hover);
 }
 
 .urgent-request-card-closed,
@@ -140,11 +155,6 @@
     border-radius: 999px;
     font-size: 0.69rem;
     font-weight: 700;
-}
-
-.urgent-request-status {
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
 }
 
 .urgent-request-status-active {
@@ -230,11 +240,6 @@
 .urgent-request-price {
     color: var(--urgent-dark);
     font-weight: 700;
-}
-
-.urgent-request-empty .empty-state-icon {
-    background: var(--urgent-tint);
-    color: var(--urgent-dark);
 }
 
 /* --- SELLER OPPORTUNITY FEED --- */
@@ -497,6 +502,17 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Accepted or expired: the request is over, so the word is calm-sized and
+   the next step below it is what draws the eye. */
+.live-block-closed .live-word,
+.live-block-expired .live-word {
+    font-size: 2.2rem;
+}
+
+.urgent-request-again {
+    margin-top: 14px;
+}
+
 .live-countdown.is-final-minute {
     animation: live-pulse 1s ease-in-out infinite;
 }
@@ -511,21 +527,149 @@
     }
 }
 
-.live-bar {
-    height: 8px;
-    margin: 14px auto 0;
-    max-width: 320px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.3);
+/* --- THE DIAL: ring, digits and calling waves --- */
+/*
+ | The ring is an SVG circle drawn as a stroke. pathLength="100" makes its
+ | length 100, so stroke-dashoffset is simply "percent of time used":
+ | 0 = full ring, 100 = empty. urgent-request-countdown.js sets it every
+ | second and the transition makes each step a smooth sweep.
+ */
+.live-block {
+    position: relative;
     overflow: hidden;
 }
 
-.live-bar i {
-    display: block;
+.live-dial {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 220px;
+    aspect-ratio: 1;
+    margin: 14px auto 0;
+}
+
+.live-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
     height: 100%;
-    border-radius: 999px;
-    background: currentColor;
-    transition: width 1s linear;
+    rotate: -90deg;               /* start at twelve o'clock */
+}
+
+.live-ring circle {
+    fill: none;
+    stroke-width: 8;
+}
+
+.live-ring-track {
+    stroke: rgba(255, 255, 255, 0.25);
+}
+
+.live-ring-fill {
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    transition: stroke-dashoffset 1s linear;
+}
+
+.live-dial .live-countdown {
+    position: relative;
+    margin-top: 0;
+}
+
+/* The calling waves: a ring of light spreads out from the dial and fades,
+   twice, over and over, while the request waits. */
+.live-wave {
+    position: absolute;
+    inset: 4px;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    border-radius: 50%;
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .live-wave {
+        animation: live-call 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+    }
+
+    .live-wave-late {
+        animation-delay: 1.3s;
+    }
+
+    /* The last minute calls faster. */
+    .live-dial.is-final-minute .live-wave {
+        animation-duration: 1.3s;
+    }
+
+    .live-dial.is-final-minute .live-wave-late {
+        animation-delay: 0.65s;
+    }
+}
+
+.live-dial.is-expired .live-wave {
+    animation: none;
+}
+
+@keyframes live-call {
+    from { opacity: 0.8; scale: 1; }
+    to   { opacity: 0;   scale: 1.6; }
+}
+
+/* --- THE ACCEPTED STAMP --- */
+/* Purple ink on the calm lilac block, set at a slant like a real stamp. */
+.live-stamp {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 4px 18px 0;
+    border: 4px solid var(--pri);
+    border-radius: 14px;
+    margin-bottom: 8px;
+    color: var(--pri);
+    rotate: -6deg;
+    letter-spacing: 0.02em;
+}
+
+/* Landing (urgent-request-live.js, once per request): it comes down from
+   above the page, hits, and the card gives a small jolt. */
+.live-stamp.is-landing {
+    animation: stamp-land 0.55s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+
+.live-block.is-stamped {
+    animation: stamp-jolt 0.3s 0.5s ease-out both;
+}
+
+@keyframes stamp-land {
+    0%   { opacity: 0; scale: 2.6; }
+    70%  { opacity: 1; scale: 0.92; }
+    100% { opacity: 1; scale: 1; }
+}
+
+@keyframes stamp-jolt {
+    30% { translate: 0 4px; }
+    60% { translate: 0 -1px; }
+}
+
+/* --- TIME BAR on live list cards (partials/urgent-time-bar) --- */
+/* No JavaScript: it starts at the share of time left and drains to zero
+   over the seconds left, as one CSS animation. */
+.urgent-request-card {
+    overflow: clip;
+}
+
+.time-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 4px;
+    width: calc(var(--start, 100) * 1%);
+    background: var(--urgent);
+    border-radius: 0 4px 4px 0;
+    animation: time-drain var(--left, 300s) linear forwards;
+}
+
+@keyframes time-drain {
+    to { width: 0; }
 }
 
 .live-block-sub {
@@ -746,9 +890,12 @@
         box-shadow: 0 8px 24px rgba(232, 39, 75, 0.35);
     }
 
-    .live-countdown,
-    .live-word {
+    .live-countdown {
         font-size: 3.4rem;
+    }
+
+    .live-dial {
+        width: 190px;
     }
 
     .seller-urgent-request-body {

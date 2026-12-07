@@ -26,54 +26,13 @@
             {{-- --- WHAT THE BUYER SHOULD DO NOW --- --}}
             {{-- Amber with "Your move." when the buyer is holding the order up,
                  the same treatment the seller's page uses. --}}
-            <div class="next-step @if ($order->needsBuyerAction()) is-yours @endif">
-                @switch($order->status)
-                    @case('pending')
-                        <p>Waiting for {{ $order->seller->user->name }} to accept. You will be able to pay once they do.</p>
-                        @break
-                    @case('accepted')
-                        @if ($order->payment?->isPending())
-                            <p>
-                                Your receipt is with {{ $order->seller->user->name }}. The work starts
-                                as soon as they confirm the transfer arrived.
-                            </p>
-                        @elseif ($order->payment?->isRejected())
-                            <p>
-                                <strong>Your move.</strong>
-                                {{ $order->seller->user->name }} could not match your receipt to a
-                                transfer. Check the amount and upload it again.
-                            </p>
-                        @else
-                            <p>
-                                <strong>Your move.</strong>
-                                {{ $order->seller->user->name }} accepted your order. Pay
-                                {{ $order->displayTotal() }} by DuitNow QR and upload the receipt so they can start.
-                            </p>
-                        @endif
-                        @break
-                    @case('in_progress')
-                        <p>Your payment was verified and {{ $order->seller->user->name }} is working on it now.</p>
-                        @break
-                    @case('delivered')
-                        <p>
-                            <strong>Your move.</strong>
-                            {{ $order->seller->user->name }} marked this delivered. Confirm you received it.
-                            The order is completed when you confirm receipt.
-                        </p>
-                        @break
-                    @case('completed')
-                        <p>
-                            This order is complete.
-                            {{ $order->review ? 'Your review has been submitted.' : 'Share your experience to help other students choose.' }}
-                        </p>
-                        @break
-                    @case('cancelled')
-                        <p>This order was cancelled before payment was verified.</p>
-                        @break
-                @endswitch
+            {{-- Words from Order::stepWords() (lang/en/order-steps.php). --}}
+            @php($stepWords = $order->stepWords('buyer'))
+            <div class="next-step @if ($stepWords['yours']) is-yours @endif">
+                <p>@if ($stepWords['yours'])<strong>Your move.</strong> @endif{{ $stepWords['panel'] }}</p>
             </div>
 
-            {{-- --- UC11 LEAVE REVIEW --- --}}
+            {{-- --- UC15 LEAVE REVIEW --- --}}
             @if ($order->canBeReviewed())
                 <section class="review-panel" aria-labelledby="review-form-heading">
                     <div class="review-panel-heading">
@@ -137,11 +96,11 @@
                 again on submit, because the seller may have changed the order
                 since this page loaded.
             --}}
-            {{-- UC09 Make Payment. Payment is only possible while the order is accepted,
+            {{-- UC13 Make Payment. Payment is only possible while the order is accepted,
                  and only until a receipt is with the seller or verified. --}}
-            @if ($order->status === 'accepted' && ! $order->payment?->isPending())
+            @if (in_array($order->step(), [\App\Enums\OrderStep::AwaitingPayment, \App\Enums\OrderStep::ReceiptRejected], true))
                 <a href="{{ route('payments.create', $order) }}" class="btn btn-primary btn-block">
-                    @if ($order->payment?->isRejected())
+                    @if ($order->step() === \App\Enums\OrderStep::ReceiptRejected)
                         Upload a new receipt
                     @else
                         Pay now <span class="btn-value">{{ $order->displayTotal() }}</span>
@@ -149,7 +108,7 @@
                 </a>
             @endif
 
-            @if ($order->status === 'delivered')
+            @if ($order->step() === \App\Enums\OrderStep::Delivered)
                 <form method="POST" action="{{ route('orders.received', $order) }}">
                     @csrf
                     <button type="submit" class="btn btn-primary btn-block">I received this</button>

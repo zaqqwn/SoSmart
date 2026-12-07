@@ -17,9 +17,8 @@
     <header class="urgent-request-hero">
         <span class="urgent-request-hero-icon">@include('partials.ui-icon', ['name' => 'urgentRequest'])</span>
         <div>
-            <span class="eyebrow-label">Five-minute network</span>
             <h1>Urgent requests</h1>
-            <p>Ask matching available sellers for urgent help when an ordinary listing does not fit.</p>
+            <p>Need something within five minutes? Name your price and every matching seller sees it.</p>
         </div>
         <a href="{{ route('urgent-requests.create') }}" class="btn btn-amber">
             @include('partials.ui-icon', ['name' => 'plus']) New request
@@ -45,9 +44,9 @@
 
     @if ($urgentRequests->isEmpty())
         <div class="empty-state urgent-request-empty">
-            <span class="empty-state-icon">@include('partials.ui-icon', ['name' => 'urgentRequest'])</span>
+            @include('partials.empty-scene', ['scene' => 'megaphone'])
             <h2>{{ $filter === 'all' ? 'No requests here' : 'No '.($filter === 'closed' ? 'accepted' : $filter).' requests here' }}</h2>
-            <p>Your urgent requests and their five-minute status will appear here.</p>
+            <p>Printing due in an hour, or a ride to the KTM station right now? Post it with your price, and the first available seller takes the job.</p>
             <a href="{{ route('urgent-requests.create') }}" class="btn btn-amber">Post an urgent request</a>
         </div>
     @else
@@ -55,6 +54,9 @@
             @foreach ($urgentRequests as $urgentRequest)
                 @php($effectiveStatus = $urgentRequest->effectiveStatus())
                 <article class="urgent-request-card urgent-request-card-{{ $effectiveStatus }}">
+                    @if ($effectiveStatus === 'active')
+                        @include('partials.urgent-time-bar')
+                    @endif
                     <div class="urgent-request-card-top">
                         <span class="urgent-request-status urgent-request-status-{{ $effectiveStatus }}">
                             {{-- Stored as "closed"; to the buyer that means a seller accepted. --}}

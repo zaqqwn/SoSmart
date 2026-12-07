@@ -1,7 +1,7 @@
 /* ==========================================================================
    SoSmart - orders.css
-   Order pages on both sides: UC07 View Order (buyer) and UC15 View Incoming
-   Order (seller), plus UC11's review form. Reuses .browse-header,
+   Order pages on both sides: UC11 View Order (buyer) and UC19 View Incoming
+   Order (seller), plus UC15's review form. Reuses .browse-header,
    .category-tabs, .empty-state, .detail-grid, .seller-card and .pagination
    from components.css, so only what is genuinely new to orders lives here.
    ========================================================================== */
@@ -58,10 +58,13 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: #fff;
+    box-shadow: var(--shadow-card);
+    transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .order-row:hover {
     border-color: var(--forest-border);
+    box-shadow: var(--shadow-card-hover);
 }
 
 .order-thumb {
@@ -73,8 +76,8 @@
     overflow: hidden;
     border: 1px solid var(--cream-dark);
     border-radius: var(--radius-sm);
-    background: var(--forest-light);
-    color: var(--forest);
+    background: var(--cat-bg, var(--forest-light));
+    color: var(--cat-ink, var(--forest));
 }
 
 .order-thumb img {
@@ -86,11 +89,6 @@
 .order-thumb svg {
     width: 29px;
     height: 29px;
-}
-
-.order-thumb-product {
-    background: var(--gold-light);
-    color: var(--gold-dark);
 }
 
 .order-main {
@@ -168,8 +166,7 @@
 }
 
 /* --- ORDER PAGE TOP (partials/order-head) --- */
-/* One big word, a five-segment bar, then the item. Replaces the old
-   five-row timeline: the same information, read in a glance. */
+/* One big word, the string of lights (ORDER LIGHTS below), then the item. */
 .order-top {
     padding: 22px 24px 20px;
     border-bottom: 1px solid var(--line);
@@ -187,33 +184,228 @@
     line-height: 1.1;
 }
 
-.order-steps {
+/* --- ORDER LIGHTS (partials/order-lights) --- */
+/*
+ | Where the order has got to, as a string of pasar malam lights: the same
+ | bulbs that hang across the landing page. Five bulbs on a sagging wire.
+ |
+ |   off      a pale glass bulb             a stage not reached yet
+ |   .is-on   lit yellow, with a glow       a stage the order has passed
+ |   .is-now  lit and slowly breathing      where the order is now
+ |            (peach when it is your move, the app's "your move" colour)
+ |
+ | The light is a separate layer (.bulb-glass::after) over the pale glass,
+ | so switching a bulb on is just fading that layer in. On load the bulbs
+ | come on one after another up to the current stage; a completed order then
+ | sends one sweep of light along the whole string. A cancelled order's
+ | string is dark. All motion is off for prefers-reduced-motion.
+ */
+.order-lights {
+    --bulb-off: #f1ecf8;
+    --bulb-edge: #ddd2ee;
+    --bulb-on: #ffd23f;
+    --bulb-glow: 255, 210, 63;
+    --socket: var(--pri-dark);
+
+    position: relative;
+    margin-top: 12px;
+}
+
+.order-lights.is-yours {
+    --now-on: #ff9f63;
+    --now-glow: 255, 160, 100;
+}
+
+.order-lights-wire {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 40px;
+    overflow: visible;
+}
+
+.order-lights-wire path {
+    fill: none;
+    stroke: var(--pri-dark);
+    stroke-opacity: 0.35;
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke; /* stays 1.5px however wide it stretches */
+}
+
+.order-lights ol {
+    position: relative;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.bulb {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 2px;
+    padding-top: 14px;           /* the socket meets the wire at 8px */
+    text-align: center;
+}
+
+/* The glass: rounder at the bottom, hanging from a small socket. */
+.bulb-glass {
+    position: relative;
+    width: 20px;
+    height: 25px;
+    margin-bottom: 6px;
+    border: 1.5px solid var(--bulb-edge);
+    border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
+    background: var(--bulb-off);
+}
+
+.bulb-glass::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -7px;
+    width: 9px;
+    height: 7px;
+    margin-left: -4.5px;
+    border-radius: 2px 2px 3px 3px;
+    background: var(--socket);
+}
+
+/* The light itself: hidden until the bulb is on. */
+.bulb-glass::after {
+    content: "";
+    position: absolute;
+    inset: -1.5px;
+    border-radius: inherit;
+    background: radial-gradient(circle at 40% 34%, #fff8dc 0 22%, var(--bulb-on) 62%, #f2b600);
+    box-shadow: 0 0 10px 3px rgba(var(--bulb-glow), 0.55), 0 0 26px 8px rgba(var(--bulb-glow), 0.2);
+    opacity: 0;
+}
+
+.bulb.is-on .bulb-glass::after,
+.bulb.is-now .bulb-glass::after {
+    opacity: 1;
+}
+
+/* Your move: the current bulb is peach instead of yellow. */
+.order-lights.is-yours .bulb.is-now .bulb-glass::after {
+    background: radial-gradient(circle at 40% 34%, #fff1e6 0 22%, var(--now-on) 62%, #f08a4b);
+    box-shadow: 0 0 10px 3px rgba(var(--now-glow), 0.6), 0 0 26px 8px rgba(var(--now-glow), 0.22);
+}
+
+.bulb-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--soft);
+    line-height: 1.2;
+}
+
+.bulb.is-on .bulb-label,
+.bulb.is-now .bulb-label {
+    color: var(--ink);
+}
+
+.bulb-time {
+    font-size: 0.72rem;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Cancelled: the lights are out. */
+.order-lights.is-cancelled {
+    opacity: 0.55;
+}
+
+.order-lights.is-cancelled .order-lights-wire path {
+    stroke-dasharray: 4 5;
+}
+
+/* --- Mini string on order rows: five small bulbs, no labels --- */
+.order-lights-mini {
+    margin: 8px 0 2px;
+}
+
+.order-lights-mini ol {
     display: flex;
-    gap: 5px;
-    margin-top: 14px;
+    gap: 7px;
+    justify-content: flex-end;
 }
 
-.order-steps i {
-    flex: 1;
-    height: 8px;
-    border-radius: 999px;
-    background: var(--line);
+/* The wire: one line through the sockets. */
+.order-lights-mini ol::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 0;
+    height: 1px;
+    background: rgba(58, 31, 107, 0.3);
 }
 
-.order-steps i.done {
-    background: var(--pri);
+.order-lights-mini .bulb {
+    padding-top: 4px;
 }
 
-.order-steps i.now {
-    background: var(--tint);
-    outline: 2px solid var(--pri);
-    outline-offset: -2px;
+.order-lights-mini .bulb-glass {
+    width: 9px;
+    height: 11px;
+    margin: 0;
+    border-width: 1px;
 }
 
-/* When it is this reader's move, the current segment is peach. */
-.order-top.is-yours .order-steps i.now {
-    background: var(--warm);
-    outline-color: var(--warm-border);
+.order-lights-mini .bulb-glass::before {
+    top: -4px;
+    width: 5px;
+    height: 4px;
+    margin-left: -2.5px;
+}
+
+.order-lights-mini .bulb-glass::after {
+    box-shadow: 0 0 5px 1px rgba(var(--bulb-glow), 0.6);
+}
+
+.order-lights-mini.is-yours .bulb.is-now .bulb-glass::after {
+    box-shadow: 0 0 5px 1px rgba(var(--now-glow), 0.7);
+}
+
+/* --- Motion: the lights come on --- */
+@media (prefers-reduced-motion: no-preference) {
+
+    /* One after another, up to the current stage. */
+    .order-lights:not(.order-lights-mini) .bulb.is-on .bulb-glass::after,
+    .order-lights:not(.order-lights-mini) .bulb.is-now .bulb-glass::after {
+        animation: bulb-on 0.45s calc(0.15s + var(--n) * 0.16s) ease-out both;
+    }
+
+    /* The current one keeps breathing after it comes on. */
+    .order-lights:not(.order-lights-mini) .bulb.is-now .bulb-glass::after {
+        animation:
+            bulb-on 0.45s calc(0.15s + var(--n) * 0.16s) ease-out both,
+            bulb-breathe 2.4s calc(0.6s + var(--n) * 0.16s) ease-in-out infinite alternate;
+    }
+
+    /* Completed: once all five are on, one sweep of light runs along. */
+    .order-lights.is-complete:not(.order-lights-mini) .bulb.is-on .bulb-glass::after {
+        animation:
+            bulb-on 0.45s calc(0.15s + var(--n) * 0.16s) ease-out both,
+            bulb-sweep 0.5s calc(1.25s + var(--n) * 0.09s) ease-in-out;
+    }
+}
+
+@keyframes bulb-on {
+    0%   { opacity: 0; scale: 0.7; }
+    60%  { opacity: 1; scale: 1.15; }
+    100% { opacity: 1; scale: 1; }
+}
+
+@keyframes bulb-breathe {
+    from { filter: brightness(1); }
+    to   { filter: brightness(1.18) saturate(1.2); scale: 1.08; }
+}
+
+@keyframes bulb-sweep {
+    50% { scale: 1.3; filter: brightness(1.3); }
 }
 
 .order-top.is-cancelled .order-word {
@@ -347,7 +539,7 @@
     line-height: 1.55;
 }
 
-/* --- UC11 REVIEW FORM AND RESULT --- */
+/* --- UC15 REVIEW FORM AND RESULT --- */
 .review-panel,
 .order-review-card {
     margin: 0 24px 24px;

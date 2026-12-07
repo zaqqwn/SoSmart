@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\UrgentRequest;
 use App\Models\Seller;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -13,8 +12,8 @@ use RuntimeException;
 /**
  * The matching seller's side of an urgent request:
  *
- *   UC19 View Available Request - index()
- *   UC20 Accept Request         - accept()  (first seller to accept wins)
+ *   UC23 View Available Request - index()
+ *   UC24 Accept Request         - accept()  (first seller to accept wins)
  */
 class AvailableUrgentRequestController extends Controller
 {
@@ -25,7 +24,7 @@ class AvailableUrgentRequestController extends Controller
     {
         $seller = $this->sellerOrFail($request);
 
-        $urgentRequests = $this->matchingUrgentRequests($seller)
+        $urgentRequests = UrgentRequest::matchingSeller($seller)
             ->live()
             ->with(['category', 'buyer.user'])
             ->orderBy('expires_at')
@@ -42,10 +41,13 @@ class AvailableUrgentRequestController extends Controller
     {
         $seller = $this->sellerOrFail($request);
 
-        // Own and non-matching requests are a 404, so a guessed identifier
-        // gives nothing away. A matching request that has just been taken or
-        // has expired is not hidden: this seller saw it a moment ago.
-        $urgentRequest = $this->matchingUrgentRequests($seller)->findOrFail($urgentRequest);
+        // Only the seller's own request (and an unknown id) is a 404. Whether
+        // this seller still matches, and whether the request is still open,
+        // is decided by acceptBy() under the lock and explained in a message:
+        // the seller may have had the feed open since before a change.
+        $urgentRequest = UrgentRequest::query()
+            ->where('buyer_id', '!=', $seller->seller_id)
+            ->findOrFail($urgentRequest);
 
         try {
             $order = $urgentRequest->acceptBy($seller);
@@ -59,22 +61,6 @@ class AvailableUrgentRequestController extends Controller
         return redirect()
             ->route('selling.orders.show', $order)
             ->with('status', 'Request accepted. Wait for the buyer to pay RM'.$order->agreed_price.'.');
-    }
-
-    // --- ONE TARGETING RULE FOR THE LIST AND THE ACCEPT BUTTON ---
-    private function matchingUrgentRequests(Seller $seller): Builder
-    {
-        if (! $seller->is_available) {
-            return UrgentRequest::whereRaw('1 = 0');
-        }
-
-        $categoryIds = $seller->listings()
-            ->available()
-            ->select('category_id');
-
-        return UrgentRequest::query()
-            ->where('buyer_id', '!=', $seller->seller_id)
-            ->whereIn('category_id', $categoryIds);
     }
 
     // --- SELLER SUBTYPE REQUIRED ---

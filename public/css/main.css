@@ -34,9 +34,12 @@
     --urgent-ink: #ffffff;
     --urgent-tint: #ffe9ed;
 
-    /* Surfaces and text */
-    --bg: #ffffff;
+    /* Surfaces and text.
+       The page is a soft lilac and every card stays white, so cards stand
+       out from the page instead of white sitting on white (19 Nov 2026). */
+    --bg: #f6f2fc;
     --card: #ffffff;
+    --base: #efe8fa;
     --ink: #24143f;
     --soft: #73668c;
     --line: #ece6f5;
@@ -45,6 +48,11 @@
     --ok: #1f8a5b;
     --ok-tint: #e6f5ed;
     --ok-border: #a9dcc1;
+
+    /* Lift: a white card casts a soft purple-tinted shadow on the page. */
+    --shadow-card: 0 1px 2px rgba(36, 20, 63, 0.05), 0 8px 24px rgba(36, 20, 63, 0.07);
+    --shadow-card-hover: 0 2px 4px rgba(36, 20, 63, 0.06), 0 14px 32px rgba(36, 20, 63, 0.11);
+    --shadow-bar: 0 1px 0 var(--line), 0 4px 16px rgba(36, 20, 63, 0.05);
 
     /* Shape */
     --r: 26px;
@@ -112,6 +120,16 @@ img {
 }
 
 /*
+ | Always keep room for the scrollbar. On Windows a scrollbar takes about
+ | 16px, so without this a long page (Home) is 16px narrower than a short
+ | one (Urgent) and everything centred, like the main navigation, jumps
+ | sideways when moving between them (24 November 2026).
+ */
+html {
+    scrollbar-gutter: stable;
+}
+
+/*
  | Undo the reset for <dialog>.
  |
  | The browser centres a modal dialog with its own `margin: auto` on a fixed
@@ -127,6 +145,8 @@ body {
     /* A page is never wider than the phone; anything that overflows scrolls
        inside its own box instead. */
     overflow-x: hidden;
+    /* No double-tap zoom wait on phones, so a tap acts at once. */
+    touch-action: manipulation;
     font-family: 'Figtree', -apple-system, 'Segoe UI', sans-serif;
     background: var(--cream);
     color: var(--ink);
@@ -193,10 +213,12 @@ a:hover {
 }
 
 /* --- FOOTER --- */
+/* A slightly deeper lilac gives the tinted page a base. */
 .site-footer {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line);
     padding: 24px 0;
     margin-top: 40px;
+    background: var(--base);
 }
 
 .site-footer p {
@@ -249,7 +271,7 @@ h3 {
     font-size: 0.95rem;
     font-weight: 700;
     cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
+    transition: background 0.15s, border-color 0.15s, scale 0.1s ease-out;
 }
 
 .btn:hover {
@@ -647,6 +669,19 @@ h3 {
     background: var(--danger-light);
 }
 
+/* --- CATEGORY COLOURS --- */
+/*
+ | Each category has a quiet colour pair for the place where a listing has no
+ | photo, so a feed of icon panels is not one repeated peach box. The class is
+ | cat-{categories.icon}; a category added later without its own pair falls
+ | back to the peach "picture panel" colour (23 Nov 2026).
+ | Used by listing cards, listing detail, My listings, order rows and the stall.
+ */
+.cat-food  { --cat-bg: #ffeadb; --cat-ink: #b5470f; }
+.cat-print { --cat-bg: #e4ecff; --cat-ink: #2a4fae; }
+.cat-car   { --cat-bg: #dff4ea; --cat-ink: #1b6e4a; }
+.cat-box   { --cat-bg: #fff1cc; --cat-ink: #7a5200; }
+
 /* --- SHARED ICONS AND KEYBOARD NAVIGATION --- */
 .ui-icon {
     display: inline-block;
@@ -688,9 +723,101 @@ input[type="file"].input-field::file-selector-button {
     font: inherit;
     cursor: pointer;
 }
+/* --- PAGE TRANSITIONS (View Transitions API) --- */
+/*
+ | Every link and form already loads a new page. This one rule asks the
+ | browser to blend the old page into the new one instead of flashing white,
+ | so moving around feels like one app. No JavaScript is involved. A browser
+ | without the feature simply loads the page as before.
+ |
+ | Elements given a view-transition-name are moved on their own instead of
+ | blended: the header stays still, and a listing's picture grows from its
+ | card into the listing page (listing-card / listings/show give each
+ | picture the same name, listing-{id}).
+ */
+@view-transition {
+    navigation: auto;
+}
+
+.site-header {
+    view-transition-name: site-header;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.22s;
+}
+
+::view-transition-group(*) {
+    animation-duration: 0.32s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* --- PRESS FEEDBACK --- */
+/* A button gives slightly under the finger, so a tap is felt at once,
+   before the next page arrives. */
+.btn:active {
+    scale: 0.97;
+}
+
+/* --- BUSY BUTTON (public/js/submit-busy.js) --- */
+/*
+ | After a form is sent, the button that sent it keeps its size but its
+ | label is swapped for a spinning ring until the next page arrives.
+ | submit-busy.js also refuses a second submit, so a double tap cannot
+ | place the same order twice.
+ */
+.btn.is-busy {
+    position: relative;
+    color: transparent !important;
+    pointer-events: none;
+    cursor: progress;
+}
+
+.btn.is-busy > * {
+    visibility: hidden;
+}
+
+.btn.is-busy::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    border: 2.5px solid var(--spin, #fff);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: busy-spin 0.7s linear infinite;
+}
+
+.btn-secondary.is-busy { --spin: var(--pri); }
+.btn-danger.is-busy    { --spin: var(--danger); }
+
+@keyframes busy-spin {
+    to { rotate: 1turn; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         transition: none !important;
         scroll-behavior: auto !important;
+    }
+
+    /* Pages swap without blending, and nothing slides or grows. */
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+
+    .btn:active {
+        scale: none;
+    }
+
+    /* The ring still says "working"; it turns slowly instead of spinning. */
+    .btn.is-busy::after {
+        animation-duration: 2.4s;
     }
 }

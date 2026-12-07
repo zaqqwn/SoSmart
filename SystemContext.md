@@ -2,7 +2,7 @@
 
 Last consolidated: **12 October 2026**
 Current phase: **CSP650 development**  
-Current verified result (12 November 2026): **327 tests, 1,652 assertions, all passing; 69 routes
+Current verified result (1 December 2026): **359 tests, 1,962 assertions, all passing; 69 routes
 (`route:list --except-vendor`)**
 
 This is the single authoritative project context for **SoSmart — Student Marketplace with Urgent
@@ -91,7 +91,15 @@ its security-support window. This change has been flagged for supervisor awarene
 
 ### Front-end rules
 
-- No Tailwind, Alpine.js, SPA framework, Vite, `package.json`, or JavaScript build step.
+- No Tailwind, Alpine.js, SPA framework, Vite, `package.json`, or JavaScript build step, with
+  **one scoped exception (1 December 2026, the user's decision):** the landing-page 3D
+  flythrough uses Three.js from npm, bundled by Vite (`package.json`, `vite.config.js`, entry
+  `resources/js/flythrough/main.js`, output `public/build/`, git-ignored). Only that bundle goes
+  through Vite and is loaded with `@vite`; every other page keeps plain CSS/JS from `public/`
+  with no build step. Viva line: a WebGL scene needs a 3D engine, and a bundler is the
+  normal way to ship one; keeping it to a single entry point leaves the rest of the site
+  readable without Node. Commands: `npm install`, then `npm run dev` (live reload) or
+  `npm run build` (writes `public/build/`, needed before `@vite` works without the dev server).
 - Keep code readable to someone from a Java Servlet/JSP/plain-CSS background.
 - Use semantic CSS class names, `:root` variables, and vanilla `addEventListener`.
 - Controller validation stays inline with `$request->validate()` unless explicitly reconsidered.
@@ -128,6 +136,13 @@ listing images and QR codes. Payment receipts are private and never use that pub
   environment value. Removing one reintroduces an eight-hour timestamp drift.
 - Gmail SMTP values exist in `.env`; never print credentials. This context confirms configuration,
   not that a live OTP was sent in the latest test run.
+- **Speed:** OPcache must be on in Laragon's `php.ini` (`zend_extension=opcache`,
+  `opcache.enable=1`, `opcache.revalidate_freq=0` so edits show on the next refresh). With it off,
+  every request recompiles the framework (~230 ms before any app code). Backup of the earlier
+  file: `php.ini.bak-2026-11-19` beside it.
+- Never run `php artisan optimize` / `config:cache` locally: with cached config,
+  `php artisan test` ignores phpunit.xml's `sosmart_testing` database, so `RefreshDatabase` would
+  wipe the development data.
 
 ---
 
@@ -141,6 +156,8 @@ listing images and QR codes. Payment receipts are private and never use that pub
 | `header.css` | top bar, navigation links, user controls; loaded by both layouts |
 | `components.css` | shared signed-in page furniture: headings, tabs, empty states, detail grids, panels, pagination, badge shapes |
 | `app-nav.css` | details unique to the signed-in shell and flash messages |
+| `stall.css` | the market-stall drawing (`partials/stall`), landing page only since 1 December 2026, including its full scene form: a real CSS 3D box (`.stall-view` camera holding the perspective, `.stall-scene` with `preserve-3d`: sloping roof and valance, side walls, four `.stall-post`s, lamp, view-only `.tag-card`s on strings on the back wall, `.stall-counter` with its flat top and ground shadow). The camera is fixed: the stall never moves with the mouse |
+| `market-scene.css` | the pasar malam at dusk (`partials/market-scene`: sky, campus, canopy stalls, ground, string lights), its load sequence and the `.scene-stall` placement; loaded by the landing page, Log in, Register and Verify, whose host element has `class="market-scene" data-scene`. Moved by `public/js/market-scene.js` (parallax and tag swing; `home.js` keeps only the landing reveal) |
 | `admin.css`, `auth.css`, `urgent_requests.css`, `home.css`, `listings.css`, `orders.css`, `payments.css`, `profile.css`, `selling.css` | styles unique to one screen family (`notifications.css` was deleted with the inbox; push-setting styles moved to `profile.css`) |
 
 If two signed-in screens need a rule, move it to `components.css`; if guest and signed-in pages
@@ -163,9 +180,14 @@ brief and token sheet are in `docs/design-brief.md` and the three candidate dire
 is the only loud thing.
 
 - Purple `--pri #4b2a86` for actions, links, prices and the active tab
-- Peach `--warm #ffe3d1` for picture panels, "your move" and avatars
+- Peach `--warm #ffe3d1` for "your move", avatars and the stall awning; a listing without a photo
+  shows its category's own colour pair (`.cat-*` in `main.css`, 23 November 2026)
 - Pink-red `--urgent #e8274b` for the Urgent Request **only**
-- White pages, cards told apart by a `--line` border, not shadows; `--r` 26px cards, pill buttons
+- Soft lilac page `--bg #f6f2fc` with **white cards that lift off it** (`--shadow-card`, stronger
+  `--shadow-card-hover` on hover); white header with `--shadow-bar`; footer on `--base #efe8fa`;
+  status filter tracks `#ece4f8`. Revised on 19 November 2026 from "white pages, border-only
+  cards" because the all-white UI read as plain. `--r` 26px cards, pill buttons. Admin keeps its
+  own `--cream-dark` workspace
 - Baloo 2 (headings) and Figtree (text)
 - The older token names (`--forest`, `--gold`, `--cream` …) remain in `main.css` as aliases of
   the new tokens so untouched stylesheets keep working; new rules use the new names
@@ -227,6 +249,229 @@ is the only loud thing.
 - Signed-in Buyer/Seller pages use the prototype's 1200px shell rather than leaving a narrow
   1000px strip in the middle of a desktop screen. Admin keeps its sidebar flush left and lets the
   content column consume all remaining width; CSS Grid already supplies the sidebar offset.
+- Motion rule (24 November 2026): the landing page may be theatrical; on app pages motion only
+  answers what the student did. Shared pieces, all off or calmed under `prefers-reduced-motion`:
+  - **Page transitions** (`main.css`, PAGE TRANSITIONS): `@view-transition { navigation: auto; }`
+    blends every page into the next with no JavaScript. The header (`site-header`) and the phone
+    tab bar (`tab-bar`) are named so they stay still. A listing card's picture and the listing
+    page's picture both carry `view-transition-name: listing-{id}` (inline style) and
+    `view-transition-class: listing-picture`, so the picture grows from card to page, cropped
+    (`listings.css`, PICTURE TRANSITION). A view-transition name must be unique on a page: never
+    print the same listing's card twice on one page. Unsupported browsers just load the page.
+  - **Press feedback:** `.btn:active` and `.listing-card:active` scale down slightly.
+  - **Busy submit** (`public/js/submit-busy.js`, all three layouts): on a POST form the pressed
+    button gets `.is-busy` (spinner, label hidden, same size) and `aria-disabled`, and a second
+    submit of that form is refused, so a double tap cannot place an order or accept a request
+    twice. The button is never `disabled`, because that would drop its name/value from the form
+    data. A form's own handler runs first; if it cancels (the Decline `confirm()`), nothing is
+    marked busy. `pageshow` clears the state when Back restores the page from memory.
+  - **Dialogs** (`components.css`, `.modal`): rise and fade in with `@starting-style`.
+  - **Urgent Request moment** (`urgent-requests.css`, `public/js/urgent-request-live.js`): the
+    buyer's live page shows a dial, an SVG ring (`pathLength="100"`, so `stroke-dashoffset` is the
+    percent of time used) that `urgent-request-countdown.js` empties every second, with two waves
+    calling out behind it (faster in the final minute). While active the page carries
+    `data-live-status="active"` and re-fetches itself every 5 s (only while the tab is visible);
+    when the fetched copy is no longer active it reloads, so the buyer sees the acceptance without
+    a new route or API. Accepted shows a purple **stamp** that lands once per request
+    (`sessionStorage` key `urgent-stamp-{id}`). Live cards on My requests and Available work carry
+    `partials/urgent-time-bar`, a CSS-only bar that drains over the seconds left. Confirming Accept
+    buzzes an Android phone (`navigator.vibrate(40)`; browsers allow it only after a tap).
+  - **Order lights** (`partials/order-lights`, `orders.css` ORDER LIGHTS): an order's progress is
+    a string of five pasar malam bulbs on a sagging wire (Placed, Accepted, Paid, Delivered, Done),
+    the same lights as the landing page. Reached stages are lit; the current one breathes (peach
+    when it is the reader's move, `is-yours`); Completed lights all five and sends one sweep of
+    light along; Cancelled is a dark, dashed string. Bulbs come on one after another on load.
+    Times show only for stages the database records (`order_date`, `payments.verified_at`,
+    `delivered_at`): never invented for Accepted or Done. `partials/order-head` uses the full
+    string (replacing the five-segment bar) and keeps the "Step n of 5" text, which is what
+    screen readers get (the lights are `aria-hidden`). Both order lists show a mini string
+    (`mini => true`) under each row's badge; both list queries already eager-load `payment`.
+  - **Empty scenes** (`partials/empty-scene`, `components.css` EMPTY SCENES): each student empty
+    state opens on a small pasar malam drawing with one slow movement: `bag` (My orders, a plastic
+    takeaway bag stirring), `stall` (My listings, bare hooks, swinging lamp), `bell` (Incoming
+    orders, a service bell that dings every 5 s), `tag` (no search results, a blank "RM ?" tag
+    swinging) and `megaphone` (My requests / Available work, asleep, z's floating). Pink-red only
+    in the megaphone. Admin empty states stay plain.
+- **Header stacking** (`header.css`, `.site-header { position: relative; z-index: 60 }`): the
+  header's `view-transition-name` makes it its own stacking context, which trapped the phone tab
+  bar's `z-index: 50` inside it, so listing cards scrolled over the tabs and took their taps. The
+  header now sits above page layers (above the pinned Place order 30 and urgent submit 40, below
+  the skip link 100).
+- **Log in, Register, Verify in the market** (`auth.css`): the form card stands alone, centred
+  (`auth-shell-single`), in the pasar malam scene. **No stall on Log in or Register** (removed
+  1 December 2026 at the user's request, with the roof sign and its `stall-sign.js`); they keep
+  the live count line in the card (`.auth-live`, from `Stall::counts()`). Clicking into a form
+  widens the lamp glows (pure CSS, `:has(.auth-card:focus-within)`). The string lights hang
+  behind the form here so no bulb sits on a field.
+- **The landing stall in 3D** (`stall.css`, rebuilt 1 December 2026): the stall is a real CSS 3D
+  box facing the visitor, so it matches the front-on scene (the 23 November version was *turned*
+  16deg and read as a billboard; this one is not turned, its depth comes from one-point
+  perspective). The back wall with the tags stays flat at z = 0 so text stays sharp; the roof is
+  hinged at the wall's top and swung forward by `atan2(--d, --drop)` (length `hypot()`), the
+  valance turned back to hang straight, side walls cut along the roof's slope, front posts just
+  behind the valance, so nothing can poke through the roof (the bug that started this). The eye
+  (`perspective-origin: 50% 22%` on `.stall-view`) is fixed: the stall does not move with the
+  mouse; only the tags and lamp swing (`--swing`, pushed by mouse and scroll speed).
+  On load the roof swings up from hanging like a shutter (`roof-open`). **Tags are view only**
+  (`.tag-card`, no link, no hover): picking a listing from the stall would be a new use case.
+- **Landing hero layout** (`home.css`, 1 December 2026): copy on the left, the stall on the right,
+  a bit bigger than before (hero wrapper 1240px, columns 0.86fr / 1.14fr, so the stall is about
+  650px wide on a laptop). A scroll **flythrough** was built and then dropped the same day at the
+  user's request; the hero is one screen again.
+- **3D campus flythrough, in progress** (started 1 December 2026, new spec: Three.js
+  camera flight from a phone full of group-chat noise to the Urgent Request handoff, ending on the
+  hero; first built with a notice board, retold the same day, see below).
+  Built step by step on a **development-only page**, `/dev/flythrough` (route registered only
+  when `APP_ENV=local`; `FlythroughDevPageTest` checks it is absent elsewhere), so the live
+  landing page is untouched until the flythrough replaces it. **Step 1 (done):** primitive-shape
+  blockout (`resources/js/flythrough/scene.js`: board, flyers, cafeteria, library, hostel, bus stop,
+  roads, 70 instanced cone trees, handoff phone), the camera and look-target Catmull-Rom
+  splines (`cameraPath.js`, one `KEYFRAMES` table: `at` / `cam` / `look`; a monotone cubic map makes
+  each keyframe land exactly at its `at`), act/beat ranges (`timeline.js`), and `?debug=1`
+  tools (`debug.js`, loaded only in debug: both splines drawn, keyframe/overlay/place labels,
+  0–1 slider, keyframe jumps, orbitable overview camera, copy-view-as-keyframe). `?p=0.42` opens
+  at a progress. Page CSS: `public/css/flythrough.css`. **Stage 2 (done):** scroll drives the
+  camera (`scroll.js`: Lenis smooth scroll, ScrollTrigger pins the stage for 5 screens, about
+  600vh, `scrub: 1` on a proxy tween; GSAP's ticker is the one clock for Lenis and the frame loop).
+  `timeline.js` DWELLS make the story slow down around the notice board, card landing, beacon
+  launch and handoff: a pacing table built from a smooth "scroll cost" bump per dwell, read with
+  `scrollToStory()` / `storyToScroll()` (about 2.5 × slower at a dwell than between).
+  `main.js` then damps toward it (0.06 per 60 fps frame). Debug: the slider sets story
+  progress and takes control ("Control: Slider"); any real scroll hands it back; `?p=` opens with
+  the slider in control; the overview camera adds `data-lenis-prevent` so the wheel zooms instead
+  of scrolling (`SCRUB_SECONDS` set to 0.3 by the user). **Stage 3 (done), Acts 1–2:**
+  `textures.js` paints canvas textures in Inter (cork grain with torn corners and pin holes, the
+  "PAPAN KENYATAAN" name plate, nine paper flyers with tear-off tabs, the cream/green service
+  cards and a soft glow); `flyers.js` pins the flyers to the board (one InstancedMesh of pins,
+  a shadow under each) and moves the four story flyers from story progress only: curl around the
+  pin (peel), flutter up a Catmull-Rom curve into a row above the board while the paper
+  crossfades into an always-facing card Sprite with a glow flash (rise), then fly an arc to
+  their building and show a tether line to the roof (drift): Food runner → cafeteria, Print & bind
+  → library, Used textbooks → hostel, Ride to KL → bus stop. Timings are `FLYER_FLIGHT` in
+  `timeline.js`; cards bob with the scroll, not a timer, so they are still when the page is.
+  `overlays.js` fades and slides the Act 1–2 lines (`OVERLAY_BEATS` with `at` and `hold`) on a
+  cream glass panel, plus a "Scroll to explore" cue that leaves at story 0.02; Act 3 lines wait
+  for Stage 4 (`BUILT_UNTIL`). Camera keyframes 0.25–0.42 were redrawn to follow the flyers
+  (new 0.29 "Flyers peel off" and 0.37 "Now in one place"). **Stage 4 (done), Act 3:**
+  `lighting.js` blends five times of day by story progress (late afternoon → golden → sunset at
+  0.48 → dusk at 0.56 → deep green-blue night from 0.63): background, `FogExp2` colour and density,
+  hemisphere and sun colours, strengths and sun position; `nightAmount()` (0.52–0.63) dims the
+  daytime cards and darkens the window glass. `urgent.js` (timings in `timeline.js` `URGENT`):
+  24 instanced hostel windows, one of which lights amber with a glow; the hostel's goods card
+  crossfades into an amber Urgent Request card ("Food to Block B", RM6, "4:59 left", "First to
+  accept gets it") that climbs 10 m on an additive beam; two additive rings spread 50 m from the
+  hostel; seven instanced student markers appear as night falls and light up when the first
+  ring's radius passes their distance from the hostel (so scrolling back unlights them in
+  reverse); Aina's marker by the cafeteria brightens, an "Aina accepted ✓" tag appears and the
+  card switches to its accepted version ("✓ Accepted", "Aina is on the way", "Order created")
+  while the others dim (first seller wins); Aina then walks a Catmull-Rom path down the main road
+  and hostel drive while a two-layer amber `TubeGeometry` trail is revealed with `setDrawRange`.
+  Cards and effects ignore the fog (`fog: false`); the debug overview turns the fog off while it
+  renders. Act 3 overlay lines are on (`BUILT_UNTIL` 0.9). **Stage 5 (done), the ending:**
+  `ending.js` builds the handoff phone (moved out of `scene.js`, now at chest height 1.15 m) with a
+  canvas screen (`phoneScreenTexture`: SoSmart, "Your request, Block B", the accepted order card)
+  whose middle band (`PHONE_CLEAR_TOP`–`PHONE_CLEAR_BOTTOM`) is plain `HERO_GREEN` `#173f2a`, and a
+  dark, night-lit buyer holding it (the glowing marker washed out the push-in). Camera keyframes
+  0.95 (straight on, 1.8 m), 0.985 (3.7 cm) and 1.00 (2 cm). Each frame `ending.js` projects the
+  clear band's corners through the camera; once the band covers the whole window it adds
+  `is-covering` to the Blade hero (same green, so the switch is invisible), then fades its three
+  `data-fly-hero-part`s in over story 0.986–1.0; `inert` keeps the buttons out of the Tab order
+  until they are visible, and `main.js` stops drawing the 3D scene while the hero covers it.
+  The hero is real Blade HTML inside the stage (visible without JavaScript; hidden only while
+  `data-flying` is on the stage): "The UiTM marketplace, run by students.", the lead about DuitNow
+  QR and five-minute Urgent Requests (first matching seller to accept gets the order), "Browse
+  Marketplace" (`route('browse')`) and "Post a Request" (`route('urgent-requests.create')`), three
+  facts, and the accepted order as an HTML card (hidden under 600px so the hero fits one phone
+  screen). `END_HOLD` (0.08, `timeline.js`) keeps story 1 for the last part of the pinned scroll
+  (now 5.5 screens) so the hero is finished and still before the stage unpins into a green
+  footer. Also: the flyer → card change was slowed (new "Flyers become cards" dwell at 0.315,
+  `riseLength` 0.06, morph over 25–85% of the climb, the paper shrinking behind the card), Aina's
+  glow settles after she arrives, and the canvas's `touch-action: none` (which stopped phones
+  scrolling the page) now applies only while the debug overview is on. **Story retold to match the
+  CSP650 problem statement (same day):** the notice board and paper flyers were wrong (the real
+  problem is Telegram group chats), so Acts 1–2 now show problem (a), services buried in group
+  chats; the cards carry problem (b), trust; the tracker over Aina carries problem (c), order
+  status. `scene.js` has a wooden picnic table at the origin (`TABLE_TOP` 0.76, planked
+  `woodTexture` on its top) instead of the board; `phone.js` is the one phone model, used by the
+  opening and by `ending.js`. `chats.js` (replaces `flyers.js`) puts a phone on the table showing a
+  "UiTM Jual Beli" group chat (`phoneHeaderTexture` plus a tall `phoneChatTexture` whose window
+  slides down with the story, `CHAT_FLOW.phonePxPerStory`): the buyer's own "Ada food runner tak
+  sekarang? Urgent" is pushed off the top by spam and outsiders' loan and job scams (masked
+  numbers) by about 0.11. Four group chats then float over the field (Food Runner Kampus, UiTM
+  Jual Beli, Print & Services, Tumpang UiTM): every bubble and group-name pill is packed into one
+  canvas atlas (`chatAtlas`) and drawn as one mesh (one draw call), scrolled upward on a loop by
+  story progress (`chatTravel`: steady, easing to a stop at 0.255) with per-vertex alpha fading
+  at the column ends. The four useful posts ride in those chats, glow green as they lift out
+  (`POST_FLIGHT`, staggered from 0.255), flip edge-on into their cards mid-flight (a flip, not a
+  crossfade, so two texts never overlap), gather in the row and fly to their buildings as before,
+  while the chatter fades out (0.285–0.358). Cards (`cardTexture`) now show the seller with a
+  green "✓ Verified student" badge and a star rating. In Act 3 the "Aina accepted ✓" tag became
+  an order tracker sprite (`trackerTexture`, one picture per step): Accepted 0.685, Paid 0.715,
+  In progress 0.735, Delivered 0.855 (the buyer's real order steps), with a small pop as each
+  ticks; it fades in after the "Send an Urgent Request." line and out at 0.88–0.90. The handoff
+  phone screen now shows the delivered order with the same four steps; the 0.78 line moved to
+  the bottom right (`place: 'bottom-right'`) so it does not cover the tracker. Story lines: 0.05
+  "Buried in group chats.", 0.45 "…from verified UiTM students.", 0.78 "On the way. Track every
+  step." (0.35, 0.55, 0.65 unchanged). Camera keyframes 0.00–0.33 were redrawn (looking down at
+  the phone, tilting up to the chats; the opening looks at far points so the tilt is even). Hero:
+  lead says "verified UiTM students"; the three facts map to the three problems ("Search by
+  category, not by scrolling chats", "Verified UiTM students, rated by buyers", "Every order step
+  tracked"); the HTML order card shows "✓ Delivered", the verified seller and rating, and the
+  four ticked steps. **Account bar** (2 December 2026, after a tester asked how a returning
+  student logs in without scrolling the whole story): a fixed bar over the whole film
+  (`.fly-bar` in the Blade page), two frosted cream pills, the SoSmart logo and name on the left
+  (not a link: this is the home page), Log in and Register on the right ("Go to Marketplace"
+  when signed in). It never moves or hides: hiding it on scroll-down and showing it on
+  scroll-up would mean rewinding the story to find it. It is first in the page, so the first
+  Tab is Log in. Register glows amber once while the 0.45 "verified UiTM students" line is up
+  (`accountBar.js`, `REGISTER_GLOW` in `timeline.js`), because registering with a UiTM email is
+  what verifies a student. "Skip intro" sits beside "Scroll to explore" and leaves with it;
+  it jumps the page to the end of the flight in one step (`jumpToEnd` in `scroll.js` finishes
+  the scrub, and `main.js` snaps the damped progress, so the film never plays in
+  fast-forward). The hero then fades in over the last frame (CSS `[data-skipped]`), and focus
+  moves to the hero title. The hero's top padding (84px) clears the bar; screens under 720px
+  tall drop the hero's own "SoSmart" line, and phones that short also drop the three facts.
+  **Stage 6 (done, 8 December 2026), models, materials, reduced motion, profiling:**
+  the blockout became low-poly models built in code in `scene.js` (the user chose code over
+  downloaded model packs): an open-sided "KAFE SISWA" under a zinc roof with red and blue
+  plastic stools, a "PERPUSTAKAAN" library on a podium under a tiled hip roof, hostel "BLOK B"
+  with window hoods, floor bands, an entrance canopy, a stair tower and roof water tanks, a
+  bus shelter, rain trees and coconut palms, dashed road lines, pavements, and street lamps on
+  the far side of each road from the camera (on the near side they stood in the 0.70–0.84
+  shots). Every static piece is painted with vertex colours and merged into one mesh
+  (`createPainter`), so the campus is one draw call; signs (`signTexture` in `textures.js`,
+  painted at the board's own shape) and the night lights are separate. Lamp bulbs and the
+  kafe's bulbs warm up with `nightAmount`, with one `Points` glow. The hostel front stays at
+  z −45 with the 24 panes `urgent.js` lights, and roof heights still match the card tethers.
+  Material fix: the trail looked lemon because its additive glow tube added over the amber
+  core; the core now draws after the glow (`renderOrder`). **Reduced motion**
+  (`prefers-reduced-motion`): no Lenis, no glide; the scroll picks one of eight `STILLS`
+  (`timeline.js`, one per story line, the last is the hero), the camera cuts there and the
+  canvas fades in from green (`[data-stills]` in `flythrough.css`). **Profiling:** the frame
+  loop skips drawing when the story and window size have not changed (an idle page drew
+  every frame before), and `warmUp()` in `main.js` draws everything once after the first
+  update, so shaders and uploads no longer stall the frame when the campus first appears.
+  `gable()` uses a three-sided cylinder instead of `ExtrudeGeometry` (16 kB smaller bundle).
+  Still open: framing for narrow phones (the order tracker and the row of cards are cut at
+  390px). **The homepage is exempt from the house rules** (user, 1 December
+  2026): Vite is allowed there and it uses its own "Campus Bloom" look (green/amber/cream, Inter)
+  instead of the Manis tokens. **Kept off `/` until the final FYP presentation** (not shown at the
+  progress presentation). The camera's near plane follows the shot (`fitNearPlane` in `main.js`:
+  a tenth of the distance to the look target, 5 mm–10 cm), so the last keyframe can sit 3 cm from
+  the phone and fill any window shape while wide shots keep their depth precision.
+- **Trader card** (`partials/trader-card`, `profile.css` TRADER CARD, `public/js/trader-card.js`):
+  the profile opens on a campus trader card hanging from a lanyard clip: purple laminate with the
+  stall's awning along its top, initials in the photo spot, name, matric number and UiTM email.
+  Sellers see "Campus trader" and three figures worked out on request in `ProfileController@edit`
+  (live listings via `listings()->available()`, `averageRating()`, `reviewCount()`; nothing
+  stored) plus Urgent requests On/Off; buyers see "Campus buyer" and an invitation to upload a QR.
+  The DuitNow QR is clipped to the card's side with a paper clip (the Selling panel keeps the text
+  status only); without one, a dashed slot links to `#qr_code`. On load the card drops onto its
+  lanyard and a laminate shine sweeps once; editing the name updates the card's name and initials
+  live (textContent) and the shine runs again after typing pauses. Reduced motion: still card.
+- **Scrollbar gutter** (`main.css`, `html { scrollbar-gutter: stable; }`): Windows scrollbars take
+  ~16px, so a long page (Home) was narrower than a short one (Urgent) and the centred main
+  navigation jumped about 8px between them. The gutter is now always reserved.
 
 ### Current prototype alignment
 
@@ -238,7 +483,9 @@ is the only loud thing.
   unread badge and `notifications` table. The phone-notification (Web Push) setting now sits in
   the Profile page's Selling panel, shown to sellers only.
 - The shared guest, signed-in and Admin headers use the combined marketplace/urgent request image mark
-  with the “SoSmart” name on its right. The signed-in brand returns to `/browse`.
+  with the “SoSmart” name on its right. Every brand link returns to the landing page `/` (the
+  stall); signed in, the Home tab is the way to the `/browse` feed (changed 23 November 2026 at the
+  user's request).
 - The Urgent Request panel links to the working UC14 five-minute request form. Urgent request
   screens use stronger amber styling and a dedicated navigation item.
 - Prototype-only Lowest price / Highest rated controls were omitted because their behaviour has
@@ -264,6 +511,7 @@ is the only loud thing.
 | Blade prints `@if` literally when written directly after a word | Start directives after whitespace/newline |
 | Badge shape exists only in a page-specific stylesheet | Keep shared shape in `components.css`; load the correct status colour stylesheet |
 | Changed CSS appears unchanged in the browser cache | Keep file-modification query versions on local assets |
+| A 3D stall part pokes through another, or the stall goes flat | Build it in one `preserve-3d` box so the browser sorts depth; never put `opacity`, `filter`, `clip-path` or `overflow` on `.stall-scene`, the roof or the counter (any of them flattens the 3D) |
 
 ---
 
@@ -488,8 +736,9 @@ Meaningful times have explicit names: `email_verified_at`, `order_date`, `delive
   `selling.toggle`; the Selling list shows only Edit and Delete.
 - Delete is a soft delete (`deleted_at`) confirmed in the themed danger dialog. It works even
   when orders exist, keeps the photo for order history, and cannot be undone by the seller. A
-  deleted listing returns 404 for edit/toggle/delete/detail/order and no longer matches
-  urgent requests. An admin-removed listing still cannot be deleted by the seller.
+  deleted listing returns 404 for edit/toggle/delete/detail and no longer matches urgent
+  requests; a Place order posted from a form opened before the Delete is refused with the
+  "withdrawn" message instead (the order route binds `withTrashed()`; no order is created). An admin-removed listing still cannot be deleted by the seller.
 - All writes load through `$seller->listings()`, so another seller's listing returns 404.
 
 ### Normal order lifecycle
@@ -505,6 +754,13 @@ pending ──seller declines──> cancelled
 ```
 
 - `agreed_price` and seller are snapshotted from the listing, never accepted from request input.
+- Whether a listing can be ordered is one rule, `Listing::orderRefusalFor($buyerId)`: own listing,
+  withdrawn (paused, seller-deleted or admin-removed) or seller account not verified. The listing
+  page asks it to choose the form or a notice; `Order::fromListing()` asks it again on the locked
+  row and throws `ListingNotOrderable` with the reason. A listing paused, deleted or removed between
+  page load and Place order is therefore refused with a message, never a 404 and never an order.
+  The controller only shows the message. The seller's account row is read, not locked (suspension
+  locks its own row; the window is negligible).
 - A listing may instead contain 2–10 seller-defined named choices. Its `price` is atomically kept
   at the cheapest choice for “From” displays. The buyer must select an option; checkout resolves
   the current option through that listing and snapshots both its name and price on the order.
@@ -537,9 +793,29 @@ pending ──seller declines──> cancelled
 - A screenshot is evidence for review, not proof that money settled; the seller's bank remains
   the source of truth.
 
+### Order step (whose move it is)
+
+`Order::step()` is the one place that combines `orders.status` and `payments.status` into one of
+eight moments, the `App\Enums\OrderStep` enum: `Placed`, `AwaitingPayment`, `ReceiptToCheck`,
+`ReceiptRejected`, `InProgress`, `Delivered`, `Completed`, `Cancelled`. Each step knows whose move
+it is (seller: Placed, ReceiptToCheck, InProgress; buyer: AwaitingPayment, ReceiptRejected,
+Delivered; nobody: Completed, Cancelled) and its light on the five-bulb string (1–5, none when
+cancelled). `needsBuyerAction()` / `needsSellerAction()` ask the step.
+
+Every order screen reads from it: the big word and "Step n of 5" (`partials/order-head`), the
+list-row line (`partials/order-turn`), the lights (`partials/order-lights`, which keeps only bulb
+labels and times), the next-step panels and the action buttons on both order pages. The words
+per step and viewer live in `lang/en/order-steps.php` (word, row, panel; `''` row prints
+nothing); `Order::stepWords($viewer)` fills in names and the total, and views add "Your move"
+when it is the viewer's step. Adding a moment means editing the enum, `step()` and that file.
+Cancel keeps `canBeCancelled()`; the stored status badge and the seller's meeting-point panel
+still read `status` (they describe stored status, not whose move). `PaymentController`'s payable
+check is unchanged.
+
 ### Selling action badge
 
-The gold Selling count includes each order once when it is:
+The gold Selling count (`scopeNeedsSellerAction`, SQL so it does not load every order; a test
+checks it agrees with `step()` for all eight moments) includes each order once when it is:
 
 - `pending` and awaiting accept/decline;
 - `accepted` with a pending receipt awaiting review; or
@@ -592,18 +868,31 @@ buyer no longer compares and chooses offers.
 - Targets are verified sellers who:
   - enabled `sellers.is_available`;
   - are not the buyer; and
-  - have an available listing in that category.
+  - have an available listing in that category (`Listing::available()`: not paused, not
+    admin-removed, not deleted, seller verified).
+- This matching rule lives in one section of `UrgentRequest` with three ways in, all built from
+  `Seller::available()` and `Listing::available()`: `matchingSeller($seller)` (requests for a
+  seller: Available work and the navigation count), `targetSellers()` (sellers for a request: the
+  posted "matched N sellers" message and phone alerts) and `matchesSeller($id)` (one seller, one
+  request: `acceptBy()` under the lock and the push job's re-check). A feature test checks that
+  all three agree for eligible, opted-out, no-listing, other-category, paused, removed, deleted,
+  suspended and own cases.
 - `sellers.is_available` controls urgent requests only. It never hides ordinary listings.
 - Posting lists the request in every matching seller's Available work feed; matching subscribed
   devices also receive queued best-effort Web Push alerts when the `webpush` worker is running.
 - A seller cannot accept their own urgent request.
 - UC19 is the seller-only Available work feed: each live matching request shows “Buyer pays
-  RMx” and one **Accept** button, which opens a confirm dialog (“Accept for RMx?”). The feed and
-  the POST `/urgent-requests/{id}/accept` use the same matching rule, so guessing a URL cannot bypass
-  eligibility: an own or non-matching request is a 404.
+  RMx” and one **Accept** button, which opens a confirm dialog (“Accept for RMx?”). The POST
+  `/urgent-requests/{id}/accept` returns 404 only for the seller's own request or an unknown id.
+  Eligibility is enforced by `acceptBy()` under the lock, so guessing a URL cannot bypass it; a
+  seller who stopped matching (urgent requests turned off, last listing in the category paused)
+  after the feed loaded gets a message instead of a 404 (user's decision, 1 December 2026; it
+  reveals only that a request id exists).
 - UC20 Accept Request (`UrgentRequest::acceptBy()`) locks the urgent request row, then refuses a request
   that is already closed (“Another seller has already accepted this request.”), expired (“This
-  request has expired.”), the seller's own, or without a price. Otherwise it closes the urgent request
+  request has expired.”), the seller's own, or without a price, and finally a seller who no longer
+  matches (“You can no longer accept this request. You need urgent requests turned on and an
+  available listing in this category.”). Otherwise it closes the urgent request
   and creates one order at `accepted` with `agreed_price` = the buyer's price and quantity `1`.
   First seller wins: a second seller who taps at the same moment waits on the lock and then gets
   the “already accepted” message. UNIQUE(`orders.urgent_request_id`) is the database backstop.
@@ -686,69 +975,66 @@ Apply these consistently in new controllers:
 
 ## 9. Use cases and implementation status
 
-On 12 November 2026 the old UC14 Accept Response was removed and Respond Request renamed Accept
-Request (see §6 Urgent Request design). Everything after it moved up one number, so the
-inventory is now **29 use cases, UC01–UC29** (old UC15–UC30 = new UC14–UC29). Code comments,
-routes, CSS and test headers, the SRS, the SDD and `SoSmart DIAGRAMS.drawio` (UCD, AD, SSD pages)
-all use the new numbers. Dated §12 entries before 12 November keep the numbers of their time.
+On 8 December 2026 the inventory was split so that each use case holds one activity (SRS review
+checklist, MyDEBT/CometCrew format). It is now **33 numbered use cases, UC01–UC33**, where the two
+Manage use cases are groups split into a/b/c/d leaves (UC18a–d, UC29a–d), giving 39 leaf use cases.
+New: UC02 Verify Account («include» of UC01), UC05 Change Password, UC06 Upload DuitNow QR and UC07
+Update Urgent Request Availability (each «extend» UC03 View Profile). Renamed: Accept Incoming Order →
+**Verify Incoming Order** (accept or decline), Moderate Product and Service → **Update Product and
+Service Status**, Moderate Review → **Update Review Status**. Admin joins UC09 View Product and
+Service. Either/or actions stay one use case named Verify…/Update … Status. Pause/resume is part of
+UC18c Edit. Code comments, route comments, CSS and test headers, the SRS, the SDD and the drawio
+diagrams use these numbers; earlier §12 entries keep the numbers of their time (the 12 November
+UC01–UC29 numbering and the 27 October 30-use-case numbering are historical).
 
-On 27 October 2026 the use-case inventory was replaced by the student's supervisor-reviewed
-**30-use-case diagram** (`Smeb Clodd.drawio`; numbered copy “SMEBS UCD (numbered UC01-UC30).drawio”).
-Supervisor rule: a “Manage …” use case must cover full CRUD; otherwise the operations are
-separate use cases. Both Manage use cases below satisfy it. Log In is not a use case on the
-diagram; being logged in is a precondition. Numbers follow the diagram's reading order (left
-column top to bottom, then right column). The older 19-use-case numbering (UC01–UC19) in §12
-evidence entries and some test class names is historical and does not match these numbers.
-Since 10 November 2026 every code comment, route comment, CSS section header and test header uses
-the numbering below; `routes/web.php` labels every route group with its use case(s), so it doubles
-as the traceability index from diagram to code.
+Supervisor rule: a “Manage …” use case must cover full CRUD; otherwise the operations are separate
+use cases. Log In is not a use case; being logged in is a precondition. `routes/web.php` labels
+every route group with its use case(s), so it doubles as the traceability index from diagram to code.
 
-| UC | Use case | Actor(s) | Covers | Main implementation |
-|---|---|---|---|---|
-| UC01 | Register Account | Buyer, Seller | registration + email OTP | `Auth\RegisterController`, `Auth\VerifyOtpController`, `EmailOtp` |
-| UC02 | View Profile | Buyer, Seller | profile page | `ProfileController@edit` |
-| UC03 | Edit Profile «extend» UC02 | — | details, password, DuitNow QR (becomes Seller), urgent requests, phone-notification setting | `ProfileController` POST actions, `partials/push-settings` |
-| UC04 | View Receipt | Buyer, Seller | | `PaymentController@receipt` |
-| UC05 | View Product and Service | Buyer | list + details | `ListingController@index/show` |
-| UC06 | Place Order | Buyer | | `OrderController@store` |
-| UC07 | View Order | Buyer | list + details | `OrderController@index/show` |
-| UC08 | Cancel Order | Buyer | | `OrderController@cancel` |
-| UC09 | Make Payment | Buyer | view payment, pay by QR, upload receipt | `PaymentController@create/store` |
-| UC10 | Mark as Received | Buyer | | `OrderController@confirmReceipt` |
-| UC11 | Leave Review | Buyer | | `ReviewController`, `Order::leaveReview()` |
-| UC12 | Create Urgent Request | Buyer | | `UrgentRequestController@create/store` |
-| UC13 | View Urgent Request | Buyer | own request list + detail | `UrgentRequestController@index/show` |
-| UC14 | Manage Product and Service | Seller | create, view, edit (incl. pause/resume), soft delete | `Seller\ListingController` |
-| UC15 | View Incoming Order | Seller | list + details | `Seller\OrderController@index/show` |
-| UC16 | Accept Incoming Order | Seller | accept or reject | `Seller\OrderController@accept/decline` |
-| UC17 | Verify Payment | Seller | accept or reject receipt | `Seller\PaymentController` |
-| UC18 | Mark as Delivered | Seller | | `Seller\OrderController@markDelivered` |
-| UC19 | View Available Request | Seller | | `AvailableUrgentRequestController@index` |
-| UC20 | Accept Request (was Respond Request) | Seller | accept the buyer's price; first seller wins; creates the order | `AvailableUrgentRequestController@accept`, `UrgentRequest::acceptBy()` |
-| UC21 | View Dashboard | Admin | | `Admin\DashboardController` |
-| UC22 | View Users | Admin | list + details | `Admin\UserController@index/show` |
-| UC23 | Update Account Status | Admin | verify, suspend or reinstate a student account | `Admin\UserController@verify/suspend/reinstate` |
-| UC24 | Moderate Product and Service | Admin | listing list + details, remove, restore | `Admin\ListingModerationController` |
-| UC25 | Manage Category | Admin | create, view, edit, delete | `Admin\CategoryController` |
-| UC26 | View Reviews | Admin | | `Admin\ReviewModerationController@index` |
-| UC27 | Moderate Review | Admin | remove, restore | `Admin\ReviewModerationController@remove/restore` |
-| UC28 | View Order and Payment | Admin | list + details, read-only | `Admin\TransactionController` |
-| UC29 | View Urgent Request Details | Admin | list + details, read-only | `Admin\UrgentRequestMonitorController` |
+| UC | Use case | Actor(s) | Main implementation |
+|---|---|---|---|
+| UC01 | Register Account «include» UC02 | Buyer | `AuthRegisterController`, `EmailOtp` |
+| UC02 | Verify Account | Buyer | `AuthVerifyOtpController` |
+| UC03 | View Profile | Buyer, Seller | `ProfileController@edit` |
+| UC04 | Edit Profile «extend» UC03 | Buyer, Seller | `ProfileController@updateDetails` |
+| UC05 | Change Password «extend» UC03 | Buyer, Seller | `ProfileController@updatePassword` |
+| UC06 | Upload DuitNow QR «extend» UC03 (becomes Seller) | Buyer, Seller | `ProfileController@updateQr` |
+| UC07 | Update Urgent Request Availability «extend» UC03 | Seller | `ProfileController@updateAvailability` |
+| UC08 | View Receipt | Buyer, Seller, Admin | `PaymentController@receipt` |
+| UC09 | View Product and Service | Buyer, Admin | `ListingController@index/show`, `AdminListingModerationController@index/show` |
+| UC10 | Place Order | Buyer | `OrderController@store` |
+| UC11 | View Order | Buyer | `OrderController@index/show` |
+| UC12 | Cancel Order | Buyer | `OrderController@cancel` |
+| UC13 | Make Payment | Buyer | `PaymentController@create/store` |
+| UC14 | Mark as Received | Buyer | `OrderController@confirmReceipt` |
+| UC15 | Leave Review | Buyer | `ReviewController`, `Order::leaveReview()` |
+| UC16 | Create Urgent Request | Buyer | `UrgentRequestController@create/store` |
+| UC17 | View Urgent Request | Buyer | `UrgentRequestController@index/show` |
+| UC18a–d | Manage Product and Service: Add / View / Edit (incl. pause, resume) / Delete (soft) | Seller | `SellerListingController` |
+| UC19 | View Incoming Order | Seller | `SellerOrderController@index/show` |
+| UC20 | Verify Incoming Order (accept or decline) | Seller | `SellerOrderController@accept/decline` |
+| UC21 | Verify Payment (verify or reject receipt) | Seller | `SellerPaymentController` |
+| UC22 | Mark as Delivered | Seller | `SellerOrderController@markDelivered` |
+| UC23 | View Available Request | Seller | `AvailableUrgentRequestController@index` |
+| UC24 | Accept Request | Seller | `AvailableUrgentRequestController@accept`, `UrgentRequest::acceptBy()` |
+| UC25 | View Dashboard | Admin | `AdminDashboardController` |
+| UC26 | View Users | Admin | `AdminUserController@index/show` |
+| UC27 | Update Account Status (verify, suspend, reinstate) | Admin | `AdminUserController@verify/suspend/reinstate` |
+| UC28 | Update Product and Service Status (remove, restore) | Admin | `AdminListingModerationController@remove/restore` |
+| UC29a–d | Manage Category: Add / View / Edit / Delete | Admin | `AdminCategoryController` |
+| UC30 | View Reviews | Admin | `AdminReviewModerationController@index` |
+| UC31 | Update Review Status (remove, restore) | Admin | `AdminReviewModerationController@remove/restore` |
+| UC32 | View Order and Payment | Admin | `AdminTransactionController` |
+| UC33 | View Urgent Request Details | Admin | `AdminUrgentRequestMonitorController` |
 
-Removed from the system on 27 October 2026: **View Notifications** (inbox) and **Update Offer**.
-Admin's link to View Product and Service was folded into UC24 on 27 October 2026: the Admin
-listing list and details are the opening steps of UC24, so each description has one actor.
-On 28 October 2026 UC23 (was Suspend User), UC24 (was Remove Product or Service) and UC27 (was
-Remove Review) were renamed so each name covers its opposite action (reinstate, restore) instead
-of hiding it in an alternative course; none is called “Manage” because Admin cannot create or
-delete users, listings or reviews. The Admin sidebar and headings follow: “Users” (was “Manage
-users”) and “Products & services” (was “Listings”).
+Phone notifications (Web Push setup on the Profile page) are deliberately not a use case for now:
+the student is still confirming how to present them (8 December 2026).
 
 `include` means always; `extend` means optional/conditional.
 
 ### Next build order
 
-1. Review Buyer 06 Confirm Order because its extra confirmation screen changes the current UC06 Place Order
+1. Review Buyer 06 Confirm Order because its extra confirmation screen changes the current UC10 Place Order
    direct-submit flow; do not introduce it as a silent styling change.
 2. Continue visual alignment through the remaining use cases; when a prototype sketch is absent,
    extend its established theme without inventing new system behaviour.
@@ -765,13 +1051,17 @@ when its controller, authorization, routes, views, invalid paths, and tests exis
 |---|---|
 | `Student::asBuyer()` | `firstOrCreate` buyer; call only from writes because GET must not create rows |
 | `Student::asSeller()` | creates seller subtype when a valid QR is uploaded |
-| `Order::fromListing(...)` | locks the listing, validates any option through it, and snapshots seller, selected option and price; request cannot choose a price |
+| `Order::fromListing(...)` | locks the listing (including soft-deleted rows), refuses through `orderRefusalFor()` on the locked row with `ListingNotOrderable`, validates any option through it, and snapshots seller, selected option and price; request cannot choose a price |
+| `Listing::orderRefusalFor(?int $buyerId)` | null, or `REFUSED_OWN` / `REFUSED_WITHDRAWN` / `REFUSED_SELLER_UNAVAILABLE`; the one ordering rule shared by the listing page and checkout. `isOrderable()` is `orderRefusalFor(null) === null` |
+| `ListingNotOrderable` (`app/Exceptions`) | carries `reason` and the buyer-facing message; separate from the plain `RuntimeException` used for an invalid option |
 | `Order::fromUrgentRequest(UrgentRequest, Seller)` | creates urgent-request-derived order at accepted, quantity 1, price = buyer's `compensation`; call through `UrgentRequest::acceptBy()` |
 | `Order::transitionTo(...)` | locks/reloads and is the only lifecycle gate |
 | `Order::canBeCancelled()` | false after verified payment |
 | `Order::decline()` | seller decline only from current pending state |
-| `$order->needsSellerAction()` / query scope | one shared rule for badge, tabs, and filter |
-| `$order->needsBuyerAction()` | buyer's move (pay, re-upload, confirm receipt); row marker and next-step panel only |
+| `Order::step()` → `OrderStep` | the one combination of order and payment status into eight moments; `whoseMove()`, `light()`, `lightLabel()` |
+| `$order->stepWords($viewer)` | word, row (null = nothing), panel and `yours` for 'buyer'/'seller', from `lang/en/order-steps.php` |
+| `$order->needsSellerAction()` / query scope | `step()->whoseMove() === 'seller'`; the SQL scope serves the badge, tabs and filter and is tested against `step()` |
+| `$order->needsBuyerAction()` | `step()->whoseMove() === 'buyer'` (pay, re-upload, confirm receipt); row marker and next-step panel only |
 | `Order::total()` | exact `bcmul`, never float money arithmetic |
 | `Order::autoCompletable()` scope | selects delivered orders older than 60 minutes; no job runs it yet |
 | `Order::leaveReview()` | locks completed order and creates its one final buyer review |
@@ -783,9 +1073,11 @@ when its controller, authorization, routes, views, invalid paths, and tests exis
 | `Listing::removeByAdmin()` / `restoreByAdmin()` | changes guarded visibility without deleting history or seller availability |
 | `Review::removeByAdmin()` / `restoreByAdmin()` | hides/restores feedback while retaining the one-review audit row |
 | `UrgentRequest::raise(Buyer, categoryId, price, ?description)` | creates and refreshes so database defaults are available; price is required |
-| `UrgentRequest::acceptBy(Seller)` | locks the request; refuses closed/expired/own/unpriced; closes it and creates one order atomically (first seller wins) |
+| `UrgentRequest::acceptBy(Seller)` | locks the request; refuses closed/expired/own/unpriced/no-longer-matching; closes it and creates one order atomically (first seller wins) |
 | `UrgentRequest::live()` / `lapsed()` | checks both status and expiry truth |
-| `UrgentRequest::targetSellers()` | verified, opted-in, matching-listing sellers except buyer |
+| `UrgentRequest::matchingSeller(Seller)` scope | requests this seller matches (not expiry-filtered; add `live()`); Available work and the navigation count |
+| `UrgentRequest::targetSellers()` | verified, opted-in, matching-listing sellers except buyer; posted count and phone alerts |
+| `UrgentRequest::matchesSeller(int)` | fresh yes/no for one seller; `acceptBy()` and the push job re-check |
 | `Listing::delete()` (SoftDeletes) | seller soft delete; stamps `deleted_at`; `Listing::withTrashed()` reads deleted rows |
 
 ---
@@ -871,6 +1163,413 @@ These are resolved behaviours that must not regress:
 ---
 
 ## 12. Test evidence
+
+8 December, flythrough Stage 6 (models, materials, reduced motion, profiling; details in §4
+"Landing flythrough"): `vite build` passes (main chunk 760 kB / 212 kB gzip, against 776 kB
+before `ExtrudeGeometry` was replaced). Playwright (Chrome, debug slider, 1440×810) at story 0,
+0.19, 0.25, 0.45, 0.5, 0.56, 0.6, 0.62, 0.66, 0.68, 0.7, 0.72, 0.77, 0.84, 0.9, 0.93 and 0.975,
+compared with "before" shots of the blockout: kafe, library, hostel, bus shelter, trees, signs
+and lamps in place; lamps glow at night; trail amber, not lemon. Fixed after the first pass:
+lamp poles in the middle of the 0.70, 0.77 and 0.84 shots (moved to the far side of the road),
+a lamp head over the order tracker, the library sign hidden under its eave (moved onto the
+canopy), the sign letters stretched (now painted at the board's shape), the shelter's dark back
+panel facing the camera at 0.25, and a lamp in front of the KAFE SISWA sign. The first warm-up
+ran before the student markers had their per-instance colours and hid every marker; it now
+runs after the first update, and Aina and the others show at 0.68–0.72 on 1440×810 and 390×844.
+Ending unchanged: first covered frame 0.985 (1440×810) and 0.984 (390×844), as before.
+Profiling, plain page, real wheel scroll through the film (WebGL draw calls counted by wrapping
+the draw functions from outside the app): idle for 2 s, 0 of 242 frames drew; scrolling,
+median frame 8.3 ms, 95th percentile 16.6 ms, at most 40 draw calls and 24,214 triangles in a
+frame (median 22 and 18,236). Before the warm-up, frames of 42–83 ms came at scroll 718–956 px
+(the campus first in view) on every run; after it, the worst frames were 25 and 33.5 ms, at no
+fixed place. Reduced motion (Playwright `reducedMotion: 'reduce'`, 1440×810): no Lenis class,
+stage pinned, eight stills each with its own line ("Scroll to explore" on the first, the hero
+not inert on the last), the canvas at about 0.55 opacity 150 ms after each change (fading in),
+and in the profile only 6 frames drew during the whole scroll. No page errors in any run.
+`FlythroughDevPageTest` + `LandingPageTest` on MySQL: 6 tests, 65 assertions, passed (the full
+suite was not rerun: no PHP changed).
+
+1 December, flythrough Step 1 (blockout and camera path, dev page only): `npm run build` passes
+(Vite 8.4, three 0.187; main chunk 562 kB / 141 kB gzip, almost all Three.js; debug chunk
+26 kB, downloaded only with `?debug=1`). Browser check (Chrome, 1568×726) at progress 0, 0.25,
+0.5, 0.6, 0.7, 0.84, 0.93 and 1: board close-up, campus reveal, overview, hostel/sky, cafeteria,
+hostel approach, phone in view, phone screen filling the height; overview camera shows the whole
+path; Next/Previous keyframe jump 0.25 → 0.33 and back to 0.12; "Copy this view" at 0.12 returned
+exactly that keyframe's numbers; no console messages. `FlythroughDevPageTest` + `LandingPageTest`:
+6 tests, 65 assertions passing. The full suite was not rerun: no flow changed.
+Same day, path tuning: 0.66 lowered from 42 m to a 22 m view over campus; 0.70 moved to the road
+side so the cafeteria's face (not its roof) is in frame; 0.77/0.84 moved to the open east side of
+the road; 1.00 moved to 3 cm from the screen with the adaptive near plane. Re-checked at 0.63,
+0.66, 0.68, 0.70, 0.735, 0.77, 0.84, 0.97, 1 and 0: screen fills the 1568×772 window at 1, the
+close-up at 0 is unchanged, no console errors.
+Same day, Stage 2 (scroll): `npm run build` passes (gsap 3.15, lenis 1.3; main chunk 699 kB /
+192 kB gzip). Node check of the pacing table: story → scroll → story round trip error 1e-16,
+monotone, ends 0 and 1; scroll per story 1.92 at the notice board and handoff, 1.69 at cards
+landed and beacon launch, 0.77 between. Chrome at 1568×772 (page 6,237 px = 6 screens + end
+block): the wheel pins the stage (top 0) and drives the camera; scroll 0.120 gave story 0.071
+(notice-board dwell); slider to 0.6 took control without moving the page, a wheel scroll handed
+it back and removed `p` from the URL; scrolling to the end unpinned the stage onto the end block;
+scrolling back to 0 returned the story to 0.000 (Notice board close-up); no console errors on
+the debug or plain page. Seen: with Lenis + scrub 1 + damping the camera trails the scroll by
+about a second (story 0.964 wanted vs 0.880 shown), so at the very end the stage starts to
+unpin before the camera finishes; Stage 5's hero handoff must sit inside the pinned range.
+Same day, Stage 3 (Acts 1–2): `npm run build` passes (main chunk 716 kB / 197 kB gzip).
+Playwright (Chrome, 1440×810, debug slider in control, paths and panel hidden) at story 0, 0.05,
+0.25, 0.275, 0.29, 0.305, 0.32, 0.34, 0.35, 0.37, 0.40, 0.43, 0.45, 0.49 and 0.52: board
+close-up with readable flyers, pins and tear-off tabs; "Scroll to explore" at 0; "Scattered
+across notice boards." at 0.05; Food runner curling off the board at 0.29; paper crossfading into
+the Print & bind card mid-air at 0.32; all four cards in one row under "Now in one place." at
+0.37; cards spreading out at 0.43; all four landed over cafeteria, library, hostel and bus stop
+with tethers under "Food, transport, printing, and more, from fellow students." at 0.49 (after
+tilting the 0.50 keyframe's look up from y 2 to 5.5, which had cut the hostel card off); no page
+errors. First pass found the Stage 1 camera looking away from the flyers; keyframes 0.25–0.42
+were redrawn. `FlythroughDevPageTest` + `LandingPageTest`: 6 tests, 65 assertions passing, but
+the run took 146 s against 12 s earlier the same day (no PHP changed in Stage 3; MySQL showed no
+open test connection while it waited, so the slowdown is environmental and still unexplained).
+Later found: a game using 6 GB RAM and most of the CPU had been running since 5:12 PM.
+Same day, Stage 4 (Act 3): `vite build` passes (main chunk 733 kB / 202 kB gzip). Playwright
+(Chrome, 1440×810, slider in control) at story 0, 0.25, 0.3, 0.49, 0.52, 0.545, 0.562, 0.565,
+0.57, 0.59, 0.605, 0.625, 0.64, 0.645, 0.665, 0.67, 0.685, 0.72, 0.78, 0.80, 0.84 and 0.88:
+warm board, golden reveal, sunset landing, teal dusk with the hostel window lit, the goods card
+flipping edge-on to the amber Urgent Request card (0.562 → 0.57), the beacon on its beam (0.605),
+two crisp amber rings with markers lit inside them (0.64), "Aina accepted ✓" with the others
+dimming (0.67–0.685), the camera following Aina down the road with the trail behind her (0.72,
+0.80) and at the hostel entrance next to the handoff phone (0.88); overlay lines "Need it now?",
+"Send an Urgent Request." and "Someone nearby is on it." in place; no page errors. Fixed after
+the first pass: the paper-to-amber crossfade showed both cards' text at once (now a flip, also
+used for accept); the window glow was cut by the wall (moved 1.4 m out); the dusk sky passed
+through mauve (now teal); the rings were muddy and faded too soon (thin 0.97–1 band, brighter
+amber, `1 − t²` fade); the trail was lemon with a khaki band (amber core, thinner brighter edge);
+the board looked sepia (afternoon light raised and made less orange). No PHP changed, so the
+PHP tests were not rerun.
+Same day, Stage 5 (the ending): `vite build` passes (main chunk 736 kB / 203 kB gzip). Node check
+of the camera from story 0.9 to 1: it never passes through the screen (closest 2.03 cm) and never
+backs away after 0.95; scroll 0.92 already gives story 1 (`END_HOLD`). Playwright, debug slider:
+at 1440×810 the window is first covered at story 0.985, 2560×1080 at 0.988, 390×844 at 0.984; at
+that frame, with the hero hidden, about 200 sample points of the 3D canvas are all `#173f2a`, and
+with it shown all nine sample points are `#173f2a`, so the switch cannot be seen; the frame
+before (0.984 at 1440) is not covered and the hero stays off. Real wheel scroll on the plain page:
+at the end of the pin the hero is `is-covering`, not `inert`, its words at opacity 1; the first
+Tab focuses "Browse Marketplace" with a visible amber ring; scrolling on, the stage unpins into the
+green footer (page bottom 4,779 px at 810 tall). No sideways scroll at any size; no page errors.
+First pass found the glowing buyer washing out the push-in, the phone at neck height, the order
+card running off a 390px screen and paper covering the card text mid-change; all fixed and
+re-shot (0.295, 0.31, 0.325, 0.89, 0.93, 0.96, 0.975, heroes at all three sizes).
+
+Same day, story retold to the problem statement (group chats, trust, tracking): `vite build`
+passes (main chunk 745 kB / 206 kB gzip). Playwright, debug slider at 1440×810, shots at 0, 0.05,
+0.08, 0.11, 0.15, 0.19, 0.25, 0.29, 0.31, 0.315, 0.33, 0.345, 0.37, 0.45, 0.68, 0.70, 0.72, 0.76,
+0.78, 0.80, 0.83, 0.86, 0.89, 0.95, 0.975 and 1.0: the phone on the planked table is readable at 0
+with the buyer's question just above the bottom; at 0.08 it has been pushed near the top, at 0.11
+it is gone; at 0.25 all four floating chats with their name pills stand over the field with the
+table and phone in front; at 0.29 Aina's post lifts out with a green glow; at 0.315–0.345 posts
+turn edge-on and the cards open out (no double text); at 0.345 three cards are in the row and the
+chatter is fading; at 0.45 the landed cards show "✓ Verified student" and ratings; at 0.70 the
+tracker reads "Aina accepted ✓" clear of the story line; 0.72 Paid, 0.80 In progress, 0.86
+"Delivered to Block B"; at 0.975 the phone screen shows the delivered order with four ticked
+steps; at 1.0 the hero shows the new facts and the delivered order card. 390×844: phone and chat
+readable at 0 and 0.08; at 0.25 two of the four chats fit the narrow view (the row of cards at 0.37
+was already cut at this width before; Stage 6 can frame phones separately); the 0.78 line sits
+bottom right, clear of the tracker; hero fits. Seamless-ending check rerun: first covered frame
+0.985 (1440×810) and 0.984 (390×844), every canvas sample under the hero `#173f2a`, no sideways
+scroll. Real wheel scroll on the plain page: through the chats a median frame of 8.4 ms (95th
+percentile 17.8 ms) on this machine; at the pin end the hero is covering, not inert, words at
+opacity 1; first Tab is "Browse Marketplace"; scrolling back to the top rebuilds the opening
+(buyer's question back on screen); no page errors or console warnings. First pass found the
+tilt-up snapping just after 0.10 (look target too close), both texts showing during the
+post → card crossfade, the green-less pop invisible on the cream sky, and the tracker under the
+0.68 and 0.78 story lines; all fixed and re-shot. `FlythroughDevPageTest` + `LandingPageTest` on
+MySQL: 6 tests, 65 assertions, passed (the full suite was not rerun: no PHP changed).
+
+2 December, flythrough account bar and Skip intro (details in §4 "Landing flythrough"):
+`vite build` passes. Playwright: at 1440×810, 390×844 and 360×640 the bar fits with no
+sideways scroll (the logo-only form is kept for screens under 360px); Tab order from the top
+is Log in, Register, Skip intro. Skip intro: the hero fades in over the opening frame (shot
+at 150 ms shows the phone under the fading hero, no fast-forward), the hero is not inert,
+`data-skipped` is cleared after the fade, focus is on the hero title, and the next Tab is
+Browse Marketplace. Hero after Skip intro clears the bar and fits the screen at 1440×810,
+1366×657, 1280×720, 390×844, 375×667 and 360×640 (before the fix, at 360×640 the bar covered
+the hero's "SoSmart" line and the facts were cut off at the bottom). Bar readable over the
+opening table, the 0.47 cards, the 0.62 night scene and the hero. Register glow (debug
+slider): not glowing at 0.40, starts about 0.36 s after the slider moves to 0.47, ends after
+its 1.8 s animation, does not repeat while staying in the 0.45–0.50 window, and glows again
+after going back to 0.30. A mouse wheel over the Log in / Register pill still scrolls the
+page (1,000 px), and Log in opens `/login`. Real wheel scroll: no errors, median frame 8.3 ms,
+hero covering at the pin end, scrolling back to the top restores the opening. Blade rendered
+with a signed-in user shows "Go to Marketplace" and no Register; signed out shows Log in and
+Register. PHP tests not rerun (no PHP changed; the dev route does not exist in tests).
+
+1 December, flythrough dropped at the user's request (details in §4 "Landing hero layout"): the
+hero is back to one screen with the copy on the left and the stall on the right, a bit bigger; the
+stall's camera is fixed, so only the tags swing with the mouse. Removed: the sticky stage, the
+`data-flythrough` marker, home.css FLYTHROUGH and the flight code in `market-scene.js`
+(`--stall-z` and the mouse-driven `perspective-origin` with it). Browser checks (Playwright,
+Chrome): at 1366×800, 1920×1080 and 390×844 the stall is 654px wide on desktop (was about 600),
+no sideways scroll; moving the mouse across the hero left `.stall-view`'s `perspective-origin` at
+`327px 135px` while `--swing` went from 0 to 2.74deg; no console errors. `LandingPageTest` now
+checks there is no flythrough marker. Full MySQL suite **359 tests, 1,961 assertions**.
+
+1 December, flythrough revised (details in §4 "Landing flythrough"): bigger start, near-full-screen
+end, the copy kept as a card in front of the counter, phones included. Browser checks
+(Playwright, Chrome) at 1366×800, 1920×1080, 820×1180, 390×844 and 360×740, each at the start,
+halfway and the end: `--fly` 0 → 0.5 → 1; the stall starts large on the ground; at the end every
+tag and price is above the card and the card covers only the counter; on stacked screens the card
+starts at the top with the lights behind it and the phone buttons stay on one line (no overflow at
+360px); the Register button in the card is the element under its own centre at the end on desktop
+and phone (clickable); reduced motion leaves the hero without `is-flying`; no console errors.
+No markup or flow change in this step; full MySQL suite **359 tests** passed.
+
+1 December, architecture change 3: one place that knows whose move it is. Before, five view
+pieces (`order-head`, `order-turn`, `order-lights`, both order pages' next-step panels and
+buttons) each rebuilt the order's moment from `status` plus payment status, with their own stage
+lists and wording. Now `Order::step()` returns an `OrderStep` enum (eight moments, whose move,
+light), `lang/en/order-steps.php` holds every word per step and viewer, `Order::stepWords()` fills
+them in, and the views only print; buttons check the step. No visible change was intended: every
+sentence was moved verbatim. Tests (`OrderStepTest`, new): each of the eight order/payment
+combinations is exactly one step; each step's whose-move and light; `needsBuyerAction()` /
+`needsSellerAction()` follow the step; the Selling badge SQL scope agrees with `step()` across all
+eight; every step × viewer has word, row and panel lines; words are filled in for each viewer.
+The existing `OrderTurnDisplayTest`, `TrackOrderTest`, `ManageIncomingOrderTest`,
+`VerifyPaymentTest`, `MakePaymentTest` and `LeaveReviewTest` checks of the on-screen words and
+buttons pass unchanged. The new tests were written before the code but could not be run red first,
+because another `artisan test` process was using `sosmart_testing` at the time. Full MySQL suite
+**359 tests, 1,962 assertions**; 69 routes.
+
+1 December, landing stall rebuilt in real CSS 3D, view-only tags, desktop flythrough; stall
+removed from Log in and Register (details in §4). The user reported the stall's posts sticking out
+through the roof and the stall looking half 2D, half 3D (a flat trapezoid roof with posts painted
+over it). Browser checks (Playwright, Chrome): landing at 1366×800, 1366×768 and 390×844 before
+and after; posts sit under the roof at every width, the side walls no longer show above the roof
+on a phone, no sideways scroll at 390px; the stall turns with the mouse (side walls widen on the
+opposite side); the roof animation runs from `x 0deg` to the computed slope (`x 61.93deg`);
+flythrough `--fly` read 0 / 0.16 / 0.50 / 0.84 / 1.00 at scroll 0 / 292 / 512 / 732 / 952 px, the
+stall ends centred and whole on a 768px-high screen, then the page scrolls to the Urgent section;
+on a phone and under reduced motion the hero has no `is-flying` (normal height 904px at
+1366×800); the stall has 0 links; Log in shows the card alone; no console errors.
+`LandingPageTest` now checks the tag is a card and not a link, the 3D camera, counter and
+flythrough markers, and that Log in and Register show the count without a stall, its stylesheet
+or the sign script. Full MySQL suite **353 tests, 1,866 assertions**. (A first full run the same
+day showed 38 database errors while another session was editing urgent-request code and using
+`sosmart_testing` at the same time; the rerun passed.)
+
+1 December, architecture change 2: one matching rule for urgent requests. Before, "which sellers
+match" was written three ways (`targetSellers()`, a private query in
+`AvailableUrgentRequestController`, an inline copy in `AppServiceProvider` for the navigation
+count), and `acceptBy()` never checked it: Accept was safe only because the controller looked the
+request up through the feed's query. Now `UrgentRequest` owns the rule (`matchingSeller()`,
+`targetSellers()`, `matchesSeller()`), `acceptBy()` checks it under the lock, the controller and
+provider copies are gone, and the push job re-checks through `matchesSeller()`. User decision:
+a seller who stopped matching after the feed loaded gets the message, not a 404 (own request and
+unknown ids stay 404). Tests (`AcceptUrgentRequestTest`, written first and seen failing): the
+three ways agree across nine cases; `acceptBy()` called directly refuses a seller whose only
+listing was paused after loading; over HTTP an opted-out seller and a seller who paused their
+listing after viewing the feed get the message with no order and the request still active; own
+and unknown ids are 404; the navigation count and feed agree with own, expired, closed and
+other-category requests present. The seeder's direct `acceptBy()` uses Danish, who has available
+printing listings and the default `is_available = true` (checked by reading; not re-run). Note: a
+first full run failed with "table already exists / doesn't exist" because another `artisan test`
+process (not started by this session) was migrating `sosmart_testing` at the same time; rerun
+alone after it finished. Full MySQL suite **354 tests, 1,860 assertions**; 69 routes.
+
+1 December, architecture change 1: ordering is decided under the listing lock (approved on the
+architecture plan page). Before, `OrderController::store` checked own/paused/seller-verified and
+`Order::fromListing()` then locked the listing without re-checking, so a listing paused, removed
+or deleted in between could still be ordered. An admin-removed listing showed "This seller is not
+currently accepting orders" (blaming the seller), and a deleted one gave a 404. Now
+`Listing::orderRefusalFor()` is the one rule, asked by the listing page and by `fromListing()` on
+the locked row; `ListingNotOrderable` carries the reason; the controller only shows its message;
+the order route binds `withTrashed()`; the unused `Listing::isOwnedBy()` was removed. Tests
+(`PlaceOrderTest`, written first and seen failing): over HTTP, admin-removed and deleted listings
+report "withdrawn", a suspended seller reports "not accepting orders", own and paused listings
+assert their exact messages; at model level, a listing object loaded while orderable is refused
+after another copy pauses, removes or deletes it, or suspends its seller, and a direct own-listing
+call is refused; the page and checkout share the reason. `ManageListingTest`'s deleted-listing
+order now expects the message instead of 404. The development seeder places no order the rule
+refuses (checked by reading it; not re-run on the dev database). Full MySQL suite **351 tests,
+1,813 assertions**; 69 routes.
+
+24 November, profile trader card (details in §4 "Trader card"). Browser checks (Playwright,
+Chrome): Aina at 1280 px (3 live listings, ★ 4.5 (2), urgent On, QR clipped at the side; typing
+"Nur Aina Sofea" set the card to that name with initials "NA"); Arif (buyer only) at 390 px
+("Campus buyer", empty QR slot under the card, shortened so it does not push the form down; no
+sideways scroll). Tests (`ManageProfileTest`): a buyer-only card with initials, the invitation and
+the `#qr_code` slot, no seller figures; a seller card with one live listing (a paused one not
+counted), "No reviews yet", urgent On and the clipped QR image. Full MySQL suite **342 tests,
+1,789 assertions**.
+
+24 November, phone tab bar fix and Log in / Register in the market (details in §4). The user
+declined dark mode. **Tab bar:** at 390 px, four of five tabs were covered by listing cards
+scrolling beneath (a step-1 regression: `view-transition-name` on the header made it a stacking
+context). After `z-index: 60` on the header, every tab hit-tested as itself on Home, My orders,
+Selling, Urgent, a listing page and Profile, at two scroll positions each. **Auth pages:** the scene
+markup, styles and script were moved out of the landing page into `partials/market-scene`,
+`market-scene.css` and `market-scene.js` (landing checked unchanged: scroll and swing variables
+update, no console errors). Browser checks: Log in at 1366×768 (stall fully on the ground, sign
+"Welcome back", lamps widened while the email field has focus); Register at 1366×768 (typing
+"Aina Sofea" set the sign to "Welcome, Aina"); both at 390 px (form then stall, a lone third tag's
+string runs to the far post, no sideways scroll). First attempts fixed on the way: six tags made
+the stall run off a laptop screen (now three), and the string lights sat on the tall Register
+card (now behind the form). Tests (`LandingPageTest`): Log in/Register render the scene, the scene
+stall, the sign and the script; Log in's sign says "Welcome back" without stall-sign.js, Register's
+starts at "Welcome" with it; Verify (pending-email session) shows the scene and no stall. Full
+MySQL suite **340 tests, 1,774 assertions**.
+
+24 November, user fixes and app-wide motion step 4 (empty scenes; details in §4). Fixes: the
+landing urgent card's megaphone was clipped (outer wave reaches x≈69 in a 64-wide viewBox; now
+`0 0 72 48`, 72px); the stall heading "Just in" read as unclear slang, now "Newest listings"
+(also on Log in/Register); the main navigation shifted sideways between long and short pages
+because of the Windows scrollbar, fixed with `scrollbar-gutter: stable`. The receipt upload issue
+the user reported was resolved on their side (not reproducible in Chrome at 1280 or 390 px).
+Browser checks (Playwright, Chrome): every scene rendered on a real empty page: tag (Aina, search
+"zzqqxx"), bag (Aina, cancelled orders; redrawn from a one-handle bag that read as a bucket),
+megaphone (Aina, Available work and Accepted requests), stall (Arif, My listings), bell (Mei Ling,
+cancelled incoming orders); landing megaphone shows all three waves; no console errors. Tests:
+`OrderTurnDisplayTest` empty buyer/seller lists show the bag and bell; `BrowseListingsTest` no
+matches shows the tag; `LandingPageTest` sees "Newest listings" and not "Just in". Full MySQL
+suite **338 tests, 1,759 assertions**.
+
+24 November, app-wide motion step 3 (order lights; details in §4 "Order lights"). User asked for
+every change from now on to be as creative as possible. Browser checks (Playwright, Chrome):
+buyer order #41 at 1280 px (Placed lit with 2:19pm, Accepted breathing peach for "Pay Aina");
+seller copy of #41 (current bulb yellow, not their move); completed #11 (all lit, times under
+Placed/Paid/Delivered); cancelled #15 (dark dashed string); My orders rows with mini strings;
+phone 390 px for #11 and My orders (labels fit five across, no sideways scroll); no console
+errors. Tests added to `OrderTurnDisplayTest`: bulbs lit to the current stage with the real placed
+time and `is-yours`; completed all lit with `is-complete`, cancelled all off with `is-cancelled`;
+buyer and seller lists carry the mini string at the right stage. Full MySQL suite **338 tests,
+1,754 assertions**.
+
+24 November, landing stall redrawn and app-wide motion step 2 (Urgent Request moment). **Stall:**
+the user found the 3D stall awkward. It mixed a perspective-turned object into a flat, front-on
+scene, and read as a billboard on two legs. Now `.stall-scene` (replacing `.stall-3d`) is drawn
+front-on like the scene: a striped canopy cut to a trapezoid (it slopes away), the scalloped
+valance, two posts to the ground, a shaded back wall with the lamp, tags hanging from two strings
+strung between the posts (the string piece is on the list item, the card swings from it), and a
+counter whose purple cloth reads "Just in". No 3D turning; `--sp`, `--stall-rx/ry` and the
+perspective were removed. Tags and lamp still swing with `--swing`. **Urgent:** see §4 "Urgent
+Request moment". Browser checks (Playwright, Chrome): landing at 1440 and 390 px (no sideways
+scroll); a request raised with `UrgentRequest::raise()` in tinker (no push queued) by Arif
+(dev request **#30**), Arif's page open while Aina accepted in a separate session (order **#41**):
+within 5 s Arif's page reloaded to Accepted and the stamp landed; a reload did not replay it;
+dial and drain bars rendered; no console errors. Tests: `AcceptUrgentRequestTest` checks the
+dial, watcher marker and script on an active request, the stamp and no watcher once accepted, and
+the time bar and accept hook on Available work; `LandingPageTest` uses `stall-scene`. Full MySQL
+suite **335 tests, 1,736 assertions**.
+
+24 November, app-wide motion step 1 (page transitions, press feedback, busy submit, dialog
+entrance; details in §4 "Motion rule"). New file `public/js/submit-busy.js`, loaded by the guest,
+app and admin layouts. Browser checks (Playwright, Chrome, 1280px): going from `/browse` to
+`/listings/12` fired a view transition (`pageswap` reported one) and both pictures were named
+`listing-12`; on Log in, one click, a forced second click and Enter while the POST was held for
+3 s sent **one** POST; the busy spinner renders white on Place order and purple on Log out with
+the buttons keeping their size; no console errors. Tests added to `BrowseListingsTest`: card and
+listing page share the transition name; guest, signed-in and Admin layouts load the guard. Full
+MySQL suite **335 tests, 1,726 assertions**.
+
+23 November, landing hero in depth (user request: the stall looked flat; references
+firewatchgame.com's layered parallax and bikebear.com.my's scroll motion). User chose **2.5D in
+plain CSS + parallax** over Three.js/WebGL or GSAP, and **landing page first**. The hero
+(`[data-scene]` in `welcome.blade.php`) is now a pasar malam at dusk drawn in layers: sky with
+a setting sun, campus blocks and coconut palms, a row of canopy stalls with lamps, the ground, and
+string lights in front. `partials/stall` takes an optional `depth` flag that adds `.stall-3d`
+and a hanging lamp; `stall.css` (DEPTH section) turns the stall 16deg to face the copy with
+`perspective`/`preserve-3d`, folds a 46px left side back 90deg, tips the awning forward 38deg,
+and floats the tags 26px off the board. Log in and Register keep the flat stall. `home.js`
+(SCENE section) only writes CSS variables, in one `requestAnimationFrame` loop that stops when
+everything settles: `--scroll` moves each layer at its own `--speed` (parallax), `--sp` turns
+the stall to face the visitor while scrolling, `--px/--py` (mouse, desktop only) shift the
+layers and lean the stall, and `--swing` is a spring pendulum pushed by scroll and mouse speed
+that swings the tags. Load sequence: campus and stalls rise, lights drop, stall rises, awning
+unrolls, tags drop; lamp glows breathe slowly (no flashing). At ≤900px the copy and stall do not
+parallax (they would slide into each other). Everything is still under `prefers-reduced-motion`;
+without JavaScript the scene is a still picture. Viva: CSS `perspective` and `translateZ` give
+real depth with no added library, so the page stays fast on a student's phone.
+`LandingPageTest` checks the scene and 3D stall on `/` and the flat stall on Log in/Register. Full MySQL suite **333 tests, 1,716 assertions**. Renders checked at
+1440, 1366 (also reduced motion) and 390 px (no sideways scroll, no console errors).
+
+23 November, design review step 4. **Reviews:** listing detail shows a card only for a review with
+text; star-only ratings among the loaded reviews become one line ("★ 4.5 from 2 ratings with no
+written comment"), so "No written comment was added." cards no longer stack. **Delete:** the red
+Delete button and its confirmation dialog moved from every My listings row to a "Delete this
+listing" panel at the foot of the Edit page (`modal.js` now loads there, not on My listings); the
+row keeps Edit only. **Labels:** the student-facing small headings ("Order details", seller card,
+buyer note) and urgent status badges are sentence case, not uppercase (Admin tables keep theirs);
+em-dash hints became brackets ("Notes for seller (optional)", option "Name (RM10.00)", payment
+and profile photo hints); the order panel's "per bnw · Pay after seller accepts" reads "per bnw.
+You pay after the seller accepts." Tests: `PlaceOrderTest` star-only summary;
+`ManageListingTest` delete dialog on the edit page and none on the rows;
+`SystemRegressionTest` checks the escaped title in the edit-page dialog. Full MySQL suite **333
+tests, 1,709 assertions**. Renders checked at 1280 px: listing detail, My listings, Edit listing.
+
+23 November, design review step 3. **Stall:** the awning is pink-red and peach (`--awning-soft:
+var(--warm)`), no white; the landing page sits on the app's lilac `--bg`, not white.
+**Category colours:** `.cat-food/.cat-print/.cat-car/.cat-box` in `main.css` set `--cat-bg` /
+`--cat-ink`; listing cards, listing detail, My listings, order rows and the stall's tag icons use
+them (peach when a category has none), replacing the single peach/lilac by service/product. A
+listing with no photo shows a 150px category band on its detail page instead of a 290px empty box;
+the nested `<main>` inside the app layout's `<main>` on listing detail is now a `<div>`. **Listing
+form:** Photo is the first field, in a frame that previews the chosen file
+(`public/js/listing-photo.js`, `URL.createObjectURL`); the error summary lists it first; Price is
+full width; labels read "Price (RM)", "Per (optional)", "Category (service)". **Labels:**
+`.eyebrow-label` is sentence case (no uppercase, no tracking) everywhere; the urgent list pages
+lost their eyebrows. **Urgent:** My requests and Available work use a calm page heading with a
+small pink-red symbol (the Create form keeps its pink-red block); the sub-navigation is printed
+for sellers only, so a buyer no longer sees one lone tab; the empty state invites a request; an
+expired request's word is 2.2rem and the panel offers "Post a new request". **Empty states:**
+`.empty-state-icon` gained its missing base style (52px tile). **Footer:** the signed-in footer
+matches the guest one ("SoSmart. Buying and selling between UiTM students."). Tests added:
+buyer-only urgent page has no sub-navigation, expired request offers a new one, listing form asks
+for the photo first. Full MySQL suite **332 tests, 1,697 assertions**. Renders checked at
+1280 px: Home feed, listing detail, My requests (buyer), expired request, My listings and New
+listing (seller), Available work.
+
+23 November, design review step 2: Log in, Register and Verify. The stall drawing moved to
+`partials/stall` + `stall.css`; its query moved to `App\Services\Stall::snapshot($n)`, used by
+`HomeController` (6 tags) and `LoginController@create` / `RegisterController@create` (4 tags).
+Log in and Register are now two columns: the form in a white `.auth-card` on the lilac page, the
+stall beside it with "N listings from N sellers, open now." (under the form at ≤900px). Verify
+uses the same card, centred, with no stall. `autofocus` became `data-autofocus`, which
+`form-errors.js` focuses only when there is no server error and the pointer is fine (desktop);
+checked with Playwright mobile emulation that no field takes focus on a phone. The register label
+"Matric number — 10 digits" now reads "Matric number (10 digits)". The signed-in header logo now
+links to `/` instead of `/browse` (`BrowseListingsTest` updated). `LandingPageTest` gains the
+login/register stall test and the signed-in landing test. Full MySQL suite **331 tests, 1,688
+assertions**. Renders checked at 1440 px and 360 px (no sideways scroll).
+
+23 November landing page redesign (first step of the design review; other screens follow).
+`/` is now served by `HomeController` (was `Route::view`). The hero is the logo's market stall
+drawn in CSS (pink-red and white awning, purple board, two legs), with the six newest
+`Listing::available()` rows hanging as price tags: title, category, price on a yellow
+pasar-malam price card (`#ffd23f`, landing only), unit. No seller names are shown to visitors.
+Live counts: available listings, their sellers, and live urgent requests (shown only when above
+zero). Below: an urgent-request section with a picture of the request card, and a numbered
+three-step payment section (a real sequence). Copy is plain English with campus detail (nasi
+lemak, KTM, Kolej Melati, DuitNow); **all system copy stays in English** (user decision, 23 Nov).
+The lilac app background stays as it is. Removed: the ALL-CAPS eyebrow, the one coloured phrase in
+the headline, and the three icon feature cards. Motion: one load sequence (awning unrolls, tags
+drop and swing), tags straighten on hover, and the megaphone waves call three times when the
+urgent section scrolls into view (`public/js/home.js`, IntersectionObserver). All of it is off
+under `prefers-reduced-motion`. Guest layout: `<main id="main-content">`, skip link,
+`theme-color`, and the footer reads "SoSmart. Buying and selling between UiTM students." (no CSP650 line).
+`main.css` body gets `touch-action: manipulation`. New `LandingPageTest` (real listing shown,
+paused listing and seller name hidden, empty-stall message). Full MySQL suite **329 tests,
+1,667 assertions**. Renders checked at 1440 px and 360 px (no sideways scroll).
+
+19 November speed and colour pass. **Speed:** measured before changing anything: `GET /up`
+(no app code) 230–390 ms, `/` and `/login` 275–600 ms. Signed-in pages spend only 1–37 ms in
+2–14 queries (no N+1), and `/browse` rendered twice in one process took 1,260 ms then 19 ms.
+The cause was OPcache being off in Laragon's `php.ini`; it is now enabled (backup
+`php.ini.bak-2026-11-19`), and timings are re-measured after an Apache restart. The header logo now
+uses `images/sosmart-logo-small.png` (162 px, 10 KB) instead of the 1254 px, 257 KB original,
+which stays as the source. **Colour:** lilac page `--bg #f6f2fc`, white cards with
+`--shadow-card`, white header with `--shadow-bar`, footer on `--base`, filter track `#ece4f8`, white
+search bar and empty state (main, header, components, listings, orders, selling,
+urgent-requests and profile CSS); Admin unchanged. **Fix:** `Order::sourceLabel()` printed the
+class name ("UrgentRequest: Transport"); it now reads "Urgent request: Transport". Tests:
+`AcceptUrgentRequestTest` asserts the readable label; `BrowseListingsTest` points at the small
+logo. Full MySQL suite **327 tests, 1,654 assertions**. Renders checked: Home and Incoming orders
+at 1280 px; My orders, Profile, create urgent request and an order page at 390 px; login; Admin
+dashboard (unchanged).
 
 12 November rename to **SoSmart** (Student Marketplace with Urgent Request System; feature
 Emergency Broadcast → Urgent Request): `Broadcast` → `UrgentRequest` in the model, three
@@ -1294,7 +1993,9 @@ When documents disagree, use this order:
 - Do not accept owner, seller, agreed price, payment status, or order status from request input.
 - Do not make public URLs for payment receipts.
 - Do not expose controls for unfinished features as if they work.
-- Do not reintroduce Tailwind, Alpine, Vite, a frontend framework, or a build step.
+- Do not reintroduce Tailwind, Alpine, Vite, a frontend framework, or a build step. The one
+  exception is the landing flythrough's Vite bundle (§3 Front-end rules); do not route any other
+  page's CSS or JS through it.
 - Do not use SQLite for the test suite.
 - Do not skip focused and full regression testing after a flow change.
 - Do not claim a scheduled behaviour exists merely because its query scope or constant exists.

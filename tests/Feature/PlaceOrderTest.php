@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Exceptions\ListingNotOrderable;
 use App\Models\Category;
 use App\Models\Listing;
 use App\Models\Order;
@@ -11,11 +12,15 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * UC06 Place Order, listing path.
+ * UC10 Place Order, listing path.
  */
 class PlaceOrderTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const OWN_MESSAGE = 'This is your own listing, so you cannot order it.';
+    private const WITHDRAWN_MESSAGE = 'That listing was withdrawn while you were ordering. Nothing has been charged.';
+    private const SELLER_UNAVAILABLE_MESSAGE = 'This seller is not currently accepting orders.';
 
     private Category $printing;
 
@@ -148,6 +153,36 @@ class PlaceOrderTest extends TestCase
             ->assertDontSee('Mei Ling');
     }
 
+    public function test_star_only_ratings_are_summed_up_in_one_line_not_one_card_each(): void
+    {
+        $seller  = $this->sellerUser();
+        $listing = $this->listing($seller->student->seller);
+        $buyer   = $this->buyer();
+
+        foreach ([5, 4, 3] as $rating) {
+            $order = Order::fromListing($buyer->student->buyer, $listing);
+            $order->status = 'completed';
+            $order->save();
+            $order->review()->create([
+                'rating'      => $rating,
+                'review_text' => $rating === 3 ? 'Ready, but ten minutes late.' : null,
+            ]);
+        }
+
+        $this->actingAs($buyer)
+            ->get("/listings/{$listing->id}")
+            ->assertOk()
+            ->assertSee('Seller reviews (3)')
+            // 5 and 4 have no text: one line, averaging 4.5.
+            ->assertSee('<strong>4.5</strong>', false)
+            ->assertSee('from 2 ratings')
+            ->assertDontSee('No written comment was added.')
+            // The written review still gets its own card.
+            ->assertSee('Ready, but ten minutes late.')
+            ->assertSee('3 out of 5 stars')
+            ->assertDontSee('5 out of 5 stars');
+    }
+
     public function test_a_listing_that_does_not_exist_is_a_404(): void
     {
         $this->actingAs($this->buyer())
@@ -204,7 +239,7 @@ class PlaceOrderTest extends TestCase
 
         $order = Order::firstOrFail();
 
-        // A new order lands on its own order page, which UC07 View Order owns.
+        // A new order lands on its own order page, which UC11 View Order owns.
         $response->assertRedirect("/orders/{$order->id}")
                  ->assertSessionHas('status');
 
@@ -319,7 +354,7 @@ class PlaceOrderTest extends TestCase
         $this->actingAs($seller)
             ->post("/listings/{$listing->id}/order", ['quantity' => 1])
             ->assertRedirect()
-            ->assertSessionHas('problem');
+            ->assertSessionHas('problem', self::OWN_MESSAGE);
 
         $this->assertSame(0, Order::count());
     }
@@ -339,9 +374,135 @@ class PlaceOrderTest extends TestCase
         $this->actingAs($buyer)
             ->post("/listings/{$listing->id}/order", ['quantity' => 1])
             ->assertRedirect()
-            ->assertSessionHas('problem');
+            ->assertSessionHas('problem', self::WITHDRAWN_MESSAGE);
 
         $this->assertSame(0, Order::count());
+    }
+
+    /** Admin removal is the listing's problem, so it must not blame the seller. */
+    public function test_a_listing_removed_by_an_admin_is_reported_as_withdrawn(): void
+    {
+        $listing = $this->listing($this->sellerUser()->student->seller);
+        $listing->removeByAdmin();
+
+        $this->actingAs($this->buyer())
+            ->post("/listings/{$listing->id}/order", ['quantity' => 1])
+            ->assertRedirect()
+            ->assertSessionHas('problem', self::WITHDRAWN_MESSAGE);
+
+        $this->assertSame(0, Order::count());
+    }
+
+    /** A seller's Delete while the form is open is explained, never a bare 404. */
+    public function test_a_listing_deleted_after_the_page_loaded_is_reported_as_withdrawn(): void
+    {
+        $listing = $this->listing($this->sellerUser()->student->seller);
+        $listing->delete();
+
+        $this->actingAs($this->buyer())
+            ->post("/listings/{$listing->id}/order", ['quantity' => 1])
+            ->assertRedirect()
+            ->assertSessionHas('problem', self::WITHDRAWN_MESSAGE);
+
+        $this->assertSame(0, Order::count());
+    }
+
+    public function test_a_suspended_seller_cannot_receive_an_order(): void
+    {
+        $seller  = $this->sellerUser();
+        $listing = $this->listing($seller->student->seller);
+        $seller->account_status = 'suspended';
+        $seller->save();
+
+        $this->actingAs($this->buyer())
+            ->post("/listings/{$listing->id}/order", ['quantity' => 1])
+            ->assertRedirect()
+            ->assertSessionHas('problem', self::SELLER_UNAVAILABLE_MESSAGE);
+
+        $this->assertSame(0, Order::count());
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | The lock step decides (Order::fromListing)
+    |--------------------------------------------------------------------------
+    | Each test hands fromListing() a listing object loaded while everything was
+    | still fine, then changes the row through a separate copy, the way another
+    | request would. The rules must be read from the locked row, not from the
+    | stale object the caller is holding.
+    */
+
+    public function test_the_lock_step_refuses_a_listing_paused_after_it_was_loaded(): void
+    {
+        $listing = $this->listing($this->sellerUser()->student->seller);
+        Listing::findOrFail($listing->id)->markUnavailable();
+
+        $this->assertRefused(Listing::REFUSED_WITHDRAWN, fn () => Order::fromListing($this->buyer()->student->buyer, $listing));
+    }
+
+    public function test_the_lock_step_refuses_a_listing_removed_by_an_admin_after_it_was_loaded(): void
+    {
+        $listing = $this->listing($this->sellerUser()->student->seller);
+        Listing::findOrFail($listing->id)->removeByAdmin();
+
+        $this->assertRefused(Listing::REFUSED_WITHDRAWN, fn () => Order::fromListing($this->buyer()->student->buyer, $listing));
+    }
+
+    public function test_the_lock_step_refuses_a_listing_deleted_after_it_was_loaded(): void
+    {
+        $listing = $this->listing($this->sellerUser()->student->seller);
+        Listing::findOrFail($listing->id)->delete();
+
+        $this->assertRefused(Listing::REFUSED_WITHDRAWN, fn () => Order::fromListing($this->buyer()->student->buyer, $listing));
+    }
+
+    public function test_the_lock_step_refuses_a_seller_suspended_after_the_listing_was_loaded(): void
+    {
+        $seller  = $this->sellerUser();
+        $listing = $this->listing($seller->student->seller);
+        $listing->load('seller.user');
+        User::findOrFail($seller->id)->forceFill(['account_status' => 'suspended'])->save();
+
+        $this->assertRefused(Listing::REFUSED_SELLER_UNAVAILABLE, fn () => Order::fromListing($this->buyer()->student->buyer, $listing));
+    }
+
+    /** Callers other than the controller (seeder, tests) cannot skip the rule either. */
+    public function test_the_lock_step_refuses_a_seller_buying_their_own_listing(): void
+    {
+        $seller  = $this->sellerUser();
+        $listing = $this->listing($seller->student->seller);
+
+        $this->assertRefused(Listing::REFUSED_OWN, fn () => Order::fromListing($seller->student->buyer, $listing));
+    }
+
+    public function test_the_refusal_reason_is_shared_with_the_listing_page(): void
+    {
+        $seller  = $this->sellerUser();
+        // refresh(): availability and moderation status are database defaults.
+        $listing = $this->listing($seller->student->seller)->refresh();
+        $buyer   = $this->buyer();
+
+        $this->assertNull($listing->orderRefusalFor($buyer->id));
+        $this->assertSame(Listing::REFUSED_OWN, $listing->orderRefusalFor($seller->id));
+
+        $listing->markUnavailable();
+        $this->assertSame(Listing::REFUSED_WITHDRAWN, $listing->orderRefusalFor($buyer->id));
+        // A visitor who is not logged in gets the listing's own answer.
+        $this->assertSame(Listing::REFUSED_WITHDRAWN, $listing->orderRefusalFor(null));
+    }
+
+    private function assertRefused(string $reason, callable $placeOrder): void
+    {
+        try {
+            $placeOrder();
+        } catch (ListingNotOrderable $refusal) {
+            $this->assertSame($reason, $refusal->reason);
+            $this->assertSame(0, Order::count());
+
+            return;
+        }
+
+        $this->fail('The order was placed, but it should have been refused.');
     }
 
     public function test_a_visitor_who_is_not_logged_in_cannot_order(): void

@@ -1,6 +1,6 @@
 /* ==========================================================================
    SoSmart - listings.css
-   UC05 View Product and Service: the marketplace list and the listing detail page.
+   UC09 View Product and Service: the marketplace list and the listing detail page.
 
    Shared page furniture - headings, filter tabs, empty state, the two column
    detail layout, sidebar panels and pagination - lives in components.css.
@@ -160,7 +160,7 @@
 }
 
 /* --- SEARCH BAR --- */
-/* One quiet lilac pill. The magnifier on the left is the submit button. */
+/* One white pill on the lilac page. The magnifier on the left is the submit button. */
 .feed-search {
     position: relative;
     display: flex;
@@ -168,9 +168,10 @@
     gap: 4px;
     padding: 4px 6px 4px 4px;
     margin-bottom: 22px;
-    border: 1.5px solid transparent;
+    border: 1.5px solid var(--line);
     border-radius: 999px;
-    background: var(--tint);
+    background: var(--card);
+    box-shadow: var(--shadow-card);
 }
 
 .feed-search-go,
@@ -241,13 +242,22 @@
     border: 1px solid var(--line);
     border-radius: var(--r);
     background: var(--card);
+    box-shadow: var(--shadow-card);
     overflow: hidden;
-    transition: transform 0.15s, border-color 0.15s;
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s, scale 0.1s ease-out;
 }
 
 .listing-card:hover {
     border-color: var(--pri);
+    box-shadow: var(--shadow-card-hover);
     transform: translateY(-2px);
+}
+
+/* Pressed: the card gives a little under the finger (off for reduced motion). */
+@media (prefers-reduced-motion: no-preference) {
+    .listing-card:active {
+        scale: 0.985;
+    }
 }
 
 /* --- THUMBNAIL --- */
@@ -256,8 +266,9 @@
     place-items: center;
     position: relative;
     height: 132px;
-    background: var(--warm);
-    color: var(--warm-dark);
+    /* The category's colour pair (main.css, .cat-*), peach when it has none. */
+    background: var(--cat-bg, var(--warm));
+    color: var(--cat-ink, var(--warm-dark));
     border-bottom: 1px solid var(--border);
     overflow: hidden;
 }
@@ -272,11 +283,6 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-}
-
-.listing-thumb-product {
-    background: var(--tint);
-    color: var(--pri);
 }
 
 .listing-category {
@@ -426,7 +432,7 @@
 }
 
 /* ==========================================================================
-   BUYER 05 - LISTING DETAIL + UC06 PLACE ORDER
+   BUYER 05 - LISTING DETAIL + UC10 PLACE ORDER
    ========================================================================== */
 
 .listing-detail-shell {
@@ -479,17 +485,15 @@
     display: grid;
     place-items: center;
     height: 290px;
-    border: 1px solid var(--warm-border);
     border-radius: var(--r);
-    background: var(--warm);
-    color: var(--warm-dark);
+    background: var(--cat-bg, var(--warm));
+    color: var(--cat-ink, var(--warm-dark));
     overflow: hidden;
 }
 
-.listing-detail-media-product {
-    border-color: var(--tint-border);
-    background: var(--tint);
-    color: var(--pri);
+/* No photo: a short band in the category colour, not a 290px empty box. */
+.listing-detail-media.is-placeholder {
+    height: 150px;
 }
 
 .listing-detail-media > svg {
@@ -620,6 +624,22 @@
 .listing-review-list {
     display: grid;
     gap: 10px;
+}
+
+/* Star-only ratings, summed up in one line above the written reviews. */
+.listing-review-summary {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+}
+
+.listing-review-summary strong {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
 }
 
 .listing-review-card {
@@ -807,11 +827,9 @@
 
 .order-form h2 {
     margin-bottom: 14px;
-    color: var(--ink-muted);
-    font-size: 0.72rem;
+    color: var(--ink);
+    font-size: 0.95rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
 }
 
 .order-form .form-group {
@@ -1121,4 +1139,22 @@
         font-size: 0.6rem;
         padding: 3px 7px;
     }
+}
+
+/* --- PICTURE TRANSITION (card -> listing page) --- */
+/*
+ | The card picture and the listing page picture share a
+ | view-transition-name (main.css, PAGE TRANSITIONS), so the browser grows one
+ | into the other. They are different shapes, so the moving picture is
+ | cropped to fit (cover) instead of being squashed on the way.
+ */
+.listing-thumb,
+.listing-detail-media {
+    view-transition-class: listing-picture;
+}
+
+::view-transition-old(*.listing-picture),
+::view-transition-new(*.listing-picture) {
+    height: 100%;
+    object-fit: cover;
 }

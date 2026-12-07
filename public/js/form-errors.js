@@ -65,6 +65,14 @@ document.addEventListener('DOMContentLoaded', function () {
     var message = document.querySelector('.error-msg.show');
 
     if (message === null) {
+        // No error at all: a fresh form. Put the cursor in its first field
+        // (data-autofocus), but only with a mouse. On a phone that would open
+        // the keyboard over half the page before the student has read it.
+        var first = document.querySelector('[data-autofocus]');
+
+        if (first && window.matchMedia('(pointer: fine)').matches) {
+            first.focus();
+        }
         return;
     }
 

@@ -1,0 +1,29 @@
+{
+ "start": "2026-11-24T07:21:39.582Z",
+ "round": 0,
+ "idle": 0,
+ "errors": 0,
+ "status": "active",
+ "history": [
+  {
+   "at": "2026-12-01T09:37:32.320Z",
+   "mode": "hook",
+   "host": "claude",
+   "decision": "allow",
+   "reason": "the build has been idle over 24 hours; stop allowed (gate.mjs --start re-arms it)",
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": null,
+  "url": "http://sosmart.test/",
+  "root": null,
+  "kind": "software",
+  "category": "campus marketplace for UiTM students",
+  "primary": "Sign up with UiTM email",
+  "rounds": 3,
+  "start": "2026-11-24T07:21:39.582Z",
+  "by": "gate.mjs --start"
+ }
+}

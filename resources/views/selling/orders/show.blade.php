@@ -30,48 +30,9 @@
                 this page says the opposite thing about the same status, which
                 is exactly why the two controllers are separate.
             --}}
-            <div class="next-step @if ($order->needsSellerAction()) is-yours @endif">
-                @switch($order->status)
-                    @case('pending')
-                        <p>
-                            <strong>Your move.</strong>
-                            {{ $order->buyer->user->name }} wants this. Accept it and they can pay you
-                            {{ $order->displayTotal() }}, or decline if you cannot do it.
-                        </p>
-                        @break
-                    @case('accepted')
-                        <p>
-                            @if ($order->payment?->isPending())
-                            <strong>Your move.</strong> A receipt is ready. Check that {{ $order->displayTotal() }}
-                            reached your bank account, then verify the payment below.
-                            @elseif ($order->payment?->isRejected())
-                            You rejected the receipt. Waiting for {{ $order->buyer->user->name }} to upload a replacement.
-                            @else
-                            Waiting for {{ $order->buyer->user->name }} to pay and upload their receipt.
-                            You will be asked to check it before the work starts.
-                            @endif
-                        </p>
-                        @break
-                    @case('in_progress')
-                        <p>
-                            <strong>Your move.</strong>
-                            Payment is verified, so the money is with you. Do the job, then mark it
-                            delivered.
-                        </p>
-                        @break
-                    @case('delivered')
-                        <p>
-                            Waiting for {{ $order->buyer->user->name }} to confirm they received it.
-                            The order is completed when the buyer confirms receipt.
-                        </p>
-                        @break
-                    @case('completed')
-                        <p>Finished and confirmed by {{ $order->buyer->user->name }}.</p>
-                        @break
-                    @case('cancelled')
-                        <p>This order was cancelled. Nothing further will happen to it.</p>
-                        @break
-                @endswitch
+            @php($stepWords = $order->stepWords('seller'))
+            <div class="next-step @if ($stepWords['yours']) is-yours @endif">
+                <p>@if ($stepWords['yours'])<strong>Your move.</strong> @endif{{ $stepWords['panel'] }}</p>
             </div>
 
             {{-- --- WHAT THE BUYER ASKED FOR --- --}}
@@ -97,7 +58,7 @@
                 </div>
             @endif
 
-            @if ($order->status === 'accepted' && $order->payment?->isPending())
+            @if ($order->step() === \App\Enums\OrderStep::ReceiptToCheck)
                 <section class="payment-review" aria-labelledby="review-heading">
                     <div class="review-heading">
                         <span class="attention-symbol">@include('partials.ui-icon', ['name' => 'shield'])</span>
@@ -133,7 +94,7 @@
                 model says the move is legal. The controller checks again on
                 submit: the buyer may have cancelled while this page sat open.
             --}}
-            @if ($order->status === 'pending')
+            @if ($order->step() === \App\Enums\OrderStep::Placed)
                 <form method="POST" action="{{ route('selling.orders.accept', $order) }}">
                     @csrf
                     <button type="submit" class="btn btn-primary btn-block">Accept this order</button>
@@ -149,7 +110,7 @@
                 </form>
             @endif
 
-            @if ($order->status === 'in_progress')
+            @if ($order->step() === \App\Enums\OrderStep::InProgress)
                 <form method="POST" action="{{ route('selling.orders.delivered', $order) }}">
                     @csrf
                     <button type="submit" class="btn btn-primary btn-block">Mark as delivered</button>
@@ -194,7 +155,7 @@
 
 </div>
 
-@if ($order->status === 'accepted' && $order->payment?->isPending())
+@if ($order->step() === \App\Enums\OrderStep::ReceiptToCheck)
     {{-- Reuses the same native, keyboard-accessible dialog component as the
          profile password popup. Only the confirmation content is different. --}}
     <dialog id="verifyPaymentDialog" class="modal confirm-modal" aria-labelledby="verify-payment-title">

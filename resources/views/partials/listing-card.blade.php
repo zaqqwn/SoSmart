@@ -8,7 +8,9 @@
 <article class="listing-card">
 
     {{-- --- THUMBNAIL --- --}}
-    <div class="listing-thumb listing-thumb-{{ $listing->category->type }}">
+    {{-- The same view-transition-name as the listing page's picture, so the
+         browser grows this one into that one (main.css, PAGE TRANSITIONS). --}}
+    <div class="listing-thumb cat-{{ $listing->category->icon }}" style="view-transition-name: listing-{{ $listing->id }}">
         @if ($listing->image_path)
             <img src="{{ asset('storage/'.$listing->image_path) }}" alt="{{ $listing->title }}">
         @else

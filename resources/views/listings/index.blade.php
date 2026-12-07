@@ -93,6 +93,7 @@
 
         @if ($listings->isEmpty())
             <div class="empty-state">
+                @include('partials.empty-scene', ['scene' => 'tag'])
                 <h2>Nothing matches that yet</h2>
                 <p>
                     @if ($term !== '')

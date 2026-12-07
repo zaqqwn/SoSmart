@@ -14,9 +14,8 @@ implementation changes. Preserve unrelated worktree changes.
   Urgent Request; see `SystemContext.md` (top and §12) for what was renamed and what kept
   its historical name.
 
-- CSP650 development: the supervisor-reviewed use-case diagram is the use-case inventory, renumbered
-  to 29 use cases (UC01–UC29) on 12 November 2026 after Accept Response was removed; see
-  `SystemContext.md` §9. The latest recorded full MySQL run passed 327 tests and 1,652
+- CSP650 development: the use-case inventory is 33 use cases (UC01–UC33, with Manage split into
+  UC18a–d and UC29a–d), one activity each, since 8 December 2026; see `SystemContext.md` §9. The latest recorded full MySQL run passed 359 tests and 1,962
   assertions; 69 routes (`route:list --except-vendor`). These are documented results, not a
   claim that a later session reran them.
 - The marketplace, buyer and seller flows and the custom Admin workspace are implemented. The
@@ -32,7 +31,8 @@ implementation changes. Preserve unrelated worktree changes.
 ## Coding and verification route
 
 - Use the existing Laravel 13, Blade, plain CSS, and vanilla JavaScript approach. Keep the
-  front end free of Tailwind, Alpine, Vite, and a JavaScript build step. Follow the stylesheet
+  front end free of Tailwind, Alpine, Vite, and a JavaScript build step, except the landing
+  flythrough's single Vite bundle (`resources/js/flythrough/`, see `SystemContext.md` §3). Follow the stylesheet
   ownership and visual rules in `SystemContext.md` §3–4.
 - Explain material choices in beginner-friendly terms with a one-sentence viva justification.
   Work incrementally and do not silently add scope beyond the approved proposal.
@@ -42,7 +42,7 @@ implementation changes. Preserve unrelated worktree changes.
 
 ## Diagrams and source priority
 
-- [Use-case diagram](docs/use-case-diagram.html): the 19-use-case inventory, actors,
+- [Use-case diagram](docs/use-case-diagram.html): an older use-case inventory (historical), actors,
   include/extend relationships, and traceability.
 - [Data model](docs/data-model.html): reconciled domain/design class diagrams, ERD, and
   dictionary for 12 included tables. It intentionally excludes push subscriptions
@@ -52,3 +52,17 @@ implementation changes. Preserve unrelated worktree changes.
 - [Web prototype](docs/web-prototype.html): visual direction only; a screen mock-up does not
   approve a new flow. For schema and behavior, current migrations and code take priority;
   `SystemContext.md` explains agreed intent and progress. Older design notes are historical.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as a `Status:` line in each issue file. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root, created lazily. See `docs/agents/domain.md`.

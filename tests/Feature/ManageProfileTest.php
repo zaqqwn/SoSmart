@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * UC02 View Profile and UC03 Edit Profile.
+ * UC03 View Profile, UC04 Edit Profile, UC05 Change Password,
+ * UC06 Upload DuitNow QR and UC07 Update Urgent Request Availability.
  */
 class ManageProfileTest extends TestCase
 {
@@ -46,6 +47,48 @@ class ManageProfileTest extends TestCase
             ->assertSee('Aina Sofea')
             ->assertSee('aina@student.uitm.edu.my')
             ->assertSee('2021456789');
+    }
+
+    public function test_a_buyer_only_student_gets_a_buyer_card_with_an_empty_qr_slot(): void
+    {
+        $this->actingAs($this->student())
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('aria-label="Your trader card"', false)
+            ->assertSee('Campus buyer')
+            ->assertSee('data-trader-initials>AS<', false)
+            ->assertSee('Upload your DuitNow QR below to open your own stall.')
+            // The empty slot takes them to the upload field.
+            ->assertSee('href="#qr_code" class="trader-qr is-empty"', false)
+            ->assertDontSee('Live listings')
+            ->assertSee('js/trader-card.js', false);
+    }
+
+    public function test_a_seller_card_shows_live_listings_rating_urgent_status_and_the_clipped_qr(): void
+    {
+        Storage::fake('public');
+
+        $user = $this->student();
+        $this->actingAs($user)->post('/profile/qr', [
+            'qr_code' => UploadedFile::fake()->image('duitnow.png', 300, 300),
+        ]);
+
+        $seller   = $user->student->refresh()->seller;
+        $category = \App\Models\Category::create(['name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service']);
+        $seller->listings()->create(['category_id' => $category->id, 'title' => 'Cheap Printing', 'description' => 'A4.', 'price' => '0.10']);
+        $paused = $seller->listings()->create(['category_id' => $category->id, 'title' => 'Binding', 'description' => 'Comb.', 'price' => '3.00']);
+        $paused->markUnavailable();
+
+        $html = $this->actingAs($user)->get('/profile')->assertOk()
+            ->assertSee('Campus trader')
+            ->assertSee('No reviews yet')
+            ->assertSee('<figure class="trader-qr">', false)
+            ->assertSee('alt="Your DuitNow QR code"', false)
+            ->getContent();
+
+        // One live listing (the paused one does not count), and urgent requests on.
+        $this->assertMatchesRegularExpression('/<dt>Live listings<\/dt>\s*<dd>1<\/dd>/', $html);
+        $this->assertMatchesRegularExpression('/<dt>Urgent requests<\/dt>\s*<dd>On<\/dd>/', $html);
     }
 
     public function test_a_visitor_who_is_not_logged_in_is_sent_to_login(): void

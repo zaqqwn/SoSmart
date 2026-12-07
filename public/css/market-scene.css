@@ -1,0 +1,197 @@
+/* ==========================================================================
+   SoSmart - market-scene.css
+   The pasar malam at dusk (partials/market-scene): sky and setting sun,
+   campus blocks and palms, canopy stalls with lamps, the ground, and string
+   lights in front. Shared by the landing page's hero and the Log in,
+   Register and Verify pages, which add the class market-scene (and
+   data-scene, for market-scene.js) to the element that holds it.
+
+   The stall that stands in the scene is drawn by stall.css; this file only
+   places it (.scene-stall); its shadow on the ground is part of the stall.
+
+   Motion: the scene assembles once, back to front; the bulbs breathe
+   slowly; layers move at their own speeds while scrolling and a little with
+   the mouse. All of it is off for prefers-reduced-motion.
+   ========================================================================== */
+
+/* --- THE SCENE --- */
+/*
+ | market-scene.js writes these variables on the host while it scrolls:
+ |   --scroll  pixels scrolled (a plain number)
+ |   --px/--py where the mouse is, -1 to 1 from the centre
+ | Each layer reads them with its own --speed (scroll) and --shift (mouse).
+ | Without JavaScript they stay 0 and the scene is a still picture.
+ */
+.market-scene {
+    --ground: 118px;            /* height of the ground band */
+    --sky-top: var(--bg);
+    --sky-mid: #f3e4f6;
+    --sky-low: #ffd9c6;
+    --far: #e6dbf6;
+    --far-window: #fff1d2;
+    --tent: #c7b3e7;
+    --tent-roof: #ebe2f8;
+    --bulb: #ffd23f;
+
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background: linear-gradient(var(--sky-top) 0%, var(--sky-mid) 42%, var(--sky-low) 100%);
+}
+
+.scene {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.scene-layer {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    translate:
+        calc(var(--px, 0) * var(--shift, 0) * -1px)
+        calc(var(--scroll, 0) * var(--speed, 0) * 1px);
+    will-change: translate;
+}
+
+/* The sky layer holds the setting sun, low behind the stalls. */
+.scene-sky {
+    inset: 0;
+}
+
+.scene-sun {
+    position: absolute;
+    left: 40%;
+    bottom: calc(var(--ground) + 150px);
+    width: 230px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffe9d9 0 45%, #ffc7ad 100%);
+    box-shadow: 0 0 80px 40px rgba(255, 201, 170, 0.45);
+}
+
+.scene-far,
+.scene-mid {
+    bottom: calc(var(--ground) - 2px);
+    height: 300px;
+}
+
+.far-blocks rect { fill: var(--far); }
+.far-windows rect { fill: var(--far-window); }
+
+.far-palms path {
+    fill: none;
+    stroke: var(--far);
+    stroke-width: 7;
+    stroke-linecap: round;
+}
+
+.far-palms path:nth-child(odd) {
+    stroke-width: 9; /* the trunks */
+}
+
+.mid-tents path { fill: var(--tent); }
+.mid-roofs path { fill: var(--tent-roof); }
+
+.lamp-bulb { fill: var(--bulb); }
+
+.lamp-glow {
+    fill: var(--bulb);
+    opacity: 0.32;
+}
+
+.scene-ground {
+    bottom: 0;
+    height: var(--ground);
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.35), transparent 6px),
+        linear-gradient(#c4aeea, #ad93dc);
+}
+
+/* The string lights hang across the top, in front of everything else. */
+.scene-lights {
+    top: 0;
+    height: 160px;
+    z-index: 2;
+}
+
+.lights-wire {
+    fill: none;
+    stroke: var(--pri-dark);
+    stroke-opacity: 0.45;
+    stroke-width: 2;
+}
+
+.scene-lights .lamp-glow {
+    opacity: 0.4;
+}
+
+/* --- THE STALL IN THE SCENE --- */
+/* The stall drifts a little slower than the page, like the copy. */
+.scene-stall {
+    position: relative;
+    translate: 0 calc(var(--scroll, 0) * 0.08px);
+}
+
+/* Its shadow lies on the ground inside the stall's own 3D (stall.css,
+   .stall-counter::after), so it shares the stall's perspective. */
+
+/* --- MOTION: the scene assembles once, back to front --- */
+@media (prefers-reduced-motion: no-preference) {
+
+    /* The campus and the stalls rise, the string lights drop in, then the
+       stall opens (stall.css: the canopy unrolls, the tags drop). */
+    .scene-far    { animation: scene-rise 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .scene-mid    { animation: scene-rise 1.1s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .scene-sun    { animation: scene-rise 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .scene-lights { animation: lights-drop 1s 0.3s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+    .scene-stall  { animation: scene-rise 0.9s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+    .market-scene .stall-awning { animation-delay: 0.55s; }
+    .market-scene .tag-card { animation-delay: calc(0.95s + var(--i, 0) * 0.08s); }
+
+    /* The bulbs breathe slowly, each at its own moment. Never a flash. */
+    .lamp-glow {
+        animation: lamp-breathe 3.6s ease-in-out infinite alternate;
+        animation-delay: calc(var(--n, 0) * -0.7s);
+    }
+}
+
+@keyframes scene-rise {
+    from { opacity: 0; transform: translateY(70px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes lights-drop {
+    from { opacity: 0; transform: translateY(-60px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes lamp-breathe {
+    from { opacity: 0.18; }
+    to   { opacity: 0.5; }
+}
+
+/* --- SMALL SCREENS --- */
+@media (max-width: 900px) {
+    .market-scene {
+        --ground: 90px;
+    }
+
+    /* Stacked under other content, the stall would slide into it, so it
+       scrolls with the page; only the scene behind moves. */
+    .scene-stall {
+        translate: none;
+    }
+
+    .scene-sun {
+        left: 58%;
+        width: 160px;
+    }
+
+    .scene-far,
+    .scene-mid {
+        height: 220px;
+    }
+}

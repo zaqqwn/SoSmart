@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/** UC25 Manage Category — create, view, edit and delete (an unused category only). */
+/** UC29 Manage Category — create, view, edit and delete (an unused category only). */
 class CategoryController extends Controller
 {
     private const ICONS = ['food', 'print', 'car', 'box', 'tag'];

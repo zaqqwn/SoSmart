@@ -14,10 +14,10 @@ use Illuminate\View\View;
 /**
  * The buyer's urgent request pages:
  *
- *   UC12 Create Urgent Request - create(), store()
- *   UC13 View Urgent Request   - index(), show()
+ *   UC16 Create Urgent Request - create(), store()
+ *   UC17 View Urgent Request   - index(), show()
  *
- * The seller's side (UC19 View Available Request, UC20 Accept Request) is in
+ * The seller's side (UC23 View Available Request, UC24 Accept Request) is in
  * AvailableUrgentRequestController, keeping each party's authorization rule
  * visible.
  */

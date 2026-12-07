@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\ListingNotOrderable;
 use App\Models\Listing;
 use App\Models\Order;
 use App\Models\Student;
@@ -13,10 +14,10 @@ use RuntimeException;
 /**
  * The buyer's side of an order.
  *
- * UC06 Place Order        - store()
- * UC07 View Order         - index(), show()
- * UC08 Cancel Order       - cancel()
- * UC10 Mark as Received   - confirmReceipt()
+ * UC10 Place Order        - store()
+ * UC11 View Order         - index(), show()
+ * UC12 Cancel Order       - cancel()
+ * UC14 Mark as Received   - confirmReceipt()
  *
  * The seller's side is Seller\OrderController: same rows, opposite party,
  * different permissions.
@@ -30,7 +31,7 @@ class OrderController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | UC06 Place Order
+    | UC10 Place Order
     |--------------------------------------------------------------------------
     */
 
@@ -77,29 +78,16 @@ class OrderController extends Controller
          */
         $buyer = $student->asBuyer();
 
-        // Buying from yourself would put the same person on both sides of the
-        // order, and later on both sides of the payment and the review.
-        if ($listing->isOwnedBy($user)) {
-            return back()->with('problem', 'This is your own listing, so you cannot order it.');
-        }
-
-        /*
-         | Re-checked here rather than trusting the page that rendered the
-         | form. The seller may have withdrawn the listing in the seconds
-         | between the buyer opening the page and pressing Place order.
-         */
-        if (! $listing->isAvailable()) {
-            return back()->with('problem', 'That listing was withdrawn while you were ordering. Nothing has been charged.');
-        }
-
-        if (! $listing->isOrderable()) {
-            return back()->with('problem', 'This seller is not currently accepting orders.');
-        }
-
         $optionId = isset($validated['listing_option_id'])
             ? (int) $validated['listing_option_id']
             : null;
 
+        /*
+         | Whether the listing can still be ordered (own listing, paused,
+         | deleted, removed by an admin, seller suspended) is decided inside
+         | fromListing(), on the locked row. The page that rendered the form
+         | may be minutes old, so this controller only reports the answer.
+         */
         try {
             $order = Order::fromListing(
                 $buyer,
@@ -108,6 +96,8 @@ class OrderController extends Controller
                 $validated['notes'] ?? null,
                 $optionId
             );
+        } catch (ListingNotOrderable $refusal) {
+            return back()->with('problem', $refusal->getMessage());
         } catch (RuntimeException $exception) {
             return back()
                 ->withErrors(['listing_option_id' => 'That option is no longer available. Choose again.'])
@@ -121,7 +111,7 @@ class OrderController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | UC07 View Order, UC08 Cancel Order, UC10 Mark as Received
+    | UC11 View Order, UC12 Cancel Order, UC14 Mark as Received
     |--------------------------------------------------------------------------
     */
 
@@ -188,7 +178,7 @@ class OrderController extends Controller
     }
 
     /**
-     * UC08 Cancel Order.
+     * UC12 Cancel Order.
      *
      * Order::canBeCancelled() is the real rule: only before the payment has
      * been verified. Once the money has landed the seller has already started,
@@ -210,7 +200,7 @@ class OrderController extends Controller
     }
 
     /**
-     * UC10 Mark as Received: the buyer confirming they received what they
+     * UC14 Mark as Received: the buyer confirming they received what they
      * paid for, which closes the order.
      *
      * A scheduled job that completes a silent buyer's order after

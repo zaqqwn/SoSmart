@@ -11,7 +11,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
-/** UC24 Moderate Product and Service — listing list and detail, remove, restore. */
+/**
+ * UC09 View Product and Service (Admin side) — index(), show().
+ * UC28 Update Product and Service Status — remove(), restore().
+ */
 class ListingModerationController extends Controller
 {
     private const PER_PAGE = 10;

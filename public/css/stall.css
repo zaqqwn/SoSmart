@@ -1,0 +1,642 @@
+/* ==========================================================================
+   SoSmart - stall.css
+   The market stall drawing (partials/stall.blade.php) on the landing page.
+   Its tags are for looking at, not clicking (no link, no hover state).
+
+   It comes from the logo: a stall whose pink-red awning is the urgent
+   megaphone. The newest real listings hang on its board as price tags.
+
+   Colours stay in the logo's own pair (the Manis purple and the awning
+   pink-red) plus ONE public-page colour: the yellow of the price cards stuck
+   on stalls at a pasar malam.
+
+   Motion: the roof swings open and the tags drop in and swing, once, on
+   load. All of it is off for prefers-reduced-motion.
+   ========================================================================== */
+
+.stall {
+    --stall: var(--pri-dark);
+    --price-card: #ffd23f;
+    --price-card-ink: #2a1800;
+    /* The awning's second stripe: the Manis peach, soft beside the red and
+       never plain white, so it still reads against a light page. */
+    --awning-soft: var(--warm);
+
+    position: relative;
+    padding-bottom: 34px; /* room for the legs */
+}
+
+/* Two legs, like the logo's stall frame. */
+.stall::before,
+.stall::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: 14px;
+    height: 40px;
+    border-radius: 0 0 6px 6px;
+    background: var(--stall);
+}
+
+.stall::before { left: 12%; }
+.stall::after  { right: 12%; }
+
+/*
+ | The awning: pink-red and peach stripes, with a scalloped edge.
+ | Each scallop is a half circle drawn by a radial gradient, centred on its
+ | stripe (24px into a 48px stripe), so the colours line up with the stripes.
+ */
+.stall-awning {
+    position: relative;
+    z-index: 1;
+    height: 58px;
+    border-radius: 20px 20px 0 0;
+    background: repeating-linear-gradient(90deg,
+        var(--urgent) 0 48px,
+        var(--awning-soft) 48px 96px);
+}
+
+.stall-awning::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 22px;
+    background:
+        radial-gradient(circle at 24px 0, var(--urgent) 23px, transparent 24px) 0 0 / 96px 22px repeat-x,
+        radial-gradient(circle at 72px 0, var(--awning-soft) 23px, transparent 24px) 0 0 / 96px 22px repeat-x;
+}
+
+.stall-board {
+    border-radius: 0 0 20px 20px;
+    background: var(--stall);
+    padding: 46px 26px 30px;
+    color: #fff;
+}
+
+.stall-board h2 {
+    font-size: 1.15rem;
+    color: #fff;
+    margin-bottom: 22px;
+}
+
+.stall-empty,
+.stall-footnote {
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.92rem;
+}
+
+.stall-footnote {
+    margin-top: 26px;
+}
+
+/* --- PRICE TAGS --- */
+.tag-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 30px 16px;
+}
+
+.tag {
+    /* Each tag hangs at its own small angle, from the hole at its top. */
+    --tilt: -2deg;
+    position: relative;
+    rotate: var(--tilt);
+    transform-origin: 50% 0;
+}
+
+.tag:nth-child(2) { --tilt: 2deg; }
+.tag:nth-child(3) { --tilt: -1deg; }
+.tag:nth-child(4) { --tilt: 2.5deg; }
+.tag:nth-child(5) { --tilt: -2.5deg; }
+.tag:nth-child(6) { --tilt: 1.5deg; }
+
+/* The string the tag hangs from. */
+.tag::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -18px;
+    width: 2px;
+    height: 26px;
+    margin-left: -1px;
+    background: rgba(255, 255, 255, 0.55);
+    z-index: 1;
+}
+
+.tag-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+        "icon  category"
+        "title title"
+        "price price";
+    gap: 6px 8px;
+    align-items: center;
+    height: 100%;
+    padding: 22px 14px 14px;
+    border-radius: 14px;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 10px 24px rgba(10, 4, 24, 0.28);
+}
+
+/* The punched hole the string goes through. */
+.tag-card::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 7px;
+    width: 9px;
+    height: 9px;
+    margin-left: -4.5px;
+    border-radius: 50%;
+    background: var(--stall);
+}
+
+.tag-icon {
+    grid-area: icon;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: var(--cat-bg, var(--tint));
+    color: var(--cat-ink, var(--pri));
+}
+
+.tag-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.tag-category {
+    grid-area: category;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tag-title {
+    grid-area: title;
+    font-weight: 700;
+    font-size: 0.95rem;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.5em;
+}
+
+/* The pasar malam price card. */
+.tag-price {
+    grid-area: price;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    font-size: 0.75rem;
+    color: var(--soft);
+}
+
+.tag-price strong {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 6px;
+    rotate: -3deg;
+    background: var(--price-card);
+    color: var(--price-card-ink);
+    font-family: 'Baloo 2', 'Figtree', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+
+/* --- MOTION: the stall opens once on load --- */
+@media (prefers-reduced-motion: no-preference) {
+
+    /* The awning rolls down... */
+    .stall-awning {
+        transform-origin: 50% 0;
+        animation: awning-unroll 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+    }
+
+    /* ...then the tags drop on their strings, one after another, and swing. */
+    .tag {
+        animation: tag-drop 0.8s cubic-bezier(0.3, 1.6, 0.45, 1) both;
+        animation-delay: calc(0.45s + var(--i, 0) * 0.08s);
+    }
+}
+
+@keyframes awning-unroll {
+    from { transform: scaleY(0); }
+    to   { transform: scaleY(1); }
+}
+
+@keyframes tag-drop {
+    from { opacity: 0; transform: translateY(-36px) rotate(-14deg); }
+    40%  { opacity: 1; }
+    to   { opacity: 1; transform: none; }
+}
+
+/* --- SCENE VERSION: a real pasar malam stall, built in CSS 3D (stall-scene) ---
+ | Rebuilt on 1 December 2026. Before, the roof was a flat trapezoid
+ | (clip-path) and the posts were painted on top of it, so the stall was half
+ | 2D, half 3D and the posts poked out above the roof. Now it is one real box
+ | and the browser works out what is in front of what, so a post can never
+ | come through the roof again.
+ |
+ | The back wall (.stall-board, with the tags) stays flat at z = 0, so its
+ | text stays sharp and its links click normally. Everything else stands in
+ | front of it, up to --d deep:
+ |
+ |     roof      hinged at the top of the back wall, sloping down to the front
+ |     valance   the scalloped edge, hanging straight down from the roof's
+ |               front edge
+ |     lamp      hanging from under the roof, halfway forward
+ |     posts     four poles: two against the back wall, two at the front just
+ |               behind the valance, so the roof covers their tops
+ |     counter   a table across the front: the cloth faces us, the peach top
+ |               lies flat
+ |
+ | .stall-view around it is the camera: it holds the perspective. The eye
+ | (perspective-origin) sits a little above the middle, so we look down on
+ | the roof and the counter top. The camera stays still: the stall does not
+ | turn with the mouse; only the tags (and the lamp) swing (--swing).
+ |
+ | Never put opacity, filter, clip-path or overflow on .stall-scene or the
+ | roof/counter: any of them flattens the 3D back into a picture.
+ |
+ | The page may set --swing (market-scene.js): the tags and the lamp swing.
+ */
+.stall-scene {
+    --wall: #2b1552;
+    --cloth: var(--pri);
+    --counter-top: #ffd7bd;
+    --post: #2a1650;
+    --inset: 16px;          /* the roof overhangs the posts by this much */
+    --d: 120px;             /* depth: back wall to the roof's front edge */
+    --drop: 64px;           /* how far the roof falls from back to front */
+    --counter-h: 96px;      /* height of the counter's cloth */
+    /* The roof's slope and length, worked out from --d and --drop. */
+    --roof-tilt: atan2(var(--d), var(--drop));
+    --roof-length: hypot(var(--d), var(--drop));
+
+    padding-bottom: 0;
+    /* The front stands out towards us and lower on the screen than the
+       back wall's foot; leave the room it takes on the ground. */
+    margin-bottom: calc(var(--d) * 0.5);
+    transform-style: preserve-3d;
+}
+
+/* The camera around the stall: fixed, so the stall itself never moves. */
+.stall-view {
+    perspective: 1100px;
+    perspective-origin: 50% 22%;
+}
+
+/* Side walls: the small stall's two legs become the stall's two sides,
+   each turned 90 degrees to run from the back wall to the front. We see
+   their inner faces, in shade at the back and lit towards the front. */
+.stall-scene::before,
+.stall-scene::after {
+    top: 0;
+    bottom: 0;
+    width: var(--d);
+    height: auto;
+    border-radius: 0;
+    background: linear-gradient(90deg, #1d0c3b, #3a2066);
+}
+
+/* Each side's top edge is cut along the roof's slope (from the back, at the
+   top, down to --drop at the front), so the roof always covers it. Left:
+   the back is the wall's left edge; right: its right edge. */
+.stall-scene::before {
+    left: var(--inset);
+    transform-origin: 0 50%;
+    rotate: y -90deg;
+    clip-path: polygon(0 4px, 100% calc(var(--drop) + 4px), 100% 100%, 0 100%);
+}
+
+.stall-scene::after {
+    right: var(--inset);
+    transform-origin: 100% 50%;
+    rotate: y 90deg;
+    clip-path: polygon(0 calc(var(--drop) + 4px), 100% 4px, 100% 100%, 0 100%);
+    background: linear-gradient(270deg, #1d0c3b, #3a2066);
+}
+
+/* Roof: a striped plane hinged at the top of the back wall and swung
+   forward until its front edge is --d out and --drop down. Shaded darker
+   at the back, where it meets the wall. */
+.stall-scene .stall-awning {
+    position: absolute;
+    z-index: auto;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--roof-length);
+    border-radius: 0;
+    transform-origin: 50% 0;
+    rotate: x var(--roof-tilt);
+    transform-style: preserve-3d;
+    background:
+        linear-gradient(rgba(42, 22, 80, 0.3), transparent 65%),
+        repeating-linear-gradient(90deg,
+            var(--urgent) 0 48px,
+            var(--awning-soft) 48px 96px);
+}
+
+/* Valance: turned back by the same angle, so it hangs straight down. */
+.stall-scene .stall-awning::after {
+    transform-origin: 50% 0;
+    rotate: x calc(var(--roof-tilt) * -1);
+}
+
+/* Back wall, in the roof's shade at the top, lit by the lamp. It reaches
+   the ground; the counter stands in front of its lower part. */
+.stall-scene .stall-board {
+    position: relative;
+    margin: 0 var(--inset);
+    border-radius: 0;
+    padding: 118px 30px calc(var(--counter-h) + 30px);
+    background:
+        radial-gradient(ellipse 70% 55% at 50% 12%, rgba(255, 214, 140, 0.3), transparent 72%),
+        linear-gradient(rgba(10, 3, 24, 0.6), transparent 110px),
+        var(--wall);
+}
+
+/* The heading stays for screen readers; the counter cloth paints it. */
+.stall-scene .stall-board h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    margin: 0;
+}
+
+/* Posts: from under the roof down to the ground. The back pair stands just
+   in front of the wall, the front pair just behind the valance. */
+.stall-post {
+    position: absolute;
+    top: 8px;
+    bottom: 0;
+    width: 12px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #3d2470, var(--post));
+    translate: 0 0 6px;
+}
+
+.stall-post.is-left  { left: calc(var(--inset) - 6px); }
+.stall-post.is-right { right: calc(var(--inset) - 6px); }
+
+.stall-post.is-front {
+    top: var(--drop);
+    width: 14px;
+    background: linear-gradient(90deg, #4f3290, var(--post));
+    translate: 0 0 calc(var(--d) - 6px);
+}
+
+/* Counter: the cloth faces us, just behind the front posts. */
+.stall-counter {
+    position: absolute;
+    left: var(--inset);
+    right: var(--inset);
+    bottom: 0;
+    height: var(--counter-h);
+    display: grid;
+    place-items: center;
+    padding-top: 14px;
+    translate: 0 0 calc(var(--d) - 18px);
+    transform-style: preserve-3d;
+    border-radius: 0 0 4px 4px;
+    background:
+        linear-gradient(rgba(16, 6, 34, 0.3), transparent 10px),
+        repeating-linear-gradient(90deg, transparent 0 46px, rgba(16, 6, 34, 0.14) 46px 50px),
+        var(--cloth);
+    color: #fff;
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+/* Its top: laid flat, reaching back towards the wall. */
+.stall-counter::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    right: -6px;
+    bottom: 100%;
+    height: calc(var(--d) * 0.42);
+    transform-origin: 50% 100%;
+    rotate: x 90deg;
+    background: linear-gradient(to top, var(--counter-top), #efb999);
+}
+
+/* The stall's shadow: laid flat on the ground, from a little in front of
+   the counter back past the wall, so it follows the same perspective. */
+.stall-counter::after {
+    content: "";
+    position: absolute;
+    left: -40px;
+    right: -40px;
+    top: 100%;
+    height: calc(var(--d) + 40px);
+    transform-origin: 50% 0;
+    rotate: x -90deg;
+    translate: 0 0 28px;
+    background: radial-gradient(closest-side, rgba(36, 20, 63, 0.42), transparent);
+}
+
+/* The lamp hangs from under the roof, halfway forward, and swings a little
+   with the tags. Its cord starts under the roof, so the roof hides the knot. */
+.stall-lamp {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--drop) * 0.5);
+    width: 2px;
+    height: 62px;
+    margin-left: -1px;
+    background: rgba(255, 255, 255, 0.5);
+    transform-origin: 50% 0;
+    translate: 0 0 calc(var(--d) * 0.5);
+    rotate: calc(var(--swing, 0deg) * 0.5);
+}
+
+.stall-lamp::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 16px;
+    height: 20px;
+    margin-left: -8px;
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    background: radial-gradient(circle at 50% 40%, #fff8e0 0 30%, var(--price-card) 70%);
+    box-shadow: 0 0 18px 6px rgba(255, 210, 63, 0.55), 0 0 70px 26px rgba(255, 210, 63, 0.16);
+}
+
+/* --- Tags on strings ---
+ | The list item stays still and carries its piece of the string (::after);
+ | side by side, the pieces make one line across the stall. The card itself
+ | (.tag-card) hangs from that line and is what swings.
+ */
+.stall-scene .tag-list {
+    position: relative;
+    z-index: 1;
+    gap: 40px 16px;
+    padding-top: 18px;
+}
+
+.stall-scene .tag {
+    rotate: none;
+    transition: none;
+}
+
+.stall-scene .tag::before {
+    display: none;
+}
+
+.stall-scene .tag::after {
+    content: "";
+    position: absolute;
+    top: -20px;
+    left: -9px;
+    right: -9px;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.stall-scene .tag:nth-child(3n + 1)::after { left: -34px; }
+.stall-scene .tag:nth-child(3n)::after     { right: -34px; }
+
+.stall-scene .tag-card {
+    position: relative;
+    transform-origin: 50% -20px;      /* the point where it hangs on the line */
+    rotate: calc(var(--tilt) + var(--swing, 0deg) * var(--sway, 1));
+    box-shadow: 0 14px 22px rgba(10, 4, 24, 0.42);
+}
+
+/* Its own short string, from the line down to the punched hole. */
+.stall-scene .tag-card::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -20px;
+    width: 2px;
+    height: 28px;
+    margin-left: -1px;
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.stall-scene .tag:nth-child(2) { --sway: 1.25; }
+.stall-scene .tag:nth-child(3) { --sway: 0.8; }
+.stall-scene .tag:nth-child(4) { --sway: 1.1; }
+.stall-scene .tag:nth-child(5) { --sway: 0.9; }
+.stall-scene .tag:nth-child(6) { --sway: 1.35; }
+
+@media (prefers-reduced-motion: no-preference) {
+    /* The card drops onto the line, not the line with it. */
+    .stall-scene .tag {
+        animation: none;
+    }
+
+    .stall-scene .tag-card {
+        animation: tag-drop 0.8s cubic-bezier(0.3, 1.6, 0.45, 1) both;
+        animation-delay: calc(0.45s + var(--i, 0) * 0.08s);
+    }
+
+    /* The stall opens: the roof starts hanging down over the wall like a
+       shutter and swings up and out to its slope, valance and all. */
+    .stall-scene .stall-awning {
+        animation-name: roof-open;
+        animation-duration: 0.8s;
+    }
+}
+
+/* No "to": it ends on the roof's own slope (rotate: x var(--roof-tilt)). */
+@keyframes roof-open {
+    from { rotate: x 0deg; }
+}
+
+@media (max-width: 640px) {
+    /* A shallower stall, and a closer camera, to fit a phone. */
+    .stall-scene {
+        --inset: 10px;
+        --d: 80px;
+        --drop: 46px;
+        --counter-h: 80px;
+        /* The front comes towards us and grows; keep it on the screen. */
+        margin-inline: 14px;
+    }
+
+    .stall-view {
+        perspective: 900px;
+    }
+
+    .stall-scene .stall-board {
+        padding: 92px 18px calc(var(--counter-h) + 22px);
+    }
+
+    .stall-counter {
+        font-size: 1.3rem;
+    }
+
+    .stall-lamp {
+        height: 48px;
+    }
+
+    .stall-scene .tag-list {
+        gap: 38px 12px;
+    }
+
+    /* Two columns: the string's end pieces move to the 1st and 2nd tag. */
+    .stall-scene .tag:nth-child(3n + 1)::after,
+    .stall-scene .tag:nth-child(3n)::after {
+        left: -7px;
+        right: -7px;
+    }
+
+    .stall-scene .tag:nth-child(2n + 1)::after { left: -22px; }
+    .stall-scene .tag:nth-child(2n)::after     { right: -22px; }
+
+    /* A lone tag on the last row: its string still runs to the far post
+       (its own width, the gap, and the board padding past it). */
+    .stall-scene .tag:nth-child(2n + 1):last-child::after {
+        right: calc(-100% - 34px);
+    }
+}
+
+/* --- SMALL SCREENS --- */
+@media (max-width: 640px) {
+    .stall-board {
+        padding: 42px 16px 24px;
+    }
+
+    .tag-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px 12px;
+    }
+
+    /* Four tags are enough on a phone. */
+    .tag:nth-child(n + 5) {
+        display: none;
+    }
+
+    .tag-price strong {
+        font-size: 0.95rem;
+        padding: 2px 7px;
+    }
+}

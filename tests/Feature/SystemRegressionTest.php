@@ -76,10 +76,11 @@ class SystemRegressionTest extends TestCase
 
     public function test_a_listing_title_is_not_inserted_into_javascript(): void
     {
-        // Delete now uses the themed <dialog>, so there is no inline script at
-        // all; the title only appears as Blade-escaped text in the dialog heading.
+        // Delete now uses the themed <dialog> on the edit page, so there is no
+        // inline script at all; the title only appears as Blade-escaped text in
+        // the dialog heading.
         $this->listing->update(['title' => "Student's calculator');alert(1);//"]);
-        $this->actingAs($this->sellerUser)->get('/selling')->assertOk()
+        $this->actingAs($this->sellerUser)->get('/selling/'.$this->listing->id.'/edit')->assertOk()
             ->assertDontSee('confirm(', false)
             ->assertDontSee("calculator');alert(1)", false)
             ->assertSee(e("Delete Student's calculator');alert(1);//?"), false);

@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- *   UC26 View Reviews    - index()
- *   UC27 Moderate Review - remove(), restore()
+ *   UC30 View Reviews    - index()
+ *   UC31 Update Review Status - remove(), restore()
  */
 class ReviewModerationController extends Controller
 {

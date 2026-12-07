@@ -99,7 +99,7 @@ class Student extends Model
      * This student acting as a Seller, creating the role row if it is missing.
      *
      * The row appears on the FIRST seller action, whichever that is. In
-     * practice it is uploading a DuitNow QR (UC03 Edit Profile), because a listing cannot
+     * practice it is uploading a DuitNow QR (UC06 Upload DuitNow QR), because a listing cannot
      * be published until the seller can be paid — and qr_code_path is a column
      * on sellers, so the row has to exist before the QR can be stored.
      * Any later seller action would create it just the same.

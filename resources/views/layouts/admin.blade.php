@@ -94,6 +94,7 @@
 
 <script src="{{ asset('js/alerts.js') }}?v={{ filemtime(public_path('js/alerts.js')) }}"></script>
 <script src="{{ asset('js/form-errors.js') }}?v={{ filemtime(public_path('js/form-errors.js')) }}"></script>
+<script src="{{ asset('js/submit-busy.js') }}?v={{ filemtime(public_path('js/submit-busy.js')) }}"></script>
 @yield('scripts')
 </body>
 </html>

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * UC14 Manage Product and Service — create, view, edit (with pause/resume), soft delete.
+ * UC18 Manage Product and Service — create, view, edit (with pause/resume), soft delete.
  */
 class ManageListingTest extends TestCase
 {
@@ -117,7 +117,11 @@ class ManageListingTest extends TestCase
             ->get('/selling/create')
             ->assertOk()
             ->assertSee('Publish listing')
-            ->assertSee('Printing');
+            ->assertSee('Printing')
+            // The photo is asked for first, with a frame for the live preview.
+            ->assertSeeInOrder(['data-photo-frame', 'id="category_id"', 'id="title"'], false)
+            ->assertSee('listing-photo.js', false)
+            ->assertDontSee('&mdash; RM', false);
     }
 
     /*
@@ -438,19 +442,26 @@ class ManageListingTest extends TestCase
             ->assertSee('Resume listing');
     }
 
-    public function test_the_list_offers_a_themed_delete_dialog_even_with_orders(): void
+    public function test_the_edit_page_offers_a_themed_delete_dialog_even_with_orders(): void
     {
         $seller = $this->seller();
         $buyer  = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
         $listing = $this->listing($seller->student->seller);
         Order::fromListing($buyer->student->buyer, $listing, 1);
 
-        $this->actingAs($seller)->get('/selling')
+        $this->actingAs($seller)->get("/selling/{$listing->id}/edit")
             ->assertOk()
             ->assertSee('data-dialog="deleteListing'.$listing->id.'"', false)
             ->assertSee(route('selling.destroy', $listing), false)
+            ->assertSee('modal.js', false)
             ->assertDontSee('Has orders')
             ->assertDontSee('confirm(', false);
+
+        // The My listings rows carry Edit only; Delete is not repeated per row.
+        $this->actingAs($seller)->get('/selling')
+            ->assertOk()
+            ->assertSee(route('selling.edit', $listing), false)
+            ->assertDontSee('data-dialog="deleteListing', false);
     }
 
     public function test_deleting_a_listing_is_a_soft_delete(): void
@@ -509,7 +520,11 @@ class ManageListingTest extends TestCase
 
         $this->actingAs($buyer)->get('/browse')->assertOk()->assertDontSee(route('listings.show', $listing), false);
         $this->actingAs($buyer)->get("/listings/{$listing->id}")->assertNotFound();
-        $this->actingAs($buyer)->post("/listings/{$listing->id}/order", ['quantity' => 1])->assertNotFound();
+        // Ordering explains the withdrawal instead of a bare 404 (a buyer may
+        // still have the form open from before the Delete).
+        $this->actingAs($buyer)->post("/listings/{$listing->id}/order", ['quantity' => 1])
+            ->assertRedirect()
+            ->assertSessionHas('problem', 'That listing was withdrawn while you were ordering. Nothing has been charged.');
         $this->assertSame(0, Order::count());
     }
 

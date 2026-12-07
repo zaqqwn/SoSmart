@@ -55,6 +55,7 @@
     @if ($orders->isEmpty())
 
         <div class="empty-state">
+            @include('partials.empty-scene', ['scene' => 'bell'])
             <h2>No orders here</h2>
             <p>
                 @if ($filter === 'action')
@@ -88,6 +89,7 @@
 
                     <div class="order-side">
                         @include('partials.order-status', ['status' => $order->status, 'viewer' => 'seller'])
+                        @include('partials.order-lights', ['order' => $order, 'mini' => true, 'yours' => $order->needsSellerAction()])
                         <p class="order-amount">
                             {{ $order->displayTotal() }}
                             @if ($order->quantity > 1)

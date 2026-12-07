@@ -3,9 +3,18 @@
    The bar across the top of every page.
    ========================================================================== */
 
+/* White on the lilac page, with a soft shadow so it sits above the content. */
 .site-header {
+    /* Above every page layer. The header's view-transition-name (main.css)
+       makes it its own stacking context, which would otherwise trap the
+       phone tab bar inside it (z-index 50 counts only within the header)
+       and let listing cards scroll over the tabs and swallow their taps.
+       60 sits above the pinned Place order (30) and urgent submit (40)
+       buttons, and below the skip link (100). */
+    position: relative;
+    z-index: 60;
     background: var(--card);
-    border-bottom: 1px solid var(--line);
+    box-shadow: var(--shadow-bar);
 }
 
 .site-header .wrapper-wide {
@@ -276,7 +285,10 @@ a.user-name.is-active {
         padding: 0 4px calc(8px + env(safe-area-inset-bottom));
         background: var(--card);
         border-top: 1px solid var(--line);
+        box-shadow: 0 -4px 16px rgba(36, 20, 63, 0.06);
         font-size: 0.66rem;
+        /* Stays still while pages blend (main.css, PAGE TRANSITIONS). */
+        view-transition-name: tab-bar;
     }
     .main-nav-link,
     .main-nav-link.is-active {

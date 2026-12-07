@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** UC21 View Dashboard, UC28 View Order and Payment, UC29 View Urgent Request Details. */
+/** UC25 View Dashboard, UC32 View Order and Payment, UC33 View Urgent Request Details. */
 class MonitorTransactionsTest extends TestCase
 {
     use RefreshDatabase;
@@ -231,7 +231,7 @@ class MonitorTransactionsTest extends TestCase
             ->assertSee('&lt;script&gt;alert(&quot;note&quot;)&lt;/script&gt; Print both sides.', false)
             ->assertDontSee('<script>alert("note")</script>', false)
             ->assertSee('This page is read-only.')
-            ->assertDontSee('UC19');
+            ->assertDontSee('UC23');
 
         $this->actingAs($admin)->get("/orders/{$order->id}/receipt")->assertOk();
     }

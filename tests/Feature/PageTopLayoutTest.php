@@ -95,6 +95,16 @@ class PageTopLayoutTest extends TestCase
         $this->assertDoesNotMatchRegularExpression($current('My listings'), $orders);
     }
 
+    public function test_a_buyer_who_does_not_sell_gets_no_lone_urgent_tab(): void
+    {
+        $buyer = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
+
+        $this->actingAs($buyer)->get('/urgent-requests')->assertOk()
+            ->assertDontSee('subnav-urgent-request', false)
+            ->assertSee('<h1>Urgent requests</h1>', false)
+            ->assertDontSee('Five-minute network');
+    }
+
     public function test_urgent_request_list_pages_share_the_amber_tabs_but_the_detail_page_does_not(): void
     {
         $seller = $this->seller();

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\EmailOtp;
+use App\Services\Stall;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,8 @@ class RegisterController extends Controller
     // --- SHOW THE REGISTRATION FORM ---
     public function create(): View
     {
-        return view('auth.register');
+        // No stall here (1 December 2026), only "n listings from n sellers".
+        return view('auth.register', Stall::counts());
     }
 
     // --- CREATE THE ACCOUNT ---

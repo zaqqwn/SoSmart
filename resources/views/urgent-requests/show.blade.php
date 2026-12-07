@@ -23,7 +23,9 @@
         countdown as its hero: the one moment in the app that is allowed to
         be loud. Once accepted or expired it calms down to lilac.
     --}}
-    <article class="live-block live-block-{{ $effectiveStatus }}">
+    {{-- data-live-status: urgent-request-live.js re-checks this page while the
+         request is active, and reloads once the server says otherwise. --}}
+    <article class="live-block live-block-{{ $effectiveStatus }}" data-live-status="{{ $effectiveStatus }}">
         <p class="live-block-line">
             @include('partials.category-icon', ['icon' => $urgentRequest->category->icon])
             {{ $urgentRequest->category->name }}
@@ -33,17 +35,33 @@
         </p>
 
         @if ($effectiveStatus === 'active')
-            {{-- data-total lets the bar below shrink in step with the digits. --}}
-            <time class="live-countdown" data-expires-at="{{ $urgentRequest->expires_at->toIso8601String() }}" data-total="300">
-                {{ intdiv($seconds, 60) }}:{{ str_pad((string) ($seconds % 60), 2, '0', STR_PAD_LEFT) }}
-            </time>
-            <div class="live-bar" aria-hidden="true"><i style="width: {{ min(100, $seconds / 3) }}%"></i></div>
+            {{--
+                The dial: a ring that empties as the five minutes run out
+                (urgent-request-countdown.js moves it with the digits; data-total
+                is the full window). The two waves behind it are the request
+                calling out to sellers. pathLength="100" lets the ring be
+                measured in percent: dashoffset 0 is full, 100 is empty.
+            --}}
+            <div class="live-dial">
+                <span class="live-wave" aria-hidden="true"></span>
+                <span class="live-wave live-wave-late" aria-hidden="true"></span>
+                <svg class="live-ring" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="live-ring-track" cx="60" cy="60" r="54"/>
+                    <circle class="live-ring-fill" cx="60" cy="60" r="54" pathLength="100"
+                            style="stroke-dashoffset: {{ 100 - min(100, round($seconds / 3, 2)) }}"/>
+                </svg>
+                <time class="live-countdown" data-expires-at="{{ $urgentRequest->expires_at->toIso8601String() }}" data-total="300">
+                    {{ intdiv($seconds, 60) }}:{{ str_pad((string) ($seconds % 60), 2, '0', STR_PAD_LEFT) }}
+                </time>
+            </div>
             <p class="live-block-sub">left for a seller to accept</p>
         @elseif ($effectiveStatus === 'expired')
             <h1 class="live-word">Time's up</h1>
             <p class="live-block-sub">Deadline was {{ $urgentRequest->expires_at->format('g:ia, j M') }}</p>
         @else
-            <h1 class="live-word">Accepted</h1>
+            {{-- A stamp. It lands once per request (urgent-request-live.js);
+                 after that, and without JavaScript, it is simply there. --}}
+            <h1 class="live-word live-stamp" data-stamp="{{ $urgentRequest->id }}">Accepted</h1>
             <p class="live-block-sub">A seller took this request</p>
         @endif
 
@@ -73,7 +91,8 @@
                     <p>Matching sellers can see your price. The first one to accept gets the job, and your order appears here.</p>
                 @else
                     <h2>No seller accepted in time</h2>
-                    <p>You can post a new request if you still need help.</p>
+                    <p>Still need it? Post it again. A higher price gets more sellers looking.</p>
+                    <a href="{{ route('urgent-requests.create') }}" class="btn btn-amber urgent-request-again">Post a new request</a>
                 @endif
             </div>
         </section>
@@ -85,4 +104,5 @@
 
 @section('scripts')
     <script src="{{ asset('js/urgent-request-countdown.js') }}?v={{ filemtime(public_path('js/urgent-request-countdown.js')) }}"></script>
+    <script src="{{ asset('js/urgent-request-live.js') }}?v={{ filemtime(public_path('js/urgent-request-live.js')) }}"></script>
 @endsection

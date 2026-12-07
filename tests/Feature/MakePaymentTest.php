@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * UC09 Make Payment and UC04 View Receipt.
+ * UC13 Make Payment and UC08 View Receipt.
  */
 class MakePaymentTest extends TestCase
 {

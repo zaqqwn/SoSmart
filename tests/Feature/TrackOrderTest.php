@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * UC07 View Order and UC08 Cancel Order.
+ * UC11 View Order and UC12 Cancel Order.
  */
 class TrackOrderTest extends TestCase
 {
@@ -365,7 +365,7 @@ class TrackOrderTest extends TestCase
 
     /*
     |--------------------------------------------------------------------------
-    | UC06 Place Order now lands here
+    | UC10 Place Order now lands here
     |--------------------------------------------------------------------------
     */
 

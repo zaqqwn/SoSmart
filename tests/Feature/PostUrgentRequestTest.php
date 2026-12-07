@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** UC12 Create Urgent Request. */
+/** UC16 Create Urgent Request. */
 class PostUrgentRequestTest extends TestCase
 {
     use RefreshDatabase;

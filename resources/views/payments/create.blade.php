@@ -97,7 +97,7 @@
                     <div class="form-group">
                         <label for="receipt">
                             Transfer screenshot
-                            <span class="label-hint">&mdash; JPG or PNG up to 4MB</span>
+                            <span class="label-hint">(JPG or PNG up to 4MB)</span>
                         </label>
                         <input type="file" id="receipt" name="receipt"
                                accept="image/jpeg,image/png"

@@ -13,8 +13,8 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * The email OTP step of UC01 Register Account. It is part of registration,
- * not a use case of its own on the use-case diagram.
+ * UC02 Verify Account: the email OTP step that UC01 Register Account
+ * includes («include» on the use-case diagram).
  *
  * The address being verified is held in the session rather than in the URL.
  * A query string would let anyone request a code for somebody else's address,

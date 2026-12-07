@@ -23,6 +23,15 @@ class Listing extends Model
 
     public $timestamps = false;
 
+    /*
+     | The only reasons a listing can refuse an order (see orderRefusalFor()).
+     | "Withdrawn" covers every way the listing left the market: the seller
+     | paused it, the seller deleted it, or an administrator removed it.
+     */
+    public const REFUSED_OWN                = 'own';
+    public const REFUSED_WITHDRAWN          = 'withdrawn';
+    public const REFUSED_SELLER_UNAVAILABLE = 'seller_unavailable';
+
     /**
      * `seller_id` is absent deliberately. Listings are created through the
      * owning seller ($seller->listings()->create([...])), so the owner comes
@@ -93,7 +102,7 @@ class Listing extends Model
 
     /*
     |--------------------------------------------------------------------------
-    | Scopes — the browse screen (UC05 View Product and Service) is built from these
+    | Scopes — the browse screen (UC09 View Product and Service) is built from these
     |--------------------------------------------------------------------------
     */
 
@@ -148,9 +157,34 @@ class Listing extends Model
     /** Account suspension blocks new sales; urgent request opt-out does not. */
     public function isOrderable(): bool
     {
-        return $this->isAvailable()
-            && ! $this->isRemovedByAdmin()
-            && $this->seller->user->isVerified();
+        return $this->orderRefusalFor(null) === null;
+    }
+
+    /**
+     * UC10 Place Order: the one rule for "can this person order this listing?".
+     * Returns null when they can, otherwise one REFUSED_* reason.
+     *
+     * The listing page asks it to choose the form or a notice, and
+     * Order::fromListing() asks it again on the locked row, so the page and
+     * the checkout can never disagree. $buyerId may be null for a visitor.
+     * seller_id, buyer_id and users.id are the same value at every level of
+     * the hierarchy, so comparing them needs no join.
+     */
+    public function orderRefusalFor(?int $buyerId): ?string
+    {
+        if ($buyerId !== null && (int) $this->seller_id === $buyerId) {
+            return self::REFUSED_OWN;
+        }
+
+        if ($this->trashed() || ! $this->isAvailable() || $this->isRemovedByAdmin()) {
+            return self::REFUSED_WITHDRAWN;
+        }
+
+        if (! $this->seller->user->isVerified()) {
+            return self::REFUSED_SELLER_UNAVAILABLE;
+        }
+
+        return null;
     }
 
     public function isRemovedByAdmin(): bool
@@ -170,18 +204,6 @@ class Listing extends Model
     {
         $this->moderation_status = 'visible';
         $this->save();
-    }
-
-    /**
-     * Whether this listing belongs to the given user.
-     *
-     * seller_id, student_id and users.id are the same value at every level of
-     * the hierarchy — a Seller row shares its primary key with the Student and
-     * the User above it — so this needs no join.
-     */
-    public function isOwnedBy(?User $user): bool
-    {
-        return $user !== null && (int) $this->seller_id === (int) $user->id;
     }
 
     /**

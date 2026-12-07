@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Services\EmailOtp;
 use App\Services\BrowserPushSubscription;
+use App\Services\Stall;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,8 @@ class LoginController extends Controller
 
     public function create(): View
     {
-        return view('auth.login');
+        // No stall here (1 December 2026), only "n listings from n sellers".
+        return view('auth.login', Stall::counts());
     }
 
     public function store(Request $request): RedirectResponse

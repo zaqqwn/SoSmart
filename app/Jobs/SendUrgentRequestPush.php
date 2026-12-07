@@ -40,7 +40,7 @@ class SendUrgentRequestPush implements ShouldQueue
         $skipReason = match (true) {
             ! $urgentRequest => 'request_not_live',
             ! $subscription => 'subscription_missing_or_owner_changed',
-            ! $urgentRequest->targetSellers()->whereKey($this->recipientId)->exists() => 'seller_no_longer_eligible',
+            ! $urgentRequest->matchesSeller($this->recipientId) => 'seller_no_longer_eligible',
             $urgentRequest->secondsRemaining() < 1 => 'response_window_ended',
             default => null,
         };

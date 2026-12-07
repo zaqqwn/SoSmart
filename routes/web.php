@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ListingModerationController as AdminListingContro
 use App\Http\Controllers\Admin\ReviewModerationController as AdminReviewController;
 use App\Http\Controllers\Admin\TransactionController as AdminTransactionController;
 use App\Http\Controllers\AvailableUrgentRequestController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\UrgentRequestController;
 use App\Http\Controllers\ListingController;
 use App\Http\Controllers\OrderController;
@@ -33,7 +34,14 @@ Route::pattern('response', '[0-9]+');
 Route::pattern('user', '[0-9]+');
 Route::pattern('review', '[0-9]+');
 
-Route::view('/', 'welcome')->name('home');
+// The landing page shows the newest real listings, so it needs a controller.
+Route::get('/', HomeController::class)->name('home');
+
+// Development only: the landing flythrough blockout (Step 1). Registered only when
+// APP_ENV=local, so it never exists in production or in the test suite.
+if (app()->environment('local')) {
+    Route::view('/dev/flythrough', 'dev.flythrough')->name('dev.flythrough');
+}
 
 /*
  | Guest-only routes. The `guest` middleware bounces anyone already logged in,
@@ -48,7 +56,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 
     /*
-     | UC01's email OTP step. Verification is also guest-only: the account is not usable until the
+     | UC02 Verify Account, the email OTP step. Verification is also guest-only: the account is not usable until the
      | address is confirmed, so the user is not logged in while doing it.
      | Throttled because the code is only six digits.
      */
@@ -80,27 +88,30 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Phone (push) notification setup lives on the Profile page; there is no
     // in-app notification inbox.
 
-    // UC05 View Product and Service (list + details).
+    // UC09 View Product and Service (list + details).
     Route::get('/browse', [ListingController::class, 'index'])->name('browse');
     Route::get('/listings/{listing}', [ListingController::class, 'show'])->name('listings.show');
 
-    // UC12 Create Urgent Request and UC13 View Urgent Request (the buyer's own requests).
+    // UC16 Create Urgent Request and UC17 View Urgent Request (the buyer's own requests).
     Route::get('/urgent-requests', [UrgentRequestController::class, 'index'])->name('urgent-requests.index');
     Route::get('/urgent-requests/create', [UrgentRequestController::class, 'create'])->name('urgent-requests.create');
     Route::post('/urgent-requests', [UrgentRequestController::class, 'store'])->name('urgent-requests.store');
 
-    // UC19 View Available Request and UC20 Accept Request (first seller wins).
+    // UC23 View Available Request and UC24 Accept Request (first seller wins).
     // The literal /available route must stay before the {urgentRequest} wildcard.
     Route::get('/urgent-requests/available', [AvailableUrgentRequestController::class, 'index'])->name('urgent-requests.available');
     Route::post('/urgent-requests/{urgentRequest}/accept', [AvailableUrgentRequestController::class, 'accept'])->name('urgent-requests.accept');
 
     Route::get('/urgent-requests/{urgentRequest}', [UrgentRequestController::class, 'show'])->name('urgent-requests.show');
 
-    // UC06 Place Order. POST, because it creates a row.
-    Route::post('/listings/{listing}/order', [OrderController::class, 'store'])->name('orders.store');
+    // UC10 Place Order. POST, because it creates a row. withTrashed(): a buyer
+    // whose form was open when the seller deleted the listing gets a message
+    // from Order::fromListing(), not a 404. No order is ever made from it.
+    Route::post('/listings/{listing}/order', [OrderController::class, 'store'])->name('orders.store')->withTrashed();
 
     /*
-     | UC02 View Profile and UC03 Edit Profile. One page, four forms, four
+     | UC03 View Profile, UC04 Edit Profile, UC05 Change Password, UC06 Upload
+     | DuitNow QR and UC07 Update Urgent Request Availability. One page, four forms, four
      | actions — a failed password change must not discard an edited name.
      */
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -110,7 +121,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/profile/availability', [ProfileController::class, 'updateAvailability'])->name('profile.availability');
 
     /*
-     | UC14 Manage Product and Service — the seller's own listings.
+     | UC18 Manage Product and Service — the seller's own listings: UC18a Add
+     | (create/store), UC18b View (index), UC18c Edit (edit/update/toggle) and
+     | UC18d Delete (destroy).
      |
      | All POST rather than PUT/DELETE: an HTML form can only send GET or POST,
      | and Laravel's method spoofing would add a hidden field for no gain here.
@@ -120,8 +133,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/selling/create', [SellerListingController::class, 'create'])->name('selling.create');
     Route::post('/selling', [SellerListingController::class, 'store'])->name('selling.store');
     /*
-     | UC15 View Incoming Order, UC16 Accept Incoming Order (accept or
-     | decline), UC17 Verify Payment and UC18 Mark as Delivered.
+     | UC19 View Incoming Order, UC20 Verify Incoming Order (accept or
+     | decline), UC21 Verify Payment and UC22 Mark as Delivered.
      |
      | Declared before the /selling/{listing} routes. Laravel matches in
      | declaration order, so a literal segment must always come before a
@@ -142,7 +155,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/selling/{listing}/delete', [SellerListingController::class, 'destroy'])->name('selling.destroy');
 
     /*
-     | UC07 View Order.
+     | UC11 View Order.
      |
      | {order} is an id, not a route-model-bound Order. The controller loads it
      | through the signed-in buyer's own relation, so one student cannot read
@@ -151,16 +164,16 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     /*
-     | UC09 Make Payment and UC04 View Receipt. The receipt route streams a
+     | UC13 Make Payment and UC08 View Receipt. The receipt route streams a
      | file that lives outside the web root, and is open to both parties on
-     | the order plus admins — the seller needs it for UC17 Verify Payment,
+     | the order plus admins — the seller needs it for UC21 Verify Payment,
      | an admin for a dispute.
      */
     Route::get('/orders/{order}/pay', [PaymentController::class, 'create'])->name('payments.create');
     Route::post('/orders/{order}/pay', [PaymentController::class, 'store'])->name('payments.store');
     Route::get('/orders/{order}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
 
-    // UC08 Cancel Order, UC10 Mark as Received, UC11 Leave Review.
+    // UC12 Cancel Order, UC14 Mark as Received, UC15 Leave Review.
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::post('/orders/{order}/received', [OrderController::class, 'confirmReceipt'])->name('orders.received');
     Route::post('/orders/{order}/review', [ReviewController::class, 'store'])->name('reviews.store');
@@ -171,34 +184,36 @@ Route::middleware(['auth', 'active'])->group(function () {
  | Admin is disjoint from Student and must never inherit buyer/seller actions.
  */
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'admin'])->group(function () {
-    // UC21 View Dashboard. The Admin brand and post-login redirect both land here.
+    // UC25 View Dashboard. The Admin brand and post-login redirect both land here.
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
-    // UC22 View Users (list + details) and UC23 Update Account Status.
+    // UC26 View Users (list + details) and UC27 Update Account Status.
     Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
     Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
     Route::post('/users/{user}/verify', [AdminUserController::class, 'verify'])->name('users.verify');
     Route::post('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
     Route::post('/users/{user}/reinstate', [AdminUserController::class, 'reinstate'])->name('users.reinstate');
 
-    // UC24 Moderate Product and Service.
+    // UC09 View Product and Service (index/show, the Admin side) and
+    // UC28 Update Product and Service Status (remove/restore).
     Route::get('/listings', [AdminListingController::class, 'index'])->name('listings.index');
     Route::get('/listings/{listing}', [AdminListingController::class, 'show'])->name('listings.show');
     Route::post('/listings/{listing}/remove', [AdminListingController::class, 'remove'])->name('listings.remove');
     Route::post('/listings/{listing}/restore', [AdminListingController::class, 'restore'])->name('listings.restore');
 
-    // UC26 View Reviews and UC27 Moderate Review.
+    // UC30 View Reviews and UC31 Update Review Status.
     Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');
     Route::post('/reviews/{review}/remove', [AdminReviewController::class, 'remove'])->name('reviews.remove');
     Route::post('/reviews/{review}/restore', [AdminReviewController::class, 'restore'])->name('reviews.restore');
 
-    // UC25 Manage Category.
+    // UC29 Manage Category: UC29a Add (store), UC29b View (index), UC29c Edit
+    // (update) and UC29d Delete (destroy).
     Route::get('/categories', [AdminCategoryController::class, 'index'])->name('categories.index');
     Route::post('/categories', [AdminCategoryController::class, 'store'])->name('categories.store');
     Route::post('/categories/{category}', [AdminCategoryController::class, 'update'])->name('categories.update');
     Route::post('/categories/{category}/delete', [AdminCategoryController::class, 'destroy'])->name('categories.destroy');
 
-    // UC28 View Order and Payment and UC29 View Urgent Request Details. Deliberately
+    // UC32 View Order and Payment and UC33 View Urgent Request Details. Deliberately
     // read-only: administrators can inspect disputes but cannot rewrite a
     // buyer/seller transaction.
     Route::get('/orders', [AdminTransactionController::class, 'index'])->name('orders.index');

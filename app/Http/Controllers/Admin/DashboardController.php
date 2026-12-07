@@ -11,7 +11,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\View\View;
 
-/** UC21 View Dashboard — system-wide activity overview. */
+/** UC25 View Dashboard — system-wide activity overview. */
 class DashboardController extends Controller
 {
     public function index(): View

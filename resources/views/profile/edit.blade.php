@@ -15,6 +15,9 @@
         <p class="page-intro">Your details, your password, and how you get paid.</p>
     </div>
 
+    {{-- ================= TRADER CARD ================= --}}
+    @include('partials.trader-card')
+
     {{-- ================= YOUR DETAILS ================= --}}
     <section class="panel">
         <h2>@include('partials.ui-icon', ['name' => 'user']) Your details</h2>
@@ -70,7 +73,7 @@
 
             <div class="form-group">
                 <label for="delivery_notes">
-                    Notes <span class="label-hint">&mdash; optional</span>
+                    Notes <span class="label-hint">(optional)</span>
                 </label>
                 <textarea id="delivery_notes" name="delivery_notes" rows="2"
                           class="input-field @error('delivery_notes') input-error @enderror"
@@ -91,14 +94,12 @@
         <h2>@include('partials.ui-icon', ['name' => 'store']) Selling</h2>
 
         @if ($seller?->qr_code_path)
+            {{-- The QR itself is clipped to the trader card at the top. --}}
             <div class="qr-current">
-                <img src="{{ asset('storage/'.$seller->qr_code_path) }}" alt="Your DuitNow QR code">
-                <div>
-                    <p class="qr-status">Your DuitNow QR is on file.</p>
-                    <p class="field-hint">
-                        Buyers scan this to pay you. Replace it below if your bank details change.
-                    </p>
-                </div>
+                <p class="qr-status">Your DuitNow QR is on file.</p>
+                <p class="field-hint">
+                    Buyers scan the one clipped to your card above. Replace it below if your bank details change.
+                </p>
             </div>
         @else
             @include('partials.alert', [
@@ -116,7 +117,7 @@
             <div class="form-group">
                 <label for="qr_code">
                     {{ $seller?->qr_code_path ? 'Replace your QR' : 'Upload your DuitNow QR' }}
-                    <span class="label-hint">&mdash; JPG or PNG, up to 2MB</span>
+                    <span class="label-hint">(JPG or PNG, up to 2MB)</span>
                 </label>
                 <input type="file" id="qr_code" name="qr_code" accept="image/jpeg,image/png"
                        class="input-field @error('qr_code') input-error @enderror" required>
@@ -240,6 +241,7 @@
 @section('scripts')
     <script src="{{ asset('js/password-toggle.js') }}?v={{ filemtime(public_path('js/password-toggle.js')) }}"></script>
     <script src="{{ asset('js/modal.js') }}?v={{ filemtime(public_path('js/modal.js')) }}"></script>
+    <script src="{{ asset('js/trader-card.js') }}?v={{ filemtime(public_path('js/trader-card.js')) }}"></script>
     @if ($seller)
         <script src="{{ asset('js/push-settings.js') }}?v={{ filemtime(public_path('js/push-settings.js')) }}" defer></script>
     @endif

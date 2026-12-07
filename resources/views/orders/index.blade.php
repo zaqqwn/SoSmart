@@ -41,6 +41,7 @@
     @if ($orders->isEmpty())
 
         <div class="empty-state">
+            @include('partials.empty-scene', ['scene' => 'bag'])
             <h2>Nothing here yet</h2>
             <p>
                 @if ($filter === 'open')
@@ -65,7 +66,7 @@
                     @php
                         $sourceCategory = $order->listing?->category ?? $order->urgentRequest?->category;
                     @endphp
-                    <div class="order-thumb @if (! $order->listing?->image_path) order-thumb-fallback order-thumb-{{ $sourceCategory?->type ?? 'service' }} @endif">
+                    <div class="order-thumb @if (! $order->listing?->image_path) order-thumb-fallback cat-{{ $sourceCategory?->icon }} @endif">
                         @if ($order->listing?->image_path)
                             <img src="{{ asset('storage/'.$order->listing->image_path) }}"
                                  alt="{{ $order->sourceLabel() }}">
@@ -86,6 +87,7 @@
 
                     <div class="order-side">
                         @include('partials.order-status', ['status' => $order->status])
+                        @include('partials.order-lights', ['order' => $order, 'mini' => true, 'yours' => $order->needsBuyerAction()])
                         <p class="order-amount">
                             {{ $order->displayTotal() }}
                             @if ($order->quantity > 1)

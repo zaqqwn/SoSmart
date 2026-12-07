@@ -11,8 +11,8 @@ use Illuminate\View\View;
 use RuntimeException;
 
 /**
- *   UC22 View Users            - index(), show()
- *   UC23 Update Account Status - verify(), suspend(), reinstate()
+ *   UC26 View Users            - index(), show()
+ *   UC27 Update Account Status - verify(), suspend(), reinstate()
  */
 class UserController extends Controller
 {

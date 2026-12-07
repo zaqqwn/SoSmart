@@ -3,6 +3,7 @@
 @section('title', 'Log in')
 
 @section('styles')
+    <link rel="stylesheet" href="{{ asset('css/market-scene.css') }}?v={{ filemtime(public_path('css/market-scene.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/auth.css') }}?v={{ filemtime(public_path('css/auth.css')) }}">
 @endsection
 
@@ -13,37 +14,50 @@
 
 @section('content')
 
-<div class="wrapper-narrow">
+{{-- The form stands in the pasar malam (partials/market-scene, auth.css). --}}
+<div class="auth-scene market-scene" data-scene>
 
-    <h1>Log in</h1>
-    <p class="page-intro">Welcome back to the campus marketplace.</p>
+@include('partials.market-scene')
 
-    @include('partials.flash-messages')
+<div class="auth-shell auth-shell-single">
 
-    <form method="POST" action="{{ route('login.store') }}" style="margin-top: 24px;">
-        @csrf
+    <section class="auth-card">
 
-        {{-- --- EMAIL --- --}}
-        <div class="form-group">
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email"
-                   class="input-field @error('email') input-error @enderror"
-                   value="{{ old('email') }}" autocomplete="email" autofocus required>
-            <span class="error-msg @error('email') show @enderror" id="emailError">
-                @error('email'){{ $message }}@enderror
-            </span>
-        </div>
+        <h1>Log in</h1>
+        <p class="page-intro">Welcome back to the campus marketplace.</p>
 
-        {{-- --- PASSWORD --- --}}
-        @include('partials.password-field', [
-            'id'           => 'password',
-            'label'        => 'Password',
-            'autocomplete' => 'current-password',
-        ])
+        @include('partials.flash-messages')
 
-        <button type="submit" class="btn btn-primary btn-block">Log in</button>
+        <form method="POST" action="{{ route('login.store') }}" style="margin-top: 24px;">
+            @csrf
 
-    </form>
+            {{-- --- EMAIL --- --}}
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email"
+                       class="input-field @error('email') input-error @enderror"
+                       value="{{ old('email') }}" autocomplete="email" data-autofocus required>
+                <span class="error-msg @error('email') show @enderror" id="emailError">
+                    @error('email'){{ $message }}@enderror
+                </span>
+            </div>
+
+            {{-- --- PASSWORD --- --}}
+            @include('partials.password-field', [
+                'id'           => 'password',
+                'label'        => 'Password',
+                'autocomplete' => 'current-password',
+            ])
+
+            <button type="submit" class="btn btn-primary btn-block">Log in</button>
+
+        </form>
+
+        <p class="auth-live">{{ $listingCount }} {{ Str::plural('listing', $listingCount) }} from {{ $sellerCount }} {{ Str::plural('seller', $sellerCount) }}, open now.</p>
+
+    </section>
+
+</div>
 
 </div>
 
@@ -51,4 +65,5 @@
 
 @section('scripts')
     <script src="{{ asset('js/password-toggle.js') }}?v={{ filemtime(public_path('js/password-toggle.js')) }}"></script>
+    <script src="{{ asset('js/market-scene.js') }}?v={{ filemtime(public_path('js/market-scene.js')) }}"></script>
 @endsection

@@ -1,11 +1,112 @@
 /* ==========================================================================
    SoSmart - auth.css
-   Register, verify and login pages.
+   Register, verify and login pages, which stand in the pasar malam
+   scene (market-scene.css).
 
    The password field with its eye toggle used to live here. It moved to
    main.css once the profile page needed it too, because main.css is the only
    stylesheet loaded by both the guest and the app layout.
    ========================================================================== */
+
+/* --- LOG IN, REGISTER AND VERIFY: THE FORM IN THE MARKET --- */
+/*
+ | The page is the landing page's pasar malam at dusk (partials/market-scene,
+ | market-scene.css). The form is a white card in front of it, centred. The
+ | stall stays on the landing page only (1 December 2026).
+ |
+ | When the student clicks into the form, the market's lamps glow a little
+ | wider: they have arrived. Pure CSS (:has), so it needs no script.
+ */
+.auth-scene {
+    display: grid;
+    min-height: calc(100svh - 72px);
+}
+
+/* The scene runs straight into the footer, like the landing page. */
+body:has(.auth-scene) .site-footer {
+    margin-top: 0;
+}
+
+.auth-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 64px 24px 64px;
+    display: grid;
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    gap: 56px;
+    align-items: end;
+}
+
+.auth-card {
+    align-self: center;
+    background: var(--card);
+    border-radius: var(--r);
+    box-shadow: 0 2px 4px rgba(36, 20, 63, 0.06), 0 24px 60px rgba(36, 20, 63, 0.16);
+    padding: 36px 32px;
+}
+
+/* Log in, Register and Verify: the card alone, centred. */
+.auth-shell-single {
+    grid-template-columns: minmax(0, 480px);
+    justify-content: center;
+    align-items: center;
+}
+
+.auth-card > .alert {
+    margin-top: 20px;
+}
+
+/* "11 listings from 4 sellers, open now." under the form. */
+.auth-live {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    color: var(--soft);
+    font-size: 0.88rem;
+}
+
+.auth-live::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 4px var(--ok-tint);
+}
+
+/* On the landing page the string lights hang in front of everything; here
+   they hang behind the form, so no bulb ever sits on a field. */
+.auth-scene .scene-lights {
+    z-index: 0;
+}
+
+/* --- The lights come up when the form is in use --- */
+.auth-scene .lamp-glow {
+    transition: r 0.6s ease-out;
+}
+
+.auth-scene:has(.auth-card:focus-within) .scene-lights .lamp-glow { r: 17px; }
+.auth-scene:has(.auth-card:focus-within) .scene-mid .lamp-glow    { r: 23px; }
+
+@media (max-width: 900px) {
+    .auth-shell {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 560px;
+        gap: 40px;
+        padding: 24px 16px 46px;
+    }
+
+    .auth-card {
+        padding: 28px 20px;
+    }
+}
 
 /* --- OTP CODE BOX --- */
 .otp-input {
@@ -20,11 +121,6 @@
 .otp-email {
     font-weight: 500;
     color: var(--ink);
-}
-
-/* --- MESSAGE UNDER THE PAGE INTRO --- */
-.wrapper-narrow > .alert {
-    margin-top: 20px;
 }
 
 /* --- SECONDARY LINKS UNDER A FORM --- */

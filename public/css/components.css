@@ -15,12 +15,12 @@
     padding: 36px 0 20px;
 }
 
-/* --- SMALL UPPERCASE LABEL ABOVE A HEADING --- */
+/* --- SMALL LABEL ABOVE A HEADING --- */
+/* Written as typed, in sentence case. Tracked-out capitals above every
+   heading are the commonest sign of a template-made page (23 Nov 2026). */
 .eyebrow-label {
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     color: var(--ink-muted);
 }
 
@@ -82,10 +82,11 @@
     flex-wrap: nowrap;
     gap: 0;
     padding: 4px;
-    border: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
+    border: 1px solid var(--tint-border);
+    border-bottom: 1px solid var(--tint-border);
     border-radius: 999px;
-    background: var(--cream-dark);
+    /* A deeper lilac than the page, so the track stays visible on it. */
+    background: #ece4f8;
 }
 
 .filter-tabs .category-tab {
@@ -183,6 +184,7 @@
     border: 1px solid var(--border);
     border-radius: var(--r);
     background: var(--card);
+    box-shadow: var(--shadow-card);
     overflow: hidden;
 }
 
@@ -198,14 +200,13 @@
     border: 1px solid var(--border);
     border-radius: var(--r);
     background: var(--card);
+    box-shadow: var(--shadow-card);
 }
 
 .seller-card h2 {
-    font-size: 0.78rem;
+    font-size: 0.95rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--ink-muted);
+    color: var(--ink);
     margin-bottom: 10px;
 }
 
@@ -333,6 +334,30 @@
     backdrop-filter: blur(2px);
 }
 
+/* Opening: the box rises a little as the page dims, so it is clear where it
+   came from. @starting-style gives the values it animates FROM when it
+   appears; a browser without it simply shows the box at once. */
+@media (prefers-reduced-motion: no-preference) {
+    .modal[open] {
+        transition: opacity 0.2s ease-out, translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .modal[open]::backdrop {
+        transition: opacity 0.2s ease-out;
+    }
+
+    @starting-style {
+        .modal[open] {
+            opacity: 0;
+            translate: 0 14px;
+        }
+
+        .modal[open]::backdrop {
+            opacity: 0;
+        }
+    }
+}
+
 .modal-head {
     display: flex;
     align-items: center;
@@ -457,9 +482,10 @@
 }
 
 /* --- AREA BACKGROUND --- */
-/* Plain white everywhere (design brief §7): calm, and the Urgent
-   Request's pink-red is the only colour allowed to shout. The area
-   classes stay on <body> for any page that needs to know where it is. */
+/* One soft lilac page everywhere (design brief §7, revised 19 Nov 2026):
+   white cards lift off it, and the Urgent Request's pink-red is still the
+   only colour allowed to shout. The area classes stay on <body> for any
+   page that needs to know where it is. */
 .app-page {
     background: var(--bg);
 }
@@ -529,15 +555,12 @@
 .browse-header h1 {
     font-size: 1.85rem;
 }
-/* Cards are told apart by their border, not a shadow (brief §7). */
-.detail-main, .seller-card {
-    box-shadow: none;
-}
+/* Cards are white with a soft shadow (--shadow-card) on the lilac page. */
 .detail-grid > * {
     min-width: 0;
 }
 .empty-state {
-    background: var(--cream-dark);
+    background: var(--card);
     border-color: var(--tint-border);
 }
 .category-tabs {
@@ -592,5 +615,131 @@
     }
     .modal-actions .btn {
         width: 100%;
+    }
+}
+
+/* --- EMPTY SCENES (partials/empty-scene) --- */
+/*
+ | Small drawings from the landing page's pasar malam, at the top of an empty
+ | page: an empty plastic takeaway bag, a stall with bare hooks, a stall with a bell
+ | on the counter, a blank price tag, a sleeping megaphone.
+ |
+ | Colours come from the app's tokens. Pink-red appears only in the
+ | megaphone, because the megaphone is the Urgent Request.
+ |
+ | Each has ONE slow movement so the page is not frozen, but nothing calls
+ | for attention: the bag stirs, the tag sways, the lamp swings, the bell gives
+ | a small ding every few seconds, the z's float up. Off for reduced motion.
+ */
+.empty-scene {
+    display: block;
+    width: 210px;
+    height: auto;
+    margin: -14px auto 10px;
+    overflow: visible;
+}
+
+.es-shadow       { fill: var(--tint); }
+.es-line         { fill: none; stroke: var(--pri-dark); stroke-opacity: 0.4; stroke-width: 2; stroke-linecap: round; }
+.es-hook         { fill: none; stroke: var(--pri-dark); stroke-opacity: 0.55; stroke-width: 2.2; stroke-linecap: round; }
+
+/* The bag */
+.es-bag          { fill: #fff; stroke: var(--warm-border); stroke-width: 2.5; stroke-linejoin: round; }
+.es-ear-hole     { fill: var(--bg); stroke: var(--warm-border); stroke-width: 2; }
+.es-fold         { fill: none; stroke: var(--warm); stroke-width: 2; stroke-linecap: round; }
+.es-tag          { fill: #ffd23f; }
+
+/* The stall */
+.es-peach        { fill: var(--warm); }
+.es-lilac        { fill: var(--tint-border); }
+.es-canopy       { fill: var(--warm); }
+.es-canopy-stripe { fill: var(--tint-border); }
+.es-wall         { fill: var(--tint); }
+.es-post         { fill: var(--pri-dark); }
+.es-counter-top  { fill: var(--warm-border); }
+.es-cloth        { fill: var(--pri); }
+.es-cloth-fold   { fill: none; stroke: var(--pri-dark); stroke-width: 2; }
+.es-bulb         { fill: #ffd23f; }
+.es-glow         { fill: #ffd23f; opacity: 0.3; }
+.es-bell         { fill: #ffd23f; stroke: #e0a800; stroke-width: 1.5; }
+.es-bell-base    { fill: var(--pri-dark); }
+.es-ding         { fill: none; stroke: #e0a800; stroke-width: 2.5; stroke-linecap: round; opacity: 0; }
+
+/* The blank price tag */
+.es-card         { fill: #fff; stroke: var(--tint-border); stroke-width: 2; }
+.es-hole         { fill: var(--tint-border); }
+.es-blank        { fill: var(--line); }
+.es-price        { fill: #ffd23f; }
+.es-price-text   { fill: #2a1800; font-family: 'Baloo 2', sans-serif; font-size: 15px; font-weight: 800; }
+
+/* The sleeping megaphone */
+.es-megaphone    { fill: var(--urgent); }
+.es-megaphone-grip { fill: var(--urgent-dark); }
+.es-z            { fill: var(--urgent); font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 18px; opacity: 0.8; }
+.es-z-2          { font-size: 22px; }
+.es-z-3          { font-size: 27px; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .empty-scene .es-swing {
+        animation: es-sway 4.5s ease-in-out infinite alternate;
+    }
+
+    .empty-scene .es-flutter {
+        animation: es-flutter 3.8s ease-in-out infinite alternate;
+    }
+
+    .empty-scene .es-lamp {
+        animation: es-sway 3.2s ease-in-out infinite alternate;
+    }
+
+    .empty-scene .es-ring {
+        animation: es-ding-wobble 5s ease-in-out infinite;
+    }
+
+    .empty-scene .es-ding {
+        animation: es-ding-lines 5s ease-out infinite;
+    }
+
+    .empty-scene .es-z {
+        animation: es-float 3.6s ease-in-out infinite;
+    }
+
+    .empty-scene .es-z-2 { animation-delay: 0.6s; }
+    .empty-scene .es-z-3 { animation-delay: 1.2s; }
+}
+
+@keyframes es-sway {
+    from { rotate: -4deg; }
+    to   { rotate: 4deg; }
+}
+
+@keyframes es-flutter {
+    from { rotate: -1.5deg; scale: 1 1; }
+    to   { rotate: 1.5deg; scale: 1.01 0.985; }
+}
+
+/* Still for most of the five seconds, then one small ring. */
+@keyframes es-ding-wobble {
+    0%, 80%, 100% { rotate: 0deg; }
+    84% { rotate: -7deg; }
+    88% { rotate: 6deg; }
+    92% { rotate: -3deg; }
+}
+
+@keyframes es-ding-lines {
+    0%, 82%  { opacity: 0; }
+    86%      { opacity: 1; }
+    100%     { opacity: 0; }
+}
+
+@keyframes es-float {
+    0%   { opacity: 0; translate: 0 6px; }
+    30%  { opacity: 0.85; }
+    100% { opacity: 0; translate: 6px -10px; }
+}
+
+@media (max-width: 640px) {
+    .empty-scene {
+        width: 170px;
     }
 }

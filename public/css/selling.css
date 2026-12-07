@@ -27,7 +27,8 @@
 }
 
 /* --- AVAILABILITY PANEL (edit page) --- */
-.listing-availability {
+.listing-availability,
+.listing-delete {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -60,10 +61,13 @@
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--card);
+    box-shadow: var(--shadow-card);
+    transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .selling-row:hover {
     border-color: var(--pri);
+    box-shadow: var(--shadow-card-hover);
 }
 
 /* A paused listing is dimmed, so a glance down the list shows what is live. */
@@ -95,8 +99,8 @@
     width: 52px;
     height: 52px;
     border-radius: 14px;
-    background: var(--warm);
-    color: var(--warm-dark);
+    background: var(--cat-bg, var(--warm));
+    color: var(--cat-ink, var(--warm-dark));
     overflow: hidden;
 }
 
@@ -185,17 +189,44 @@
     }
 }
 
-/* --- THE PHOTO ALREADY ON A LISTING --- */
-.current-image {
+/* --- PHOTO, FIRST IN THE LISTING FORM --- */
+/* The frame shows the listing's photo, or the file just chosen
+   (listing-photo.js), at the shape a listing card crops it to. */
+.photo-frame {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    max-width: 320px;
+    aspect-ratio: 16 / 10;
     margin-bottom: 10px;
+    border: 2px dashed var(--tint-border);
+    border-radius: var(--radius);
+    background: var(--tint);
+    overflow: hidden;
 }
 
-.current-image img {
-    width: 140px;
-    height: 100px;
+.photo-frame.has-photo {
+    border-style: solid;
+    border-color: var(--line);
+}
+
+/* main.css makes every img display:block, which beats the browser's own
+   [hidden] rule, so the frame states it. */
+.photo-frame [hidden] {
+    display: none;
+}
+
+.photo-frame img {
+    width: 100%;
+    height: 100%;
     object-fit: cover;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+}
+
+.photo-frame-empty {
+    padding: 16px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--soft);
 }
 
 /* --- SELECT BOX --- */
@@ -205,7 +236,7 @@ select.input-field {
 }
 
 /* ==========================================================================
-   UC15 View Incoming Order, UC16 Accept Incoming Order, UC18 Mark as Delivered
+   UC19 View Incoming Order, UC20 Verify Incoming Order, UC22 Mark as Delivered
    ========================================================================== */
 
 /* The Selling sub-navigation and its amber count are now the shared .subnav
@@ -225,11 +256,9 @@ select.input-field {
 }
 
 .buyer-note h2 {
-    font-size: 0.78rem;
+    font-size: 0.95rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--ink-muted);
+    color: var(--ink);
     margin-bottom: 6px;
 }
 
@@ -344,7 +373,7 @@ select.input-field {
     padding: 18px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: var(--cream);
+    background: var(--card);
 }
 
 .listing-option-heading {

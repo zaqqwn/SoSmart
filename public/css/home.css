@@ -1,34 +1,82 @@
 /* ==========================================================================
    SoSmart - home.css
-   Public landing page.
+   Public landing page (welcome.blade.php).
+
+   The hero is the market stall from the logo (partials/stall, styled in
+   stall.css, which this page also loads). This file holds the rest: the
+   hero copy, the urgent request section and the payment steps.
+
+   The hero is the pasar malam at dusk (partials/market-scene, styled and
+   moved by market-scene.css / market-scene.js, shared with Log in and
+   Register) with the copy and the stall standing in front of it.
+
+   Motion: the scene assembles once on load; the urgent request card comes
+   in and its megaphone calls when its section scrolls into view. All of it
+   is off for prefers-reduced-motion, which keeps the still picture.
    ========================================================================== */
 
-.hero {
-    padding: 60px 0 50px 0;
+/* The same soft lilac as the rest of the app (body's --bg), not plain white,
+   so the purple stall and its awning stand out from the page. */
+.landing {
+    background: var(--bg);
 }
 
-.hero .eyebrow {
-    font-size: 0.72rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--ink-muted);
-    margin-bottom: 14px;
+/* The landing's last section runs straight into the footer, with no strip
+   of page colour between them. */
+body:has(.landing) .site-footer {
+    margin-top: 0;
 }
 
-.hero h1 {
-    font-size: 2.6rem;
-    max-width: 720px;
+/* Wider than the 1000px guest reading width: the hero is two columns. */
+.landing .wrapper {
+    max-width: 1160px;
 }
 
-.hero h1 .highlight {
-    color: var(--forest);
+/* --- HERO --- */
+/* The pasar malam scene (partials/market-scene, market-scene.css) fills
+   this section; the copy and the stall stand in front of it. */
+.landing-hero {
+    display: grid;
+    min-height: clamp(660px, calc(100svh - 72px), 920px);
 }
 
-.hero p {
-    margin-top: 18px;
-    max-width: 540px;
-    font-size: 1.05rem;
+/* The copy and the stall sit on the scene, the stall's legs on the ground. */
+.landing-hero > .wrapper {
+    position: relative;
+    z-index: 1;
+    align-self: end;
+    width: 100%;
+    /* A little wider than the other sections, and most of it for the
+       stall (1 December 2026: the stall made a bit bigger). */
+    max-width: 1240px;
+    padding-top: 128px;
+    padding-bottom: 60px;
+    display: grid;
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+    gap: 44px;
+    align-items: end;
+}
+
+.hero-copy {
+    align-self: center;
+    padding-bottom: 60px;
+    /* The copy drifts up a little slower than the page. */
+    translate: 0 calc(var(--scroll, 0) * 0.18px);
+}
+
+.hero-copy h1 {
+    font-size: clamp(2.3rem, 4.6vw, 3.6rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    text-wrap: balance;
+}
+
+.hero-lead {
+    margin-top: 20px;
+    max-width: 30em;
+    font-size: 1.1rem;
+    line-height: 1.55;
     color: var(--ink-soft);
 }
 
@@ -39,69 +87,279 @@
     gap: 12px;
 }
 
-/* --- THREE FEATURE CARDS --- */
-.feature-grid {
+.hero-facts {
+    list-style: none;
+    margin-top: 28px;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-    padding-bottom: 70px;
+    gap: 8px;
+    font-size: 0.92rem;
+    color: var(--soft);
 }
 
-.feature-card {
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 24px;
+.hero-facts strong {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
 }
 
-.feature-card .feature-icon {
+.live-dot {
+    display: inline-block;
+    vertical-align: 1px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 4px var(--ok-tint);
+    margin-right: 8px;
+}
+
+.fact-urgent .live-dot {
+    background: var(--urgent);
+    box-shadow: 0 0 0 4px var(--urgent-tint);
+}
+
+/* --- URGENT REQUEST --- */
+.landing-urgent {
+    padding: 64px 0;
+    background: var(--urgent-tint);
+}
+
+.landing-urgent .wrapper {
     display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-sm);
-    background: var(--forest-light);
-    color: var(--forest);
-    margin-bottom: 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    gap: 56px;
+    align-items: center;
 }
 
-.feature-card .feature-icon svg {
-    width: 18px;
-    height: 18px;
+.urgent-copy h2,
+.landing-pay h2 {
+    font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+    line-height: 1.05;
+    color: var(--ink);
+    text-wrap: balance;
 }
 
-.feature-card h2 {
-    margin-bottom: 6px;
-}
-
-.feature-card p {
-    font-size: 0.88rem;
+.urgent-copy p {
+    margin-top: 16px;
+    max-width: 32em;
+    font-size: 1.05rem;
+    line-height: 1.55;
     color: var(--ink-soft);
 }
 
-/* Urgent Request uses amber so it stands apart from the marketplace. */
-.feature-card.feature-urgent-request {
-    background: var(--gold-light);
-    border-color: var(--gold-border);
+.urgent-demo {
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 18px 40px rgba(193, 29, 61, 0.18);
+    overflow: hidden;
+    rotate: 1.5deg;
 }
 
-.feature-card.feature-urgent-request .feature-icon {
-    background: #fdeec9;
-    color: var(--gold-dark);
+.urgent-demo-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: var(--urgent);
+    color: #fff;
 }
 
-.feature-card.feature-urgent-request h2,
-.feature-card.feature-urgent-request p {
-    color: var(--gold-dark);
+/* 72 wide, not 64: the outer wave curves out to about x=69, and a
+   narrower frame cut it off (24 November 2026). */
+.megaphone {
+    width: 72px;
+    height: 48px;
+}
+
+.megaphone-body {
+    fill: #fff;
+}
+
+.wave {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+.urgent-demo-timer {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    font-weight: 700;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.urgent-demo-body {
+    padding: 20px;
+}
+
+.urgent-demo-category {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--urgent-tint);
+    color: var(--urgent-dark);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.urgent-demo-body p {
+    margin-top: 10px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.urgent-demo-foot {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.urgent-demo-foot strong {
+    font-family: 'Baloo 2', 'Figtree', sans-serif;
+    font-size: 1.7rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.urgent-demo-button {
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--urgent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+/* --- PAYING --- */
+.landing-pay {
+    padding: 72px 0 80px;
+}
+
+.pay-steps {
+    list-style: none;
+    counter-reset: step;
+    margin-top: 32px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    border-top: 2px solid var(--ink);
+}
+
+.pay-steps li {
+    counter-increment: step;
+    padding: 22px 28px 0 0;
+}
+
+.pay-steps li::before {
+    content: counter(step);
+    display: block;
+    font-family: 'Baloo 2', 'Figtree', sans-serif;
+    font-size: 2.6rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--pri);
+    margin-bottom: 10px;
+}
+
+.pay-steps h3 {
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+.pay-steps p {
+    margin-top: 6px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+}
+
+.pay-cta {
+    margin-top: 36px;
+}
+
+/* --- MOTION: one load sequence, one reveal --- */
+@media (prefers-reduced-motion: no-preference) {
+
+    /* The urgent request card: the megaphone calls three times when the
+       section scrolls into view (home.js adds .is-visible). */
+    [data-reveal].is-visible .wave {
+        animation: wave-call 1.2s ease-out 3 both;
+    }
+
+    [data-reveal].is-visible .wave-2 { animation-delay: 0.15s; }
+    [data-reveal].is-visible .wave-3 { animation-delay: 0.3s; }
+
+    [data-reveal] .urgent-demo {
+        transition: rotate 0.6s cubic-bezier(0.3, 1.6, 0.5, 1), translate 0.6s ease-out, opacity 0.4s;
+    }
+
+    /* Hidden only once home.js is running, so the card never stays hidden. */
+    .js-reveal [data-reveal]:not(.is-visible) .urgent-demo {
+        opacity: 0;
+        translate: 0 24px;
+        rotate: -4deg;
+    }
+}
+
+@keyframes wave-call {
+    0%        { opacity: 0.2; }
+    40%, 100% { opacity: 1; }
 }
 
 /* --- SMALL SCREENS --- */
-@media (max-width: 760px) {
-    .hero h1 {
-        font-size: 1.9rem;
+@media (max-width: 900px) {
+    .landing-hero > .wrapper,
+    .landing-urgent .wrapper {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 40px;
     }
 
-    .feature-grid {
-        grid-template-columns: 1fr;
+    /* Copy on top, stall below it standing on the ground. */
+    .landing-hero {
+        min-height: 0;
+    }
+
+    .landing-hero > .wrapper {
+        padding-top: 110px;
+        padding-bottom: 46px;
+    }
+
+    .hero-copy {
+        padding-bottom: 0;
+    }
+
+    /* Stacked, the copy and the stall would slide into each other, so they
+       scroll with the page; only the scene behind them moves
+       (market-scene.css stops the stall). */
+    .hero-copy {
+        translate: none;
+    }
+
+    .landing-urgent .wrapper {
+        justify-items: start;
+    }
+
+    .urgent-demo {
+        width: 100%;
+        max-width: 420px;
+    }
+}
+
+@media (max-width: 640px) {
+    .pay-steps {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pay-steps li {
+        padding: 20px 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .landing-urgent,
+    .landing-pay {
+        padding: 48px 0;
     }
 }

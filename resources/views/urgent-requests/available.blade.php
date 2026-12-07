@@ -17,7 +17,6 @@
     <header class="urgent-request-hero">
         <span class="urgent-request-hero-icon">@include('partials.ui-icon', ['name' => 'send'])</span>
         <div>
-            <span class="eyebrow-label">Seller opportunities</span>
             <h1>Available urgent work</h1>
             <p>Live requests matching your listing categories. The first seller to accept the buyer's price gets the job.</p>
         </div>
@@ -25,14 +24,14 @@
 
     @if (! $seller->is_available)
         <div class="empty-state urgent-request-empty">
-            <span class="empty-state-icon">@include('partials.ui-icon', ['name' => 'warning'])</span>
+            @include('partials.empty-scene', ['scene' => 'megaphone'])
             <h2>Urgent work is turned off</h2>
             <p>Your normal listings remain available. Turn on urgent requests from your profile when you are ready for urgent work.</p>
             <a href="{{ route('profile.edit') }}" class="btn btn-amber">Open availability settings</a>
         </div>
     @elseif ($urgentRequests->isEmpty())
         <div class="empty-state urgent-request-empty">
-            <span class="empty-state-icon">@include('partials.ui-icon', ['name' => 'clock'])</span>
+            @include('partials.empty-scene', ['scene' => 'megaphone'])
             <h2>No matching live requests</h2>
             <p>New five-minute requests will appear here when they match a category from your available listings.</p>
         </div>
@@ -40,6 +39,7 @@
         <div class="urgent-request-list seller-urgent-request-list">
             @foreach ($urgentRequests as $urgentRequest)
                 <article class="urgent-request-card seller-urgent-request-card">
+                    @include('partials.urgent-time-bar')
                     <div class="urgent-request-card-top">
                         <span class="urgent-request-status urgent-request-status-active">Live</span>
                         <span class="urgent-request-category">
@@ -100,7 +100,7 @@
                     <span>This creates an <strong>Accepted</strong> order straight away. Do the job after the buyer pays.</span>
                 </div>
 
-                <form method="POST" action="{{ route('urgent-requests.accept', $urgentRequest) }}" class="modal-actions">
+                <form method="POST" action="{{ route('urgent-requests.accept', $urgentRequest) }}" class="modal-actions" data-accept-request>
                     @csrf
                     <button type="button" class="btn btn-secondary" data-close>Not now</button>
                     <button type="submit" class="btn btn-primary">
@@ -117,4 +117,5 @@
 @section('scripts')
     <script src="{{ asset('js/urgent-request-countdown.js') }}?v={{ filemtime(public_path('js/urgent-request-countdown.js')) }}"></script>
     <script src="{{ asset('js/modal.js') }}?v={{ filemtime(public_path('js/modal.js')) }}"></script>
+    <script src="{{ asset('js/urgent-request-live.js') }}?v={{ filemtime(public_path('js/urgent-request-live.js')) }}"></script>
 @endsection

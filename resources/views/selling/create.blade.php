@@ -9,6 +9,7 @@
 
 @section('scripts')
     <script src="{{ asset('js/listing-options.js') }}?v={{ filemtime(public_path('js/listing-options.js')) }}"></script>
+    <script src="{{ asset('js/listing-photo.js') }}?v={{ filemtime(public_path('js/listing-photo.js')) }}"></script>
 @endsection
 
 @section('content')

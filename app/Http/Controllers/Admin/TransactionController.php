@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** UC28 View Order and Payment — read-only order and payment oversight. */
+/** UC32 View Order and Payment — read-only order and payment oversight. */
 class TransactionController extends Controller
 {
     private const PER_PAGE = 15;

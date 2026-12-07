@@ -23,9 +23,35 @@
 @endphp
 
 @include('partials.error-summary', ['fields' => [
-    'category_id', 'title', 'description', 'pricing_mode', 'price', 'options', 'options.*', 'price_unit', 'image',
+    'image', 'category_id', 'title', 'description', 'pricing_mode', 'price', 'options', 'options.*', 'price_unit',
 ]])
 
+{{-- --- PHOTO ---
+     First in the form: buyers see the photo before anything else, so it is
+     the first thing a seller is asked for. listing-photo.js shows the chosen
+     file in the frame before the form is sent. --}}
+<div class="form-group photo-field">
+    <label for="image">Photo</label>
+
+    <div class="photo-frame @if ($listing?->image_path) has-photo @endif" data-photo-frame>
+        <img src="{{ $listing?->image_path ? asset('storage/'.$listing->image_path) : '' }}"
+             alt="" width="320" height="200" data-photo-preview
+             @unless ($listing?->image_path) hidden @endunless>
+        <span class="photo-frame-empty" @if ($listing?->image_path) hidden @endif data-photo-empty>
+            No photo yet. Without one, buyers see the category symbol.
+        </span>
+    </div>
+
+    <input type="file" id="image" name="image" accept="image/jpeg,image/png"
+           class="input-field @error('image') input-error @enderror" data-photo-input>
+    <span class="error-msg @error('image') show @enderror">
+        @error('image'){{ $message }}@enderror
+    </span>
+    <p class="field-hint">
+        A real photo of the food, the print or the car. JPG or PNG up to 2MB.
+        @if ($listing?->image_path) Choosing a new file replaces this one. @endif
+    </p>
+</div>
 {{-- --- CATEGORY --- --}}
 <div class="form-group">
     <label for="category_id">Category</label>
@@ -35,7 +61,7 @@
         @foreach ($categories as $category)
             <option value="{{ $category->id }}"
                 {{ (int) old('category_id', $listing?->category_id) === $category->id ? 'selected' : '' }}>
-                {{ $category->name }} &mdash; {{ $category->type }}
+                {{ $category->name }} ({{ $category->type }})
             </option>
         @endforeach
     </select>
@@ -86,9 +112,11 @@
     @error('pricing_mode')<span class="error-msg show">{{ $message }}</span>@enderror
 </fieldset>
 
-<div class="form-row" data-single-price @if ($pricingMode !== 'single') hidden @endif>
+{{-- Full width, like every other field (it was half a row with an empty
+     column beside it). --}}
+<div data-single-price @if ($pricingMode !== 'single') hidden @endif>
     <div class="form-group">
-        <label for="price">Price <span class="label-hint">&mdash; RM</span></label>
+        <label for="price">Price <span class="label-hint">(RM)</span></label>
         <input type="number" id="price" name="price" step="0.01" min="0.01" max="9999.99"
                class="input-field @error('price') input-error @enderror"
                value="{{ old('price', $listing?->price) }}" placeholder="5.00"
@@ -97,8 +125,6 @@
             @error('price'){{ $message }}@enderror
         </span>
     </div>
-
-    <div></div>
 </div>
 
 <section class="listing-option-editor" id="options" data-option-prices @if ($pricingMode !== 'options') hidden @endif>
@@ -127,7 +153,7 @@
                     @error('options.'.$index.'.name')<span class="error-msg show">{{ $message }}</span>@enderror
                 </div>
                 <div class="form-group listing-option-price">
-                    <label for="options_{{ $index }}_price">Price <span class="label-hint">&mdash; RM</span></label>
+                    <label for="options_{{ $index }}_price">Price <span class="label-hint">(RM)</span></label>
                     <input type="number" id="options_{{ $index }}_price" name="options[{{ $index }}][price]"
                            step="0.01" min="0.01" max="9999.99" value="{{ $option['price'] ?? '' }}"
                            placeholder="10.00"
@@ -148,7 +174,7 @@
                        maxlength="100" placeholder="UiTM to Melaka Sentral" class="input-field" required>
             </div>
             <div class="form-group listing-option-price">
-                <label for="options___INDEX___price">Price <span class="label-hint">&mdash; RM</span></label>
+                <label for="options___INDEX___price">Price <span class="label-hint">(RM)</span></label>
                 <input type="number" id="options___INDEX___price" name="options[__INDEX__][price]"
                        step="0.01" min="0.01" max="9999.99" placeholder="10.00" class="input-field" required>
             </div>
@@ -158,7 +184,7 @@
 </section>
 
 <div class="form-group">
-    <label for="price_unit">Per <span class="label-hint">&mdash; optional</span></label>
+    <label for="price_unit">Per <span class="label-hint">(optional)</span></label>
     <input type="text" id="price_unit" name="price_unit" maxlength="30"
            class="input-field @error('price_unit') input-error @enderror"
            value="{{ old('price_unit', $listing?->price_unit) }}"
@@ -167,25 +193,4 @@
         @error('price_unit'){{ $message }}@enderror
     </span>
     <p class="field-hint">A display label only, never used in price calculations.</p>
-</div>
-
-{{-- --- PHOTO --- --}}
-<div class="form-group">
-    <label for="image">
-        Photo <span class="label-hint">&mdash; optional, JPG or PNG up to 2MB</span>
-    </label>
-
-    @if ($listing?->image_path)
-        <div class="current-image">
-            <img src="{{ asset('storage/'.$listing->image_path) }}" alt="Current photo">
-            <p class="field-hint">Choosing a new file replaces this one.</p>
-        </div>
-    @endif
-
-    <input type="file" id="image" name="image" accept="image/jpeg,image/png"
-           class="input-field @error('image') input-error @enderror">
-    <span class="error-msg @error('image') show @enderror">
-        @error('image'){{ $message }}@enderror
-    </span>
-    <p class="field-hint">Without a photo, the category symbol is shown instead.</p>
 </div>

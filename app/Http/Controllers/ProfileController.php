@@ -10,9 +10,11 @@ use Illuminate\View\View;
 use Throwable;
 
 /**
- * UC02 View Profile - edit()
- * UC03 Edit Profile - updateDetails(), updatePassword(), updateQr(),
- *                     updateAvailability()
+ * UC03 View Profile - edit()
+ * UC04 Edit Profile - updateDetails()
+ * UC05 Change Password - updatePassword()
+ * UC06 Upload DuitNow QR - updateQr()
+ * UC07 Update Urgent Request Availability - updateAvailability()
  *
  * Four separate forms on one page, each posting to its own action. One giant
  * form would mean a failed password change also discarding an edited name,
@@ -27,6 +29,7 @@ class ProfileController extends Controller
     public function edit(Request $request): View
     {
         $student = $this->studentOrFail($request);
+        $seller  = $student->seller;
 
         return view('profile.edit', [
             'user'    => $request->user(),
@@ -34,7 +37,14 @@ class ProfileController extends Controller
             // Either may be null: a student who has never bought or never
             // sold has no row for that role yet.
             'buyer'   => $student->buyer,
-            'seller'  => $student->seller,
+            'seller'  => $seller,
+
+            // The trader card at the top of the page: how many listings are
+            // live and the rating, both worked out now (never stored), for
+            // sellers only. Three small queries, on this one page.
+            'liveListings' => $seller ? $seller->listings()->available()->count() : 0,
+            'rating'       => $seller?->averageRating(),
+            'reviewCount'  => $seller ? $seller->reviewCount() : 0,
         ]);
     }
 

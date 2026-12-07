@@ -14,21 +14,21 @@ use RuntimeException;
 /**
  * The seller's side of an order:
  *
- *   UC15 View Incoming Order    - index(), show()
- *   UC16 Accept Incoming Order  - accept(), decline()
- *   UC18 Mark as Delivered      - markDelivered()
+ *   UC19 View Incoming Order    - index(), show()
+ *   UC20 Verify Incoming Order  - accept(), decline()
+ *   UC22 Mark as Delivered      - markDelivered()
  *
  * The mirror of App\Http\Controllers\OrderController, which is the buyer's.
  * Same rows, opposite party, and a different set of legal moves:
  *
  *   pending      seller accepts or declines
- *   accepted     the BUYER's move — pay and upload a receipt (UC09 Make Payment)
+ *   accepted     the BUYER's move — pay and upload a receipt (UC13 Make Payment)
  *   in_progress  seller delivers
- *   delivered    the BUYER's move — confirm receipt (UC10 Mark as Received)
+ *   delivered    the BUYER's move — confirm receipt (UC14 Mark as Received)
  *
  * in_progress is never reached from here. Payment::verify() calls
  * Order::startWork(), so work begins the moment money is confirmed
- * (UC17 Verify Payment) rather than when a seller remembers to press a button.
+ * (UC21 Verify Payment) rather than when a seller remembers to press a button.
  */
 class OrderController extends Controller
 {

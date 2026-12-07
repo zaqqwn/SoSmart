@@ -213,10 +213,14 @@ class OrderTurnDisplayTest extends TestCase
     {
         $this->actingAs($this->arif)->get('/orders?filter=all')->assertOk()
             ->assertSee('You have not ordered anything yet.')
+            // Empty pages open on a pasar malam drawing: an empty takeaway bag...
+            ->assertSee('empty-scene-bag', false)
             ->assertDontSee('No all orders.');
 
         $this->actingAs($this->danish)->get('/selling/orders?filter=all')->assertOk()
             ->assertSee('Nobody has ordered from you yet.')
+            // ...and for the seller, their stall with a bell on the counter.
+            ->assertSee('empty-scene-bell', false)
             ->assertDontSee('No all orders.');
     }
 
@@ -232,5 +236,69 @@ class OrderTurnDisplayTest extends TestCase
         $this->actingAs($this->arif)->get("/orders/{$waiting->id}")->assertOk()
             ->assertDontSee('is-yours', false)
             ->assertDontSee('Your move.');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | The string of lights (partials/order-lights)
+    |--------------------------------------------------------------------------
+    */
+
+    /** The bulb classes on a page, in order: '' (off), 'is-on' or 'is-now'. */
+    private function bulbs(string $html, bool $mini = false): array
+    {
+        // The full string's class never contains order-lights-mini; the mini one's always does.
+        $opening = $mini ? 'order-lights order-lights-mini[^"]*' : 'order-lights(?: (?!order-lights-mini)[^"]*)?';
+        preg_match('/class="'.$opening.'"[\s\S]*?<\/ol>/', $html, $block);
+
+        // class="bulb" or class="bulb is-on", never class="bulb-glass".
+        preg_match_all('/class="bulb(?: ([^"]*))?"/', $block[0] ?? '', $found);
+
+        return $found[1];
+    }
+
+    public function test_the_lights_are_lit_up_to_the_current_stage(): void
+    {
+        $accepted = $this->order('accepted');
+
+        $html = $this->actingAs($this->arif)->get("/orders/{$accepted->id}")->assertOk()
+            ->assertSee('Step 2 of 5', false)
+            ->assertSee('Placed')
+            ->assertSee('Delivered')
+            // Placed has a real time; Accepted has none in the database, so it shows none.
+            ->assertSee('class="bulb-time" datetime="'.$accepted->order_date->toIso8601String().'"', false)
+            ->getContent();
+
+        $this->assertSame(['is-on', 'is-now', '', '', ''], $this->bulbs($html));
+
+        // Paying is the buyer's move, so the string is marked for the peach bulb.
+        $this->assertMatchesRegularExpression('/class="order-lights[^"]*is-yours/', $html);
+    }
+
+    public function test_a_completed_order_lights_the_whole_string_and_a_cancelled_one_is_dark(): void
+    {
+        $completed = $this->order('completed');
+        $cancelled = $this->order('cancelled');
+
+        $done = $this->actingAs($this->arif)->get("/orders/{$completed->id}")->assertOk()->getContent();
+        $this->assertSame(array_fill(0, 5, 'is-on'), $this->bulbs($done));
+        $this->assertMatchesRegularExpression('/class="order-lights[^"]*is-complete/', $done);
+
+        $dark = $this->actingAs($this->arif)->get("/orders/{$cancelled->id}")->assertOk()
+            ->assertSee('Cancelled before payment was verified.')
+            ->getContent();
+        $this->assertSame(array_fill(0, 5, ''), $this->bulbs($dark));
+        $this->assertMatchesRegularExpression('/class="order-lights[^"]*is-cancelled/', $dark);
+    }
+
+    public function test_each_order_row_carries_a_small_string_for_both_sides(): void
+    {
+        $this->order('in_progress', 'verified');
+
+        $buyerList = $this->actingAs($this->arif)->get('/orders')->assertOk()->getContent();
+        $this->assertSame(['is-on', 'is-on', 'is-now', '', ''], $this->bulbs($buyerList, mini: true));
+
+        $sellerList = $this->actingAs($this->danish)->get('/selling/orders')->assertOk()->getContent();
+        $this->assertSame(['is-on', 'is-on', 'is-now', '', ''], $this->bulbs($sellerList, mini: true));
     }
 }

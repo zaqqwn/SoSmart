@@ -46,19 +46,11 @@ class AppServiceProvider extends ServiceProvider
             if (! $request->attributes->has('urgentRequestOpportunityCount')) {
                 $user = $request->user();
                 $seller = $user?->isStudent() ? $user->student?->seller : null;
-                $count = 0;
 
-                if ($seller?->is_available) {
-                    $categoryIds = $seller->listings()
-                        ->available()
-                        ->select('category_id');
-
-                    $count = UrgentRequest::query()
-                        ->live()
-                        ->where('buyer_id', '!=', $seller->seller_id)
-                        ->whereIn('category_id', $categoryIds)
-                        ->count();
-                }
+                // The same rule as the Available work feed, so they always agree.
+                $count = $seller
+                    ? UrgentRequest::matchingSeller($seller)->live()->count()
+                    : 0;
 
                 $request->attributes->set('urgentRequestOpportunityCount', $count);
             }

@@ -1,0 +1,565 @@
+/* Landing flythrough: the pinned full-screen canvas, the story lines, the hero it ends on,
+   and the ?debug=1 tools. Campus Bloom colours (the homepage's own look). */
+
+/* --- CAMPUS BLOOM TOKENS --- */
+:root {
+    --bloom-green: #1f5a3a;
+    --bloom-green-deep: #173f2a; /* hero ground; must equal HERO_GREEN in textures.js */
+    --bloom-cream: #fff6e3;
+    --bloom-amber: #f3b445;
+    --bloom-amber-ink: #3a2205;
+}
+
+/* --- STAGE --- */
+.flythrough-dev {
+    margin: 0;
+    background: var(--bloom-green-deep);
+    font: 13px/1.4 system-ui, sans-serif;
+    color: #1d1f23;
+}
+
+/* One screen tall; ScrollTrigger pins it while the page scrolls underneath. */
+.flythrough-stage {
+    position: relative;
+    height: 100vh;
+    height: 100svh; /* phones: ignore the collapsing address bar */
+    overflow: hidden;
+}
+
+.flythrough-after {
+    display: grid;
+    place-items: center;
+    min-height: 40vh;
+    padding: 0 16px;
+    background: var(--bloom-green-deep);
+    color: rgba(255, 246, 227, 0.75);
+    font: 15px/1.5 Inter, system-ui, sans-serif;
+}
+
+/* --- LENIS (the rules from lenis.css, kept here so there is one stylesheet) --- */
+html.lenis,
+html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+.flythrough-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Only while the debug overview camera is on: drag orbits it instead of scrolling the page.
+   (On the canvas all the time, it stopped phones from scrolling the page at all.) */
+.flythrough-canvas[data-lenis-prevent] {
+    touch-action: none;
+}
+
+/* --- HERO (the flight ends here) --- */
+.fly-hero {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    align-items: center;
+    padding: 84px clamp(16px, 6vw, 96px) 48px; /* the top clears the account bar */
+    background: var(--bloom-green-deep);
+    color: var(--bloom-cream);
+    font-family: Inter, system-ui, sans-serif;
+}
+
+/* While the script runs the flight, the hero waits until the phone screen covers the window. */
+[data-flying] .fly-hero { visibility: hidden; }
+[data-flying] .fly-hero.is-covering { visibility: visible; }
+[data-flying] [data-fly-hero-part] { opacity: 0; }
+
+.fly-hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    align-items: center;
+    gap: clamp(32px, 6vw, 96px);
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+}
+
+.fly-hero-brand {
+    margin: 0 0 18px;
+    color: var(--bloom-amber);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.fly-hero-title {
+    margin: 0;
+    max-width: 14ch;
+    font-size: clamp(40px, min(6vw, 10vh), 84px); /* 10vh: short laptop screens */
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+}
+
+.fly-hero-lead {
+    max-width: 52ch;
+    margin: 28px 0 0;
+    color: rgba(255, 246, 227, 0.82);
+    font-size: clamp(17px, 1.4vw, 20px);
+    line-height: 1.55;
+}
+
+.fly-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 32px;
+}
+
+.fly-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 0 26px;
+    border-radius: 999px;
+    font-size: 17px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: translate 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.fly-btn:hover { translate: 0 -2px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25); }
+.fly-btn:active { translate: 0 0; scale: 0.98; box-shadow: none; }
+.fly-btn:focus-visible { outline: 3px solid var(--bloom-amber); outline-offset: 3px; }
+
+.fly-btn-main { background: var(--bloom-cream); color: var(--bloom-green-deep); }
+.fly-btn-urgent { background: var(--bloom-amber); color: var(--bloom-amber-ink); }
+.fly-btn-urgent:focus-visible { outline-color: var(--bloom-cream); }
+
+.fly-hero-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+    color: rgba(255, 246, 227, 0.68);
+    font-size: 15px;
+}
+
+.fly-hero-facts li::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 9px;
+    border-radius: 50%;
+    background: var(--bloom-amber);
+    vertical-align: middle;
+}
+
+/* The accepted request the story ended on, drawn like the 3D card. */
+.fly-order {
+    padding: 28px 30px;
+    border: 3px solid var(--bloom-cream);
+    border-radius: 28px;
+    background: var(--bloom-amber);
+    color: var(--bloom-amber-ink);
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+}
+
+.fly-order-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.fly-order-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--bloom-amber-ink);
+    color: #ffd98a;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.fly-order-title {
+    margin: 22px 0 0;
+    font-size: clamp(26px, 2.6vw, 36px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.fly-order-sub {
+    margin: 6px 0 0;
+    font-size: 17px;
+    font-weight: 600;
+    opacity: 0.78;
+}
+
+.fly-order-verified {
+    margin: 0 6px;
+    font-weight: 800;
+}
+
+/* The order steps, all ticked: the same tracker that floated over Aina. */
+.fly-order-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.fly-order-steps li {
+    position: relative;
+    padding-top: 30px;
+}
+
+.fly-order-steps li::before {
+    content: "\2713";
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 50%;
+    translate: -50% 0;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--bloom-amber-ink);
+    color: var(--bloom-amber);
+    font-size: 12px;
+}
+
+/* The line from the step before, dot centre to dot centre. */
+.fly-order-steps li + li::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    right: 50%;
+    width: 100%;
+    height: 3px;
+    background: var(--bloom-amber-ink);
+}
+
+.fly-order-foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 2px solid rgba(58, 34, 5, 0.18);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.fly-order-price {
+    font-size: 30px;
+    font-weight: 800;
+}
+
+@media (max-width: 860px) {
+    .fly-hero-inner { grid-template-columns: 1fr; }
+    .fly-order { max-width: 420px; }
+    .fly-btn { flex: 1 1 100%; justify-content: center; }
+}
+
+/* The pinned screen moves on as a whole, so on a phone everything must fit one screen:
+   the card repeats what the story just showed, so it is the part that goes. */
+@media (max-width: 600px) {
+    .fly-order { display: none; }
+}
+
+/* --- STORY LINES (moved by overlays.js; opacity and translate change with scroll) --- */
+.fly-overlays {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    font-family: Inter, system-ui, sans-serif;
+}
+
+.fly-overlay {
+    position: absolute;
+    left: clamp(16px, 6vw, 96px);
+    top: 14vh;
+    max-width: 15ch;
+    margin: 0;
+    padding: 0.45em 0.7em 0.5em;
+    border-radius: 20px;
+    background: rgba(255, 246, 227, 0.84); /* Campus Bloom cream */
+    backdrop-filter: blur(8px);
+    box-shadow: 0 12px 32px rgba(23, 63, 42, 0.16);
+    color: #173f2a;
+    font-size: clamp(28px, 4vw, 60px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    opacity: 0;
+    visibility: hidden;
+    will-change: opacity, translate;
+}
+
+.fly-overlay.is-long {
+    max-width: 21ch;
+    font-size: clamp(22px, 2.6vw, 40px);
+    font-weight: 700;
+}
+
+.fly-overlay.is-bottom-right {
+    top: auto;
+    bottom: 12vh;
+    left: auto;
+    right: clamp(16px, 6vw, 96px);
+}
+
+.fly-cue {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px 18px;
+    padding: 0 16px;
+    color: var(--bloom-cream);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.fly-cue p {
+    margin: 0;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* The story lines let clicks through to the page; this one link takes them. */
+.fly-skip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 18px;
+    border: 2px solid rgba(255, 246, 227, 0.75);
+    border-radius: 999px;
+    background: rgba(23, 63, 42, 0.35);
+    backdrop-filter: blur(6px);
+    color: var(--bloom-cream);
+    text-decoration: none;
+    pointer-events: auto;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.fly-skip:hover { background: rgba(23, 63, 42, 0.6); border-color: var(--bloom-cream); }
+.fly-skip:focus-visible { outline: 3px solid var(--bloom-amber); outline-offset: 3px; }
+
+/* --- ACCOUNT BAR (fixed over the whole film; in the Blade page) ---
+   Two cream pills, brand on the left and the account links on the right, so the middle of
+   the scene stays clear. Same frosted cream as the story lines, readable on the wooden
+   table, the sky, the night scene and the green hero alike. */
+.fly-bar {
+    position: fixed;
+    z-index: 5; /* above the hero (3) and the story lines (2); under the debug panel (10) */
+    top: 12px;
+    left: clamp(12px, 3vw, 32px);
+    right: clamp(12px, 3vw, 32px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none; /* the gap between the pills still scrolls and clicks the page */
+    font-family: Inter, system-ui, sans-serif;
+}
+
+.fly-bar-brand,
+.fly-bar-nav {
+    display: flex;
+    align-items: center;
+    border-radius: 999px;
+    background: rgba(255, 246, 227, 0.86);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(23, 63, 42, 0.18);
+    pointer-events: auto;
+}
+
+.fly-bar-brand {
+    gap: 8px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 18px 0 8px;
+    color: var(--bloom-green-deep);
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+}
+
+.fly-bar-logo {
+    width: 34px;
+    height: 34px;
+}
+
+.fly-bar-nav {
+    gap: 4px;
+    padding: 4px;
+}
+
+.fly-bar-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    color: var(--bloom-green-deep);
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s ease;
+}
+
+.fly-bar-link:hover { background: rgba(31, 90, 58, 0.1); }
+
+.fly-bar-main { background: var(--bloom-green); color: var(--bloom-cream); }
+.fly-bar-main:hover { background: var(--bloom-green-deep); }
+
+.fly-bar-link:focus-visible { outline: 3px solid var(--bloom-green); outline-offset: 3px; }
+
+/* Once, as "…from verified UiTM students." arrives: registering with a UiTM email is what
+   makes a student verified. Amber, like the rating stars, with two rings spreading out. */
+.fly-bar-main.is-glowing { animation: fly-register-glow 1.8s ease-out; }
+
+@keyframes fly-register-glow {
+    0%   { background: var(--bloom-green); color: var(--bloom-cream); box-shadow: 0 0 0 0 rgba(243, 180, 69, 0.9); }
+    15%  { background: var(--bloom-amber); color: var(--bloom-amber-ink); }
+    45%  { box-shadow: 0 0 0 14px rgba(243, 180, 69, 0); }
+    46%  { box-shadow: 0 0 0 0 rgba(243, 180, 69, 0.9); }
+    70%  { background: var(--bloom-amber); color: var(--bloom-amber-ink); }
+    90%  { box-shadow: 0 0 0 14px rgba(243, 180, 69, 0); }
+    100% { background: var(--bloom-green); color: var(--bloom-cream); box-shadow: 0 0 0 0 rgba(243, 180, 69, 0); }
+}
+
+/* After Skip intro: the hero fades in over the last frame instead of cutting to it. */
+[data-skipped] .fly-hero.is-covering { animation: fly-hero-arrive 0.45s ease-out; }
+@keyframes fly-hero-arrive { from { opacity: 0; } }
+
+/* Focused by Skip intro so the next Tab is Browse Marketplace; a heading needs no ring. */
+.fly-hero-title:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .fly-bar-main.is-glowing,
+    [data-skipped] .fly-hero.is-covering { animation: none; }
+}
+
+/* Reduced motion: no camera flight (main.js sets data-stills). Each still fades in from the
+   page's green and its story line fades with it; a fade is not movement, so it stays. */
+[data-stills] .flythrough-canvas.is-arriving { animation: fly-still-in 0.4s ease-out; }
+[data-stills] .fly-overlay { transition: opacity 0.4s ease-out; }
+@keyframes fly-still-in { from { opacity: 0; } }
+
+@media (max-width: 359px) {
+    .fly-bar-brand { padding-right: 8px; }
+    .fly-bar-brand span { display: none; } /* the logo alone; the links need the room */
+    .fly-bar-link { padding: 0 14px; }
+}
+
+/* Short screens: the hero must fit one screen under the bar. The bar already names
+   SoSmart, so the hero's own brand line goes first; on phones the three facts go too
+   (like the order card, they repeat what the story just showed). */
+@media (max-height: 720px) {
+    .fly-hero-brand { display: none; }
+}
+
+@media (max-height: 720px) and (max-width: 860px) {
+    .fly-hero-facts { display: none; }
+    .fly-hero-lead { margin-top: 18px; font-size: 16px; }
+    .fly-hero-actions { margin-top: 22px; gap: 10px; }
+}
+
+/* --- DEBUG LABELS (positioned by Three.js's CSS2DRenderer) --- */
+.fd-labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none; /* clicks pass through to the canvas */
+}
+
+.fd-label {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    color: #fff;
+}
+
+.fd-label.is-keyframe { background: rgba(214, 24, 120, 0.85); }
+.fd-label.is-overlay  { background: rgba(20, 20, 20, 0.75); font-style: italic; transform: translateY(18px); }
+.fd-label.is-dwell   { background: rgba(196, 120, 0, 0.9); transform: translateY(-18px); }
+.fd-label.is-place   { background: rgba(255, 255, 255, 0.85); color: #1d1f23; border: 1px solid #8d9094; }
+
+/* --- DEBUG PANEL --- */
+.fd-panel {
+    position: fixed;
+    z-index: 10; /* above the hero */
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    display: grid;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+}
+
+.fd-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+}
+
+.fd-row input[type="range"] {
+    flex: 1;
+    min-width: 200px;
+}
+
+.fd-row output {
+    min-width: 150px;
+    font-variant-numeric: tabular-nums;
+}
+
+.fd-row button {
+    padding: 4px 10px;
+    border: 1px solid #8d9094;
+    border-radius: 6px;
+    background: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.fd-readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin: 0;
+}
+
+.fd-readout div { display: flex; gap: 6px; }
+.fd-readout dt  { font-weight: 600; }
+.fd-readout dd  { margin: 0; font-variant-numeric: tabular-nums; }
+
+.fd-snippet {
+    width: 100%;
+    box-sizing: border-box;
+    font: 12px/1.4 ui-monospace, Consolas, monospace;
+    resize: none;
+}
