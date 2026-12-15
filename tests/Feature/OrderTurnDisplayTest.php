@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,24 +24,24 @@ class OrderTurnDisplayTest extends TestCase
 
     private User $danish;   // seller
 
-    private Listing $listing;
+    private Item $item;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         $category = Category::create([
-            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
         ]);
 
         $this->arif   = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
         $this->danish = $this->student('Danish Haikal', 'danish@student.uitm.edu.my', '2021334455', 'qr/danish.png');
 
-        $this->listing = $this->danish->student->seller->listings()->create([
-            'category_id' => $category->id,
-            'title'       => 'Cheap Printing',
-            'description' => 'Black and white A4.',
-            'price'       => '0.10',
+        $this->item = $this->danish->student->seller->items()->create([
+            'categoryID' => $category->categoryID,
+            'itemTitle'       => 'Cheap Printing',
+            'itemDesc' => 'Black and white A4.',
+            'itemPrice'       => '0.10',
         ]);
     }
 
@@ -53,16 +53,16 @@ class OrderTurnDisplayTest extends TestCase
 
     private function student(string $name, string $email, string $matric, ?string $qr = null): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'secret1234']);
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $student = $user->student()->create(['matric_no' => $matric]);
+        $student = $user->student()->create(['matricNo' => $matric]);
         $student->buyer()->create([]);
 
         if ($qr !== null) {
-            $student->seller()->create(['qr_code_path' => $qr]);
+            $student->seller()->create(['qrCodePath' => $qr]);
         }
 
         return $user->refresh();
@@ -71,16 +71,16 @@ class OrderTurnDisplayTest extends TestCase
     /** $payment: null for no receipt, or the payment status to store. */
     private function order(string $status, ?string $payment = null): Order
     {
-        $order = Order::fromListing($this->arif->student->buyer, $this->listing, 10);
+        $order = Order::fromItem($this->arif->student->buyer, $this->item, 10);
 
         if ($status !== 'pending') {
-            $order->status = $status;
+            $order->orderStatus = $status;
             $order->save();
         }
 
         if ($payment !== null) {
-            $row = $order->payment()->create(['receipt_path' => 'receipts/r'.$order->id.'.png']);
-            $row->status = $payment;
+            $row = $order->payment()->create(['receiptPath' => 'receipts/r'.$order->orderID.'.png']);
+            $row->paymentStatus = $payment;
             $row->save();
         }
 
@@ -168,7 +168,7 @@ class OrderTurnDisplayTest extends TestCase
         $order = $this->order('pending');
 
         $this->actingAs($this->danish)
-            ->get("/selling/orders/{$order->id}")
+            ->get("/selling/orders/{$order->orderID}")
             ->assertOk()
             ->assertSee('New order')
             ->assertDontSee('Waiting for seller');
@@ -229,11 +229,11 @@ class OrderTurnDisplayTest extends TestCase
         $toPay = $this->order('accepted');
         $waiting = $this->order('pending');
 
-        $page = $this->actingAs($this->arif)->get("/orders/{$toPay->id}")->assertOk()
+        $page = $this->actingAs($this->arif)->get("/orders/{$toPay->orderID}")->assertOk()
             ->assertSee('<strong>Your move.</strong>', false);
         $this->assertMatchesRegularExpression('/next-step\s+is-yours/', $page->getContent());
 
-        $this->actingAs($this->arif)->get("/orders/{$waiting->id}")->assertOk()
+        $this->actingAs($this->arif)->get("/orders/{$waiting->orderID}")->assertOk()
             ->assertDontSee('is-yours', false)
             ->assertDontSee('Your move.');
     }
@@ -261,12 +261,12 @@ class OrderTurnDisplayTest extends TestCase
     {
         $accepted = $this->order('accepted');
 
-        $html = $this->actingAs($this->arif)->get("/orders/{$accepted->id}")->assertOk()
+        $html = $this->actingAs($this->arif)->get("/orders/{$accepted->orderID}")->assertOk()
             ->assertSee('Step 2 of 5', false)
             ->assertSee('Placed')
             ->assertSee('Delivered')
             // Placed has a real time; Accepted has none in the database, so it shows none.
-            ->assertSee('class="bulb-time" datetime="'.$accepted->order_date->toIso8601String().'"', false)
+            ->assertSee('class="bulb-time" datetime="'.$accepted->orderDate->toIso8601String().'"', false)
             ->getContent();
 
         $this->assertSame(['is-on', 'is-now', '', '', ''], $this->bulbs($html));
@@ -280,11 +280,11 @@ class OrderTurnDisplayTest extends TestCase
         $completed = $this->order('completed');
         $cancelled = $this->order('cancelled');
 
-        $done = $this->actingAs($this->arif)->get("/orders/{$completed->id}")->assertOk()->getContent();
+        $done = $this->actingAs($this->arif)->get("/orders/{$completed->orderID}")->assertOk()->getContent();
         $this->assertSame(array_fill(0, 5, 'is-on'), $this->bulbs($done));
         $this->assertMatchesRegularExpression('/class="order-lights[^"]*is-complete/', $done);
 
-        $dark = $this->actingAs($this->arif)->get("/orders/{$cancelled->id}")->assertOk()
+        $dark = $this->actingAs($this->arif)->get("/orders/{$cancelled->orderID}")->assertOk()
             ->assertSee('Cancelled before payment was verified.')
             ->getContent();
         $this->assertSame(array_fill(0, 5, ''), $this->bulbs($dark));

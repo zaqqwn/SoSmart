@@ -1,7 +1,7 @@
 {{--
     The one-off message a controller leaves after a redirect.
 
-        ->with('status', '...')   good news: order placed, listing saved
+        ->with('status', '...')   good news: order placed, item saved
         ->with('problem', '...')  the action did not happen, and why
 
     Form validation errors are not printed here; they stay beside their field.

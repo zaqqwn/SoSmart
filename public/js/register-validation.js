@@ -82,7 +82,7 @@ function checkConfirmation(value) {
     if (value === '') {
         return 'Repeat your password.';
     }
-    if (value !== document.getElementById('password').value) {
+    if (value !== document.getElementById('userPass').value) {
         return 'The two passwords do not match.';
     }
     return null;
@@ -111,11 +111,11 @@ function showResult(input, message) {
 document.addEventListener('DOMContentLoaded', function () {
 
     var fields = [
-        { id: 'name', check: checkName },
-        { id: 'matric_no', check: checkMatric },
-        { id: 'email', check: checkEmail },
-        { id: 'password', check: checkPassword },
-        { id: 'password_confirmation', check: checkConfirmation }
+        { id: 'userName', check: checkName },
+        { id: 'matricNo', check: checkMatric },
+        { id: 'userEmail', check: checkEmail },
+        { id: 'userPass', check: checkPassword },
+        { id: 'userPass_confirmation', check: checkConfirmation }
     ];
 
     for (var i = 0; i < fields.length; i++) {
@@ -137,9 +137,9 @@ document.addEventListener('DOMContentLoaded', function () {
         input.addEventListener('blur', validate);
 
         // Typing a new password changes whether the confirmation still matches.
-        if (id === 'password') {
+        if (id === 'userPass') {
             input.addEventListener('input', function () {
-                var confirmation = document.getElementById('password_confirmation');
+                var confirmation = document.getElementById('userPass_confirmation');
 
                 if (confirmation.value !== '') {
                     showResult(confirmation, checkConfirmation(confirmation.value));

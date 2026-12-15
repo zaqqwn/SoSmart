@@ -11,7 +11,7 @@
       2. Nothing is fetched over the network, so the icons still render if the
          wifi drops during a demo.
       3. stroke="currentColor" makes them inherit the CSS colour of whatever
-         they sit in, which is how .listing-thumb tints them forest green.
+         they sit in, which is how .item-thumb tints them forest green.
 
     The <svg> wrapper is written once; only the paths inside change.
 --}}

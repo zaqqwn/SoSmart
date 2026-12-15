@@ -7,84 +7,84 @@
 <div class="admin-page-head">
     <div>
         <h1>Products and services</h1>
-        <p class="page-intro">Review marketplace content and remove a listing without erasing its order history.</p>
+        <p class="page-intro">Review marketplace content and remove an item without erasing its order history.</p>
     </div>
-    <div class="admin-total"><strong>{{ $counts['all'] }}</strong><span>Total listings</span></div>
+    <div class="admin-total"><strong>{{ $counts['all'] }}</strong><span>Total items</span></div>
 </div>
 
-<form method="GET" action="{{ route('admin.listings.index') }}" class="admin-search admin-search-with-filter">
+<form method="GET" action="{{ route('admin.items.index') }}" class="admin-search admin-search-with-filter">
     <input type="hidden" name="status" value="{{ $statusFilter }}">
-    <label for="listingSearch" class="visually-hidden">Search listings</label>
+    <label for="itemSearch" class="visually-hidden">Search items</label>
     <span class="admin-search-icon">@include('partials.ui-icon', ['name' => 'search'])</span>
-    <input type="search" id="listingSearch" name="q" class="input-field" value="{{ $term }}"
+    <input type="search" id="itemSearch" name="q" class="input-field" value="{{ $term }}"
            maxlength="100" placeholder="Search title, description or seller">
     <label for="categoryFilter" class="visually-hidden">Category</label>
     <select id="categoryFilter" name="category" class="input-field admin-select">
         <option value="all">All categories</option>
         @foreach ($categories as $category)
-            <option value="{{ $category->id }}" @selected($categoryFilter === $category->id)>{{ $category->name }}</option>
+            <option value="{{ $category->categoryID }}" @selected($categoryFilter === $category->categoryID)>{{ $category->categoryName }}</option>
         @endforeach
     </select>
     <button type="submit" class="btn btn-primary">Filter</button>
     @if ($term !== '' || $categoryFilter !== null)
-        <a href="{{ route('admin.listings.index', ['status' => $statusFilter]) }}" class="btn btn-secondary">Clear</a>
+        <a href="{{ route('admin.items.index', ['status' => $statusFilter]) }}" class="btn btn-secondary">Clear</a>
     @endif
 </form>
 
-<nav class="category-tabs filter-tabs admin-filter-tabs" aria-label="Filter listings by status">
+<nav class="category-tabs filter-tabs admin-filter-tabs" aria-label="Filter items by status">
     @foreach (['all' => 'All', 'available' => 'Live', 'unavailable' => 'Paused', 'removed' => 'Removed'] as $value => $label)
-        <a href="{{ route('admin.listings.index', array_filter(['status' => $value, 'category' => $categoryFilter, 'q' => $term])) }}"
+        <a href="{{ route('admin.items.index', array_filter(['status' => $value, 'category' => $categoryFilter, 'q' => $term])) }}"
            class="category-tab @if ($statusFilter === $value) is-active @endif">
             {{ $label }} <span class="tab-count">{{ $counts[$value] }}</span>
         </a>
     @endforeach
 </nav>
 
-@if ($listings->isEmpty())
+@if ($items->isEmpty())
     <div class="empty-state">
-        <h2>No listings found</h2>
+        <h2>No items found</h2>
         <p>Try another keyword, category or moderation status.</p>
-        <a href="{{ route('admin.listings.index') }}" class="btn btn-secondary">Show all listings</a>
+        <a href="{{ route('admin.items.index') }}" class="btn btn-secondary">Show all items</a>
     </div>
 @else
     <div class="admin-table-wrap">
-        <table class="admin-table admin-listing-table">
-            <thead><tr><th>Listing</th><th>Seller</th><th>Category</th><th>Price</th><th>Orders</th><th>Status</th><th><span class="visually-hidden">Action</span></th></tr></thead>
+        <table class="admin-table admin-item-table">
+            <thead><tr><th>Item</th><th>Seller</th><th>Category</th><th>Price</th><th>Orders</th><th>Status</th><th><span class="visually-hidden">Action</span></th></tr></thead>
             <tbody>
-            @foreach ($listings as $listing)
+            @foreach ($items as $item)
                 <tr>
                     <td>
-                        <div class="admin-listing-cell">
-                            <span class="admin-listing-thumb">
-                                @if ($listing->image_path)
-                                    <img src="{{ asset('storage/'.$listing->image_path) }}" alt="">
+                        <div class="admin-item-cell">
+                            <span class="admin-item-thumb">
+                                @if ($item->itemImage)
+                                    <img src="{{ asset('storage/'.$item->itemImage) }}" alt="">
                                 @else
-                                    @include('partials.category-icon', ['icon' => $listing->category->icon])
+                                    @include('partials.category-icon', ['icon' => $item->category->categoryIcon])
                                 @endif
                             </span>
-                            <span><strong>{{ $listing->title }}</strong><small>#{{ $listing->id }}</small></span>
+                            <span><strong>{{ $item->itemTitle }}</strong><small>#{{ $item->itemID }}</small></span>
                         </div>
                     </td>
-                    <td>{{ $listing->seller->user->name }}</td>
-                    <td><span class="role-pill">{{ $listing->category->name }}</span></td>
-                    <td><strong>@if ($listing->hasOptions())From @endif RM{{ $listing->price }}</strong></td>
-                    <td>{{ $listing->orders_count }}</td>
+                    <td>{{ $item->seller->user->userName }}</td>
+                    <td><span class="role-pill">{{ $item->category->categoryName }}</span></td>
+                    <td><strong>@if ($item->hasOptions())From @endif RM{{ $item->itemPrice }}</strong></td>
+                    <td>{{ $item->orders_count }}</td>
                     <td>
-                        @if ($listing->isRemovedByAdmin())
+                        @if ($item->isRemovedByAdmin())
                             <span class="content-status content-status-removed">Removed</span>
-                        @elseif ($listing->isAvailable())
+                        @elseif ($item->isAvailable())
                             <span class="content-status content-status-live">Live</span>
                         @else
                             <span class="content-status content-status-paused">Paused</span>
                         @endif
                     </td>
-                    <td class="admin-table-action"><a href="{{ route('admin.listings.show', $listing) }}" class="btn btn-secondary btn-small">Review</a></td>
+                    <td class="admin-table-action"><a href="{{ route('admin.items.show', $item) }}" class="btn btn-secondary btn-small">Review</a></td>
                 </tr>
             @endforeach
             </tbody>
         </table>
     </div>
-    @include('partials.pagination', ['paginator' => $listings])
+    @include('partials.pagination', ['paginator' => $items])
 @endif
 
 @endsection

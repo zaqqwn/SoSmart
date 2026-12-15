@@ -14,13 +14,13 @@ class Buyer extends Model
 {
     public $timestamps = false;
 
-    protected $primaryKey = 'buyer_id';
+    protected $primaryKey = 'buyerID';
 
     public $incrementing = false;
 
     protected $fillable = [
-        'default_delivery_location',
-        'delivery_notes',
+        'defaultLocation',
+        'deliveryNotes',
     ];
 
     /*
@@ -34,27 +34,27 @@ class Buyer extends Model
      */
     public function student(): BelongsTo
     {
-        return $this->belongsTo(Student::class, 'buyer_id', 'student_id');
+        return $this->belongsTo(Student::class, 'buyerID', 'studentID');
     }
 
     /**
      * Convenience hop straight to the User. Valid because the identifier is
      * the same value at every level of the hierarchy — users.id, then
-     * students.student_id, then buyers.buyer_id. Saves a redundant join when
+     * students.studentID, then buyers.buyerID. Saves a redundant join when
      * all that is wanted is a name or an email.
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'buyer_id', 'id');
+        return $this->belongsTo(User::class, 'buyerID', 'userID');
     }
 
     public function orders(): HasMany
     {
-        return $this->hasMany(Order::class, 'buyer_id', 'buyer_id');
+        return $this->hasMany(Order::class, 'buyerID', 'buyerID');
     }
 
     public function urgentRequests(): HasMany
     {
-        return $this->hasMany(UrgentRequest::class, 'buyer_id', 'buyer_id');
+        return $this->hasMany(UrgentRequest::class, 'buyerID', 'buyerID');
     }
 }

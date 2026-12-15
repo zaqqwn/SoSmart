@@ -20,15 +20,15 @@ class ManageProfileTest extends TestCase
     private function student(): User
     {
         $user = User::create([
-            'name'     => 'Aina Sofea',
-            'email'    => 'aina@student.uitm.edu.my',
-            'password' => 'secret1234',
+            'userName'     => 'Aina Sofea',
+            'userEmail'    => 'aina@student.uitm.edu.my',
+            'userPass' => 'secret1234',
         ]);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $user->student()->create(['matric_no' => '2021456789'])->buyer()->create([]);
+        $user->student()->create(['matricNo' => '2021456789'])->buyer()->create([]);
 
         return $user->refresh();
     }
@@ -60,11 +60,11 @@ class ManageProfileTest extends TestCase
             ->assertSee('Upload your DuitNow QR below to open your own stall.')
             // The empty slot takes them to the upload field.
             ->assertSee('href="#qr_code" class="trader-qr is-empty"', false)
-            ->assertDontSee('Live listings')
+            ->assertDontSee('Live items')
             ->assertSee('js/trader-card.js', false);
     }
 
-    public function test_a_seller_card_shows_live_listings_rating_urgent_status_and_the_clipped_qr(): void
+    public function test_a_seller_card_shows_live_items_rating_urgent_status_and_the_clipped_qr(): void
     {
         Storage::fake('public');
 
@@ -74,9 +74,9 @@ class ManageProfileTest extends TestCase
         ]);
 
         $seller   = $user->student->refresh()->seller;
-        $category = \App\Models\Category::create(['name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service']);
-        $seller->listings()->create(['category_id' => $category->id, 'title' => 'Cheap Printing', 'description' => 'A4.', 'price' => '0.10']);
-        $paused = $seller->listings()->create(['category_id' => $category->id, 'title' => 'Binding', 'description' => 'Comb.', 'price' => '3.00']);
+        $category = \App\Models\Category::create(['categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service']);
+        $seller->items()->create(['categoryID' => $category->categoryID, 'itemTitle' => 'Cheap Printing', 'itemDesc' => 'A4.', 'itemPrice' => '0.10']);
+        $paused = $seller->items()->create(['categoryID' => $category->categoryID, 'itemTitle' => 'Binding', 'itemDesc' => 'Comb.', 'itemPrice' => '3.00']);
         $paused->markUnavailable();
 
         $html = $this->actingAs($user)->get('/profile')->assertOk()
@@ -86,8 +86,8 @@ class ManageProfileTest extends TestCase
             ->assertSee('alt="Your DuitNow QR code"', false)
             ->getContent();
 
-        // One live listing (the paused one does not count), and urgent requests on.
-        $this->assertMatchesRegularExpression('/<dt>Live listings<\/dt>\s*<dd>1<\/dd>/', $html);
+        // One live item (the paused one does not count), and urgent requests on.
+        $this->assertMatchesRegularExpression('/<dt>Live items<\/dt>\s*<dd>1<\/dd>/', $html);
         $this->assertMatchesRegularExpression('/<dt>Urgent requests<\/dt>\s*<dd>On<\/dd>/', $html);
     }
 
@@ -108,15 +108,15 @@ class ManageProfileTest extends TestCase
 
         $this->actingAs($user)
             ->post('/profile/details', [
-                'name'                      => 'Aina Sofea Binti Rahman',
-                'default_delivery_location' => 'Kolej Mawar lobby',
-                'delivery_notes'            => 'Call when you arrive.',
+                'userName'                      => 'Aina Sofea Binti Rahman',
+                'defaultLocation' => 'Kolej Mawar lobby',
+                'deliveryNotes'            => 'Call when you arrive.',
             ])
             ->assertRedirect()
             ->assertSessionHas('status');
 
-        $this->assertSame('Aina Sofea Binti Rahman', $user->refresh()->name);
-        $this->assertSame('Kolej Mawar lobby', $user->student->buyer->default_delivery_location);
+        $this->assertSame('Aina Sofea Binti Rahman', $user->refresh()->userName);
+        $this->assertSame('Kolej Mawar lobby', $user->student->buyer->defaultLocation);
     }
 
     public function test_a_name_cannot_contain_numbers(): void
@@ -124,10 +124,10 @@ class ManageProfileTest extends TestCase
         $user = $this->student();
 
         $this->actingAs($user)
-            ->post('/profile/details', ['name' => 'Aina 123'])
-            ->assertSessionHasErrors('name');
+            ->post('/profile/details', ['userName' => 'Aina 123'])
+            ->assertSessionHasErrors('userName');
 
-        $this->assertSame('Aina Sofea', $user->refresh()->name);
+        $this->assertSame('Aina Sofea', $user->refresh()->userName);
     }
 
     /**
@@ -140,13 +140,13 @@ class ManageProfileTest extends TestCase
         $user = $this->student();
 
         $this->actingAs($user)->post('/profile/details', [
-            'name'      => 'Aina Sofea',
-            'email'     => 'attacker@student.uitm.edu.my',
-            'matric_no' => '9999999999',
+            'userName'      => 'Aina Sofea',
+            'userEmail'     => 'attacker@student.uitm.edu.my',
+            'matricNo' => '9999999999',
         ]);
 
-        $this->assertSame('aina@student.uitm.edu.my', $user->refresh()->email);
-        $this->assertSame('2021456789', $user->student->matric_no);
+        $this->assertSame('aina@student.uitm.edu.my', $user->refresh()->userEmail);
+        $this->assertSame('2021456789', $user->student->matricNo);
     }
 
     /*
@@ -162,12 +162,12 @@ class ManageProfileTest extends TestCase
         $this->actingAs($user)
             ->post('/profile/password', [
                 'current_password'      => 'secret1234',
-                'password'              => 'newpass9876',
-                'password_confirmation' => 'newpass9876',
+                'userPass'              => 'newpass9876',
+                'userPass_confirmation' => 'newpass9876',
             ])
             ->assertSessionHas('status');
 
-        $this->assertTrue(Hash::check('newpass9876', $user->refresh()->password));
+        $this->assertTrue(Hash::check('newpass9876', $user->refresh()->userPass));
     }
 
     /**
@@ -181,12 +181,12 @@ class ManageProfileTest extends TestCase
         $this->actingAs($user)
             ->post('/profile/password', [
                 'current_password'      => 'not-my-password',
-                'password'              => 'newpass9876',
-                'password_confirmation' => 'newpass9876',
+                'userPass'              => 'newpass9876',
+                'userPass_confirmation' => 'newpass9876',
             ])
             ->assertSessionHasErrors('current_password');
 
-        $this->assertTrue(Hash::check('secret1234', $user->refresh()->password));
+        $this->assertTrue(Hash::check('secret1234', $user->refresh()->userPass));
     }
 
     public function test_a_new_password_must_be_confirmed(): void
@@ -196,12 +196,12 @@ class ManageProfileTest extends TestCase
         $this->actingAs($user)
             ->post('/profile/password', [
                 'current_password'      => 'secret1234',
-                'password'              => 'newpass9876',
-                'password_confirmation' => 'something-else',
+                'userPass'              => 'newpass9876',
+                'userPass_confirmation' => 'something-else',
             ])
-            ->assertSessionHasErrors('password');
+            ->assertSessionHasErrors('userPass');
 
-        $this->assertTrue(Hash::check('secret1234', $user->refresh()->password));
+        $this->assertTrue(Hash::check('secret1234', $user->refresh()->userPass));
     }
 
     /**
@@ -220,8 +220,8 @@ class ManageProfileTest extends TestCase
             ->from('/profile')
             ->post('/profile/password', [
                 'current_password'      => 'not-my-password',
-                'password'              => 'newpass9876',
-                'password_confirmation' => 'newpass9876',
+                'userPass'              => 'newpass9876',
+                'userPass_confirmation' => 'newpass9876',
             ])
             ->assertRedirect('/profile');
 
@@ -240,7 +240,7 @@ class ManageProfileTest extends TestCase
 
     /**
      * Uploading a QR is what usually makes a student a seller: the row has to
-     * exist before qr_code_path can be stored on it.
+     * exist before qrCodePath can be stored on it.
      */
     public function test_uploading_a_qr_creates_the_seller_role(): void
     {
@@ -258,11 +258,11 @@ class ManageProfileTest extends TestCase
         $seller = $user->student->refresh()->seller;
 
         $this->assertNotNull($seller);
-        $this->assertNotNull($seller->qr_code_path);
-        Storage::disk('public')->assertExists($seller->qr_code_path);
+        $this->assertNotNull($seller->qrCodePath);
+        Storage::disk('public')->assertExists($seller->qrCodePath);
 
         // A new seller starts out accepting urgent requests.
-        $this->assertTrue($seller->is_available);
+        $this->assertTrue($seller->isAvailable);
     }
 
     /**
@@ -279,7 +279,7 @@ class ManageProfileTest extends TestCase
             'qr_code' => UploadedFile::fake()->image('../../evil.png', 300, 300),
         ]);
 
-        $path = $user->student->refresh()->seller->qr_code_path;
+        $path = $user->student->refresh()->seller->qrCodePath;
 
         $this->assertStringStartsWith('qr/', $path);
         $this->assertStringNotContainsString('..', $path);
@@ -295,12 +295,12 @@ class ManageProfileTest extends TestCase
         $this->actingAs($user)->post('/profile/qr', [
             'qr_code' => UploadedFile::fake()->image('first.png', 300, 300),
         ]);
-        $first = $user->student->refresh()->seller->qr_code_path;
+        $first = $user->student->refresh()->seller->qrCodePath;
 
         $this->actingAs($user)->post('/profile/qr', [
             'qr_code' => UploadedFile::fake()->image('second.png', 300, 300),
         ]);
-        $second = $user->student->refresh()->seller->qr_code_path;
+        $second = $user->student->refresh()->seller->qrCodePath;
 
         $this->assertNotSame($first, $second);
         Storage::disk('public')->assertMissing($first);
@@ -351,12 +351,12 @@ class ManageProfileTest extends TestCase
         ]);
 
         // Off. An unchecked box submits the hidden "0".
-        $this->actingAs($user)->post('/profile/availability', ['is_available' => '0']);
-        $this->assertFalse($user->student->refresh()->seller->is_available);
+        $this->actingAs($user)->post('/profile/availability', ['isAvailable' => '0']);
+        $this->assertFalse($user->student->refresh()->seller->isAvailable);
 
         // Back on.
-        $this->actingAs($user)->post('/profile/availability', ['is_available' => '1']);
-        $this->assertTrue($user->student->refresh()->seller->is_available);
+        $this->actingAs($user)->post('/profile/availability', ['isAvailable' => '1']);
+        $this->assertTrue($user->student->refresh()->seller->isAvailable);
     }
 
     public function test_a_student_who_is_not_a_seller_cannot_set_availability(): void
@@ -364,7 +364,7 @@ class ManageProfileTest extends TestCase
         $user = $this->student();
 
         $this->actingAs($user)
-            ->post('/profile/availability', ['is_available' => '1'])
+            ->post('/profile/availability', ['isAvailable' => '1'])
             ->assertSessionHas('problem');
 
         $this->assertFalse($user->student->refresh()->isSeller());
@@ -372,30 +372,23 @@ class ManageProfileTest extends TestCase
 
     /*
     |--------------------------------------------------------------------------
-    | Notification setting (the inbox page was removed)
+    | Notifications (the inbox page and phone notifications were both removed)
     |--------------------------------------------------------------------------
     */
 
-    public function test_a_seller_finds_the_phone_notification_setting_on_the_profile_page(): void
+    /** Phone notifications were removed on 15 December 2026; no seller is offered them. */
+    public function test_a_seller_is_not_offered_phone_notifications(): void
     {
         $user = $this->student();
-        $user->student->seller()->create(['qr_code_path' => 'qr/aina.png']);
+        $user->student->seller()->create(['qrCodePath' => 'qr/aina.png']);
 
         $this->actingAs($user->refresh())->get('/profile')
             ->assertOk()
-            ->assertSee('Phone notifications')
-            ->assertSee('Enable phone notifications')
-            ->assertSee('data-push-settings', false)
-            ->assertSee('js/push-settings.js', false);
-    }
-
-    /** Push alerts are only sent to sellers, so a buyer-only student is not offered them. */
-    public function test_a_buyer_only_student_is_not_offered_phone_notifications(): void
-    {
-        $this->actingAs($this->student())->get('/profile')
-            ->assertOk()
-            ->assertDontSee('Enable phone notifications')
+            ->assertDontSee('Phone notifications')
+            ->assertDontSee('data-push-settings', false)
             ->assertDontSee('js/push-settings.js', false);
+
+        $this->actingAs($user)->post('/notifications/push/subscribe')->assertNotFound();
     }
 
     public function test_the_notifications_page_and_navigation_link_no_longer_exist(): void

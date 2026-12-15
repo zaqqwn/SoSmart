@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Pay order #'.$order->id)
+@section('title', 'Pay order #'.$order->orderID)
 
 @section('styles')
     <link rel="stylesheet" href="{{ asset('css/orders.css') }}?v={{ filemtime(public_path('css/orders.css')) }}">
@@ -16,11 +16,11 @@
     <p class="back-link"><a href="{{ route('orders.show', $order) }}">&larr; Back to the order</a></p>
 
     <div class="browse-header">
-        <span class="eyebrow-label">Order #{{ $order->id }}</span>
-        <h1>Pay {{ $order->seller->user->name }}</h1>
+        <span class="eyebrow-label">Order #{{ $order->orderID }}</span>
+        <h1>Pay {{ $order->seller->user->userName }}</h1>
         <p class="page-intro">
             Transfer the money yourself, then upload the receipt so
-            {{ $order->seller->user->name }} can confirm it arrived.
+            {{ $order->seller->user->userName }} can confirm it arrived.
         </p>
     </div>
 
@@ -33,7 +33,6 @@
                 <span class="step-number">1</span>
                 <div>
                     <h2>Scan and transfer</h2>
-                    <p class="field-hint">Open your banking app and send exactly this amount.</p>
                 </div>
             </div>
 
@@ -43,17 +42,17 @@
                 <span>Amount</span>
                 <strong>{{ $order->displayTotal() }}</strong>
                 <small>
-                    {{ $order->quantity }} &times; RM{{ $order->agreed_price }}
-                    @if ($order->selected_option)
-                        &middot; {{ $order->selected_option }}
+                    {{ $order->orderQuantity }} &times; RM{{ $order->agreedPrice }}
+                    @if ($order->selectedOption)
+                        &middot; {{ $order->selectedOption }}
                     @endif
                 </small>
             </div>
 
             <div class="qr-holder">
-                <img src="{{ asset('storage/'.$order->seller->qr_code_path) }}"
-                     alt="DuitNow QR for {{ $order->seller->user->name }}">
-                <p class="qr-caption">{{ $order->seller->user->name }} &middot; DuitNow</p>
+                <img src="{{ asset('storage/'.$order->seller->qrCodePath) }}"
+                     alt="DuitNow QR for {{ $order->seller->user->userName }}">
+                <p class="qr-caption">{{ $order->seller->user->userName }} &middot; DuitNow</p>
             </div>
 
         </article>
@@ -67,7 +66,7 @@
                 <div class="seller-card">
                     <h2>Waiting on the seller</h2>
                     <p class="field-hint">
-                        Your receipt is with {{ $order->seller->user->name }}. The work starts
+                        Your receipt is with {{ $order->seller->user->userName }}. The work starts
                         as soon as they confirm it.
                     </p>
                     <a href="{{ route('payments.receipt', $order) }}" target="_blank"
@@ -81,7 +80,7 @@
                     @include('partials.alert', [
                         'type' => 'danger',
                         'title' => 'Receipt rejected',
-                        'message' => $order->seller->user->name.' could not match that receipt to a transfer. Check the amount and upload it again.',
+                        'message' => $order->seller->user->userName.' could not match that receipt to a transfer. Check the amount and upload it again.',
                     ])
                 @endif
 
@@ -111,9 +110,7 @@
                         {{ $payment ? 'Upload a new receipt' : 'Upload receipt' }}
                     </button>
 
-                    <p class="form-footnote">
-                        Only you, {{ $order->seller->user->name }} and an administrator can see it.
-                    </p>
+                    
                 </form>
 
             @endif

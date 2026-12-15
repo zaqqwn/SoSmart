@@ -39,10 +39,10 @@ class ProfileController extends Controller
             'buyer'   => $student->buyer,
             'seller'  => $seller,
 
-            // The trader card at the top of the page: how many listings are
+            // The trader card at the top of the page: how many items are
             // live and the rating, both worked out now (never stored), for
             // sellers only. Three small queries, on this one page.
-            'liveListings' => $seller ? $seller->listings()->available()->count() : 0,
+            'liveItems' => $seller ? $seller->items()->available()->count() : 0,
             'rating'       => $seller?->averageRating(),
             'reviewCount'  => $seller ? $seller->reviewCount() : 0,
         ]);
@@ -64,29 +64,29 @@ class ProfileController extends Controller
          |   email      - proved by OTP at registration. Changing it would mean
          |                repeating UC01's email check, which this use case
          |                does not cover.
-         |   matric_no  - issued by the university, not chosen by the student.
+         |   matricNo  - issued by the university, not chosen by the student.
          |
          | Neither appears here, and neither is in any $fillable, so a hand
          | edited form cannot change them either.
          */
         $validated = $request->validate(
             [
-                'name'                      => ['required', 'string', 'max:255', 'regex:/^[\pL\pM\s.\'\/-]+$/u'],
-                'default_delivery_location' => ['nullable', 'string', 'max:255'],
-                'delivery_notes'            => ['nullable', 'string', 'max:500'],
+                'userName'                  => ['required', 'string', 'max:255', 'regex:/^[\pL\pM\s.\'\/-]+$/u'],
+                'defaultLocation' => ['nullable', 'string', 'max:255'],
+                'deliveryNotes'            => ['nullable', 'string', 'max:500'],
             ],
             [
-                'name.regex' => 'A name cannot contain numbers.',
+                'userName.regex' => 'A name cannot contain numbers.',
             ]
         );
 
-        $request->user()->update(['name' => $validated['name']]);
+        $request->user()->update(['userName' => $validated['userName']]);
 
         // A delivery address is a buyer's detail, so saving one makes the
         // student a buyer if they somehow were not one already.
         $student->asBuyer()->update([
-            'default_delivery_location' => $validated['default_delivery_location'] ?? null,
-            'delivery_notes'            => $validated['delivery_notes'] ?? null,
+            'defaultLocation' => $validated['defaultLocation'] ?? null,
+            'deliveryNotes'            => $validated['deliveryNotes'] ?? null,
         ]);
 
         return back()->with('status', 'Your details have been saved.');
@@ -109,17 +109,17 @@ class ProfileController extends Controller
         $validated = $request->validate(
             [
                 'current_password' => ['required', 'current_password'],
-                'password'         => ['required', 'confirmed', 'min:8', 'regex:/[A-Za-z]/', 'regex:/[0-9]/'],
+                'userPass'         => ['required', 'confirmed', 'min:8', 'regex:/[A-Za-z]/', 'regex:/[0-9]/'],
             ],
             [
                 'current_password.current_password' => 'That is not your current password.',
-                'password.min'                      => 'Your password must be at least 8 characters.',
-                'password.regex'                    => 'Your password must contain both letters and numbers.',
+                'userPass.min'                      => 'Your password must be at least 8 characters.',
+                'userPass.regex'                    => 'Your password must contain both letters and numbers.',
             ]
         );
 
         // The 'hashed' cast on User hashes this on the way in.
-        $request->user()->update(['password' => $validated['password']]);
+        $request->user()->update(['userPass' => $validated['userPass']]);
 
         return back()->with('status', 'Your password has been changed.');
     }
@@ -134,7 +134,7 @@ class ProfileController extends Controller
      * Upload or replace the DuitNow QR.
      *
      * This is what usually makes a student a seller: the QR has to be on file
-     * before a listing can be published, because a buyer pays by scanning it.
+     * before an item can be published, because a buyer pays by scanning it.
      */
     public function updateQr(Request $request): RedirectResponse
     {
@@ -159,7 +159,7 @@ class ProfileController extends Controller
 
         $seller = $this->studentOrFail($request)->asSeller();
 
-        $oldPath = $seller->qr_code_path;
+        $oldPath = $seller->qrCodePath;
 
         /*
          | store() generates a random file name and ignores the one the browser
@@ -178,7 +178,7 @@ class ProfileController extends Controller
         }
 
         try {
-            $seller->update(['qr_code_path' => $path]);
+            $seller->update(['qrCodePath' => $path]);
         } catch (Throwable $e) {
             Storage::disk('public')->delete($path);
             throw $e;
@@ -189,15 +189,15 @@ class ProfileController extends Controller
             Storage::disk('public')->delete($oldPath);
         }
 
-        return back()->with('status', 'Your DuitNow QR has been saved. You can publish listings now.');
+        return back()->with('status', 'Your DuitNow QR has been saved. You can publish items now.');
     }
 
     /**
      * Turn urgent requests on or off.
      *
      * This governs urgent request targeting ONLY. Turning it off does not hide the
-     * seller's listings — they are still open for normal trade. A seller who
-     * wants to stop selling altogether marks their listings unavailable.
+     * seller's items — they are still open for normal trade. A seller who
+     * wants to stop selling altogether marks their items unavailable.
      */
     public function updateAvailability(Request $request): RedirectResponse
     {
@@ -208,9 +208,9 @@ class ProfileController extends Controller
         }
 
         // boolean() copes with an unchecked box, which sends nothing at all.
-        $seller->update(['is_available' => $request->boolean('is_available')]);
+        $seller->update(['isAvailable' => $request->boolean('isAvailable')]);
 
-        return back()->with('status', $seller->is_available
+        return back()->with('status', $seller->isAvailable
             ? 'You are now receiving urgent requests.'
             : 'You will not be sent urgent requests.');
     }

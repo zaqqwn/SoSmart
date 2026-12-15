@@ -8,7 +8,7 @@
     /* Above every page layer. The header's view-transition-name (main.css)
        makes it its own stacking context, which would otherwise trap the
        phone tab bar inside it (z-index 50 counts only within the header)
-       and let listing cards scroll over the tabs and swallow their taps.
+       and let item cards scroll over the tabs and swallow their taps.
        60 sits above the pinned Place order (30) and urgent submit (40)
        buttons, and below the skip link (100). */
     position: relative;

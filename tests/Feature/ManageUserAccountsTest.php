@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,12 +17,12 @@ class ManageUserAccountsTest extends TestCase
     // --- FIXTURES ---
     private function admin(string $name = 'Encik Rahman', string $email = 'rahman@uitm.edu.my'): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'password123']);
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'password123']);
         $user->role = 'admin';
-        $user->account_status = 'verified';
-        $user->email_verified_at = now();
+        $user->accountStatus = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
-        $user->admin()->create(['staff_id' => 'STAFF'.str_pad((string) $user->id, 3, '0', STR_PAD_LEFT)]);
+        $user->admin()->create(['staffID' => 'STAFF'.str_pad((string) $user->userID, 3, '0', STR_PAD_LEFT)]);
 
         return $user->refresh();
     }
@@ -34,21 +34,21 @@ class ManageUserAccountsTest extends TestCase
         bool $seller = false
     ): User {
         $user = User::create([
-            'name' => $name,
-            'email' => $matric.'@student.uitm.edu.my',
-            'password' => 'password123',
+            'userName' => $name,
+            'userEmail' => $matric.'@student.uitm.edu.my',
+            'userPass' => 'password123',
         ]);
-        $user->account_status = $status;
-        $user->email_verified_at = $status === 'unverified' ? null : now();
+        $user->accountStatus = $status;
+        $user->userVerifiedAt = $status === 'unverified' ? null : now();
         $user->save();
 
-        $student = $user->student()->create(['matric_no' => $matric]);
+        $student = $user->student()->create(['matricNo' => $matric]);
         $student->buyer()->create([
-            'default_delivery_location' => 'Kolej Mawar',
-            'delivery_notes' => 'Meet at the lobby',
+            'defaultLocation' => 'Kolej Mawar',
+            'deliveryNotes' => 'Meet at the lobby',
         ]);
         if ($seller) {
-            $student->seller()->create(['is_available' => true]);
+            $student->seller()->create(['isAvailable' => true]);
         }
 
         return $user->refresh();
@@ -61,7 +61,7 @@ class ManageUserAccountsTest extends TestCase
         $this->get('/admin/users/1')->assertRedirect('/login');
         $this->post('/admin/users/1/verify')->assertRedirect('/login');
         $this->post('/admin/users/1/suspend')->assertRedirect('/login');
-        $this->post('/admin/users/1/reinstate')->assertRedirect('/login');
+        $this->post('/admin/users/1/reactivate')->assertRedirect('/login');
     }
 
     public function test_students_cannot_view_or_change_accounts(): void
@@ -70,10 +70,10 @@ class ManageUserAccountsTest extends TestCase
         $target = $this->student('Mei Ling', '2021000002', 'unverified');
 
         $this->actingAs($student)->get('/admin/users')->assertForbidden();
-        $this->actingAs($student)->get("/admin/users/{$target->id}")->assertForbidden();
-        $this->actingAs($student)->post("/admin/users/{$target->id}/verify")->assertForbidden();
+        $this->actingAs($student)->get("/admin/users/{$target->userID}")->assertForbidden();
+        $this->actingAs($student)->post("/admin/users/{$target->userID}/verify")->assertForbidden();
 
-        $this->assertSame('unverified', $target->fresh()->account_status);
+        $this->assertSame('unverified', $target->fresh()->accountStatus);
     }
 
     // --- DIRECTORY, SEARCH AND PROFILE ---
@@ -90,7 +90,7 @@ class ManageUserAccountsTest extends TestCase
             ->assertDontSee('Aina Sofea')
             ->assertDontSee('Sam Suspended');
 
-        foreach (['Aina', $verified->email, '2021000001', 'STAFF001'] as $term) {
+        foreach (['Aina', $verified->userEmail, '2021000001', 'STAFF001'] as $term) {
             $this->actingAs($admin)->get('/admin/users?q='.urlencode($term))
                 ->assertOk()
                 ->assertSee($term === 'STAFF001' ? 'Encik Rahman' : 'Aina Sofea');
@@ -152,25 +152,35 @@ class ManageUserAccountsTest extends TestCase
         $seller = $this->student('Aina Sofea', '2021000001', seller: true);
         $buyer = $this->student('Arif Iskandar', '2021000002');
         $category = Category::create([
-            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
         ]);
-        $listing = $seller->student->seller->listings()->create([
-            'category_id' => $category->id,
-            'title' => 'Fast printing',
-            'description' => 'Campus printing.',
-            'price' => '0.20',
-            'availability_status' => 'available',
+        $item = $seller->student->seller->items()->create([
+            'categoryID' => $category->categoryID,
+            'itemTitle' => 'Fast printing',
+            'itemDesc' => 'Campus printing.',
+            'itemPrice' => '0.20',
+            'availabilityStatus' => 'available',
         ]);
-        Order::fromListing($buyer->student->buyer, $listing, 10);
+        $order = Order::fromItem($buyer->student->buyer, $item, 10);
 
-        $this->actingAs($admin)->get("/admin/users/{$seller->id}")
+        // The pending order holds the Suspend action back.
+        $this->actingAs($admin)->get("/admin/users/{$seller->userID}")
             ->assertOk()
             ->assertSee('2021000001')
             ->assertSee('Buyer enabled')
             ->assertSee('Seller enabled')
             ->assertSee('Kolej Mawar')
             ->assertSee('Orders received')
+            ->assertSee('class="admin-hold-tag"', false)
+            ->assertDontSee('<dialog id="suspendUserDialog"', false);
+
+        // Once it closes, the themed dialog replaces the tag.
+        $order->cancel();
+
+        $this->actingAs($admin)->get("/admin/users/{$seller->userID}")
+            ->assertOk()
             ->assertSee('<dialog id="suspendUserDialog"', false)
+            ->assertDontSee('class="admin-hold-tag"', false)
             ->assertDontSee('return confirm(', false);
     }
 
@@ -179,7 +189,7 @@ class ManageUserAccountsTest extends TestCase
         $admin = $this->admin();
         $student = $this->student('<script>alert("x")</script>', '2021000001');
 
-        $this->actingAs($admin)->get("/admin/users/{$student->id}")
+        $this->actingAs($admin)->get("/admin/users/{$student->userID}")
             ->assertOk()
             ->assertSee('&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;', false)
             ->assertDontSee('<script>alert("x")</script>', false);
@@ -191,13 +201,13 @@ class ManageUserAccountsTest extends TestCase
         $admin = $this->admin();
         $student = $this->student('Nurul Izzah', '2021000001', 'unverified');
 
-        $this->actingAs($admin)->post("/admin/users/{$student->id}/verify")
+        $this->actingAs($admin)->post("/admin/users/{$student->userID}/verify")
             ->assertRedirect(route('admin.users.show', $student))
             ->assertSessionHas('status', 'Account verified. The student may now log in.');
 
         $student->refresh();
-        $this->assertSame('verified', $student->account_status);
-        $this->assertNotNull($student->email_verified_at);
+        $this->assertSame('verified', $student->accountStatus);
+        $this->assertNotNull($student->userVerifiedAt);
     }
 
     public function test_admin_can_suspend_a_verified_student_and_active_middleware_ejects_them(): void
@@ -205,35 +215,116 @@ class ManageUserAccountsTest extends TestCase
         $admin = $this->admin();
         $student = $this->student('Aina Sofea', '2021000001');
 
-        $this->actingAs($admin)->post("/admin/users/{$student->id}/suspend")
+        $this->actingAs($admin)->post("/admin/users/{$student->userID}/suspend")
             ->assertRedirect(route('admin.users.show', $student))
             ->assertSessionHas('status', 'Account suspended. Any active session will end on its next request.');
 
-        $this->assertSame('suspended', $student->fresh()->account_status);
+        $this->assertSame('suspended', $student->fresh()->accountStatus);
 
         // actingAs() keeps the exact in-memory model supplied to it, so pass
         // the database-fresh account the real next HTTP request would load.
         $this->actingAs($student->fresh())->get('/browse')
             ->assertRedirect('/login')
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors('userEmail');
         $this->assertGuest();
     }
 
-    public function test_admin_can_reinstate_a_suspended_student_who_can_then_log_in(): void
+    public function test_admin_can_reactivate_a_suspended_student_who_can_then_log_in(): void
     {
         $admin = $this->admin();
         $student = $this->student('Aina Sofea', '2021000001', 'suspended');
 
-        $this->actingAs($admin)->post("/admin/users/{$student->id}/reinstate")
+        $this->actingAs($admin)->post("/admin/users/{$student->userID}/reactivate")
             ->assertRedirect(route('admin.users.show', $student))
-            ->assertSessionHas('status', 'Account reinstated. The student may log in again.');
+            ->assertSessionHas('status', 'Account reactivated. The student may log in again.');
 
-        $this->assertSame('verified', $student->fresh()->account_status);
+        $this->assertSame('verified', $student->fresh()->accountStatus);
 
         $this->post('/logout');
-        $this->post('/login', ['email' => $student->email, 'password' => 'password123'])
+        $this->post('/login', ['userEmail' => $student->userEmail, 'userPass' => 'password123'])
             ->assertRedirect('/browse');
         $this->assertAuthenticatedAs($student);
+    }
+
+    /**
+     * Suspension ends the student's session, so an order they are part of
+     * would stall at their next step. Every open status, on either side of
+     * the order, holds suspension back until the order closes.
+     */
+    public function test_a_student_with_an_open_order_on_either_side_cannot_be_suspended(): void
+    {
+        $admin = $this->admin();
+        $seller = $this->student('Aina Sofea', '2021000001', seller: true);
+        $buyer = $this->student('Arif Iskandar', '2021000002');
+        $category = Category::create([
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
+        ]);
+        $item = $seller->student->seller->items()->create([
+            'categoryID' => $category->categoryID,
+            'itemTitle' => 'Fast printing',
+            'itemDesc' => 'Campus printing.',
+            'itemPrice' => '0.20',
+            'availabilityStatus' => 'available',
+        ]);
+        $order = Order::fromItem($buyer->student->buyer, $item, 10);
+
+        foreach (['pending', 'accepted', 'in_progress', 'delivered'] as $status) {
+            $order->forceFill(['orderStatus' => $status])->save();
+
+            foreach ([$seller, $buyer] as $party) {
+                $this->actingAs($admin)->post("/admin/users/{$party->userID}/suspend")
+                    ->assertRedirect(route('admin.users.show', $party))
+                    ->assertSessionHas('problem', 'This student has 1 open order. Suspend the account once every order is completed or cancelled.');
+
+                $this->assertSame('verified', $party->fresh()->accountStatus, "{$status}: {$party->userName}");
+            }
+        }
+
+        // The page shows the same reason, with a way to the orders, and no dialog.
+        $this->actingAs($admin)->get("/admin/users/{$buyer->userID}")
+            ->assertOk()
+            ->assertSee('Suspend the account once every order is completed or cancelled.')
+            ->assertSee(route('admin.orders.index', ['q' => $buyer->userEmail]), false)
+            ->assertDontSee('<dialog id="suspendUserDialog"', false);
+
+        // A completed order no longer holds either party.
+        $order->forceFill(['orderStatus' => 'completed'])->save();
+
+        foreach ([$seller, $buyer] as $party) {
+            $this->actingAs($admin)->post("/admin/users/{$party->userID}/suspend")
+                ->assertSessionHas('status');
+            $this->assertSame('suspended', $party->fresh()->accountStatus);
+        }
+    }
+
+    public function test_the_suspension_rule_also_guards_direct_model_calls(): void
+    {
+        $seller = $this->student('Aina Sofea', '2021000001', seller: true);
+        $buyer = $this->student('Arif Iskandar', '2021000002');
+        $category = Category::create([
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
+        ]);
+        $item = $seller->student->seller->items()->create([
+            'categoryID' => $category->categoryID,
+            'itemTitle' => 'Fast printing',
+            'itemDesc' => 'Campus printing.',
+            'itemPrice' => '0.20',
+            'availabilityStatus' => 'available',
+        ]);
+        $order = Order::fromItem($buyer->student->buyer, $item, 1);
+
+        try {
+            $seller->suspendByAdmin();
+            $this->fail('A seller with an open order was suspended.');
+        } catch (\RuntimeException $refusal) {
+            $this->assertStringContainsString('1 open order', $refusal->getMessage());
+        }
+        $this->assertSame('verified', $seller->fresh()->accountStatus);
+
+        // A cancelled order is closed too.
+        $order->cancel();
+        $seller->suspendByAdmin();
+        $this->assertSame('suspended', $seller->fresh()->accountStatus);
     }
 
     public function test_stale_or_invalid_status_actions_do_not_overwrite_current_state(): void
@@ -243,29 +334,29 @@ class ManageUserAccountsTest extends TestCase
         $unverified = $this->student('Nurul Izzah', '2021000002', 'unverified');
         $suspended = $this->student('Sam Suspended', '2021000003', 'suspended');
 
-        $this->actingAs($admin)->post("/admin/users/{$verified->id}/verify")
+        $this->actingAs($admin)->post("/admin/users/{$verified->userID}/verify")
             ->assertSessionHas('problem');
-        $this->actingAs($admin)->post("/admin/users/{$unverified->id}/suspend")
+        $this->actingAs($admin)->post("/admin/users/{$unverified->userID}/suspend")
             ->assertSessionHas('problem');
-        $this->actingAs($admin)->post("/admin/users/{$suspended->id}/suspend")
+        $this->actingAs($admin)->post("/admin/users/{$suspended->userID}/suspend")
             ->assertSessionHas('problem');
 
-        $this->assertSame('verified', $verified->fresh()->account_status);
-        $this->assertSame('unverified', $unverified->fresh()->account_status);
-        $this->assertSame('suspended', $suspended->fresh()->account_status);
+        $this->assertSame('verified', $verified->fresh()->accountStatus);
+        $this->assertSame('unverified', $unverified->fresh()->accountStatus);
+        $this->assertSame('suspended', $suspended->fresh()->accountStatus);
     }
 
-    public function test_admin_accounts_cannot_be_verified_suspended_or_reinstated_through_uc17(): void
+    public function test_admin_accounts_cannot_be_verified_suspended_or_reactivated_through_uc17(): void
     {
         $admin = $this->admin();
 
-        foreach (['verify', 'suspend', 'reinstate'] as $action) {
-            $this->actingAs($admin)->post("/admin/users/{$admin->id}/{$action}")
+        foreach (['verify', 'suspend', 'reactivate'] as $action) {
+            $this->actingAs($admin)->post("/admin/users/{$admin->userID}/{$action}")
                 ->assertRedirect(route('admin.users.show', $admin))
                 ->assertSessionHas('problem', 'Administrator accounts cannot be changed here.');
         }
 
-        $this->assertSame('verified', $admin->fresh()->account_status);
+        $this->assertSame('verified', $admin->fresh()->accountStatus);
     }
 
     public function test_get_requests_do_not_change_status_and_malformed_ids_are_not_found(): void
@@ -273,8 +364,8 @@ class ManageUserAccountsTest extends TestCase
         $admin = $this->admin();
         $student = $this->student('Nurul Izzah', '2021000001', 'unverified');
 
-        $this->actingAs($admin)->get("/admin/users/{$student->id}")->assertOk();
-        $this->assertSame('unverified', $student->fresh()->account_status);
+        $this->actingAs($admin)->get("/admin/users/{$student->userID}")->assertOk();
+        $this->assertSame('unverified', $student->fresh()->accountStatus);
 
         $this->actingAs($admin)->get('/admin/users/not-a-number')->assertNotFound();
         $this->actingAs($admin)->post('/admin/users/not-a-number/suspend')->assertNotFound();

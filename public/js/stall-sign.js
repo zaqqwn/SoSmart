@@ -9,7 +9,7 @@
  | each time the name changes (.is-swinging in stall.css).
  */
 (function () {
-    var input = document.getElementById('name');
+    var input = document.getElementById('userName');
     var sign = document.querySelector('[data-stall-sign]');
 
     if (!input || !sign) {

@@ -52,7 +52,7 @@
     <a class="skip-link" href="#main-content">Skip to content</a>
     <main class="page-body" id="main-content">
         {{--
-            Second-level tabs for an area with two list pages: My listings /
+            Second-level tabs for an area with two list pages: My items /
             Incoming orders, My requests / Available work. Printed here, above
             any message and above the page heading, so the tabs stay in the
             same place when you switch between the two pages.
@@ -66,7 +66,7 @@
         {{--
             Flash messages live in the layout, not in each page.
 
-            After a redirect - order placed, listing saved, payment verified -
+            After a redirect - order placed, item saved, payment verified -
             the controller leaves a one-off message in the session with
             ->with('status', '...'), and it is printed here. Every screen gets
             that for free instead of repeating the same block.

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\UrgentRequest;
 use App\Models\Category;
 use App\Models\Student;
-use App\Services\UrgentRequestPush;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,9 +47,9 @@ class UrgentRequestController extends Controller
         $urgentRequests = (clone $base)
             ->with(['category', 'order.seller.user'])
             ->when($filter === 'active', fn ($query) => $query->live())
-            ->when($filter === 'closed', fn ($query) => $query->where('status', 'closed'))
+            ->when($filter === 'closed', fn ($query) => $query->where('urgentReqStatus', 'closed'))
             ->when($filter === 'expired', fn ($query) => $query->effectivelyExpired())
-            ->orderByDesc('id')
+            ->orderByDesc('urgentReqID')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
@@ -59,7 +58,7 @@ class UrgentRequestController extends Controller
             'filter'     => $filter,
             'counts'     => [
                 'active'  => (clone $base)->live()->count(),
-                'closed'  => (clone $base)->where('status', 'closed')->count(),
+                'closed'  => (clone $base)->where('urgentReqStatus', 'closed')->count(),
                 'expired' => (clone $base)->effectivelyExpired()->count(),
             ],
         ]);
@@ -71,32 +70,32 @@ class UrgentRequestController extends Controller
         $this->studentOrFail($request);
 
         return view('urgent-requests.create', [
-            'categories' => Category::orderBy('name')->get(),
+            'categories' => Category::orderBy('categoryName')->get(),
         ]);
     }
 
     // --- POST FOR FIVE MINUTES ---
-    public function store(Request $request, UrgentRequestPush $push): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
         $student = $this->studentOrFail($request);
 
         $validated = $request->validate(
             [
-                'category_id' => ['required', 'integer', 'exists:categories,id'],
-                'description' => ['nullable', 'string', 'max:1000'],
+                'categoryID' => ['required', 'integer', 'exists:categories,categoryID'],
+                'urgentReqDesc' => ['nullable', 'string', 'max:1000'],
                 // Required: sellers accept this exact price, so there is no
                 // "make me an offer" any more.
-                'compensation' => ['required', 'decimal:0,2', 'min:0.01', 'max:999999.99'],
+                'urgentReqCompensation' => ['required', 'decimal:0,2', 'min:0.01', 'max:999999.99'],
             ],
             [
-                'category_id.required'  => 'Choose the type of help you need.',
-                'category_id.integer'   => 'Choose a valid category.',
-                'category_id.exists'    => 'That category is no longer available.',
-                'description.max'       => 'Keep the request description under 1,000 characters.',
-                'compensation.required' => 'Choose how much you will pay.',
-                'compensation.decimal'  => 'Enter a valid amount with no more than two decimal places.',
-                'compensation.min'      => 'The price must be at least RM0.01.',
-                'compensation.max'      => 'The price is too large.',
+                'categoryID.required'  => 'Choose the type of help you need.',
+                'categoryID.integer'   => 'Choose a valid category.',
+                'categoryID.exists'    => 'That category is no longer available.',
+                'urgentReqDesc.max'     => 'Keep the request description under 1,000 characters.',
+                'urgentReqCompensation.required' => 'Choose how much you will pay.',
+                'urgentReqCompensation.decimal' => 'Enter a valid amount with no more than two decimal places.',
+                'urgentReqCompensation.min'      => 'The price must be at least RM0.01.',
+                'urgentReqCompensation.max'      => 'The price is too large.',
             ]
         );
 
@@ -107,19 +106,17 @@ class UrgentRequestController extends Controller
         [$urgentRequest, $recipientIds] = DB::transaction(function () use ($buyer, $validated) {
             $urgentRequest = UrgentRequest::raise(
                 $buyer,
-                (int) $validated['category_id'],
-                (string) $validated['compensation'],
-                $validated['description'] ?? null
+                (int) $validated['categoryID'],
+                (string) $validated['urgentReqCompensation'],
+                $validated['urgentReqDesc'] ?? null
             );
 
-            // Matching sellers see the request in Available work; subscribed
-            // phones also get a best-effort push alert below.
-            $sellerIds = $urgentRequest->targetSellers()->pluck('seller_id')->all();
+            // Matching sellers see the request in Available work and its
+            // navigation count; the count here only words the confirmation.
+            $sellerIds = $urgentRequest->targetSellers()->pluck('sellerID')->all();
 
             return [$urgentRequest, $sellerIds];
         });
-
-        $push->queue($urgentRequest, $recipientIds);
 
         $matchedCount = count($recipientIds);
         $sellerWord = $matchedCount === 1 ? 'seller' : 'sellers';

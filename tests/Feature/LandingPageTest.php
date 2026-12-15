@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * The public landing page (HomeController): the stall shows the newest real
- * listings as price tags, without exposing who is selling them.
+ * items as price tags, without exposing who is selling them.
  */
 class LandingPageTest extends TestCase
 {
@@ -18,36 +18,36 @@ class LandingPageTest extends TestCase
 
     private function seller(string $name, string $email, string $matric): Seller
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'secret1234']);
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $student = $user->student()->create(['matric_no' => $matric]);
+        $student = $user->student()->create(['matricNo' => $matric]);
         $student->buyer()->create([]);
 
         return $student->seller()->create([]);
     }
 
-    public function test_a_visitor_sees_real_listings_as_price_tags_without_seller_names(): void
+    public function test_a_visitor_sees_real_items_as_price_tags_without_seller_names(): void
     {
-        $food   = Category::create(['name' => 'Food Runner', 'slug' => 'food-runner', 'icon' => 'food', 'type' => 'service']);
+        $food   = Category::create(['categoryName' => 'Food Runner', 'categorySlug' => 'food-runner', 'categoryIcon' => 'food', 'categoryType' => 'service']);
         $danish = $this->seller('Danish Haikal', 'danish@student.uitm.edu.my', '2021334455');
 
-        $nasiLemak = $danish->listings()->create([
-            'category_id' => $food->id,
-            'title'       => 'Nasi Lemak Run',
-            'description' => 'Breakfast from the cafe.',
-            'price'       => '2.00',
-            'price_unit'  => 'per bungkus',
+        $nasiLemak = $danish->items()->create([
+            'categoryID' => $food->categoryID,
+            'itemTitle'       => 'Nasi Lemak Run',
+            'itemDesc' => 'Breakfast from the cafe.',
+            'itemPrice'       => '2.00',
+            'itemPriceUnit'  => 'per bungkus',
         ]);
 
-        $paused = $danish->listings()->create([
-            'category_id' => $food->id,
-            'title'       => 'Paused Roti Canai',
-            'description' => 'Not today.',
-            'price'       => '1.50',
-            'price_unit'  => 'per keping',
+        $paused = $danish->items()->create([
+            'categoryID' => $food->categoryID,
+            'itemTitle'       => 'Paused Roti Canai',
+            'itemDesc' => 'Not today.',
+            'itemPrice'       => '1.50',
+            'itemPriceUnit'  => 'per keping',
         ]);
         $paused->markUnavailable();
 
@@ -56,17 +56,17 @@ class LandingPageTest extends TestCase
             ->assertSee('The campus market, run by UiTM students.')
             ->assertSee('Nasi Lemak Run')
             // The stall's heading says plainly what the tags are (was "Just in").
-            ->assertSee('Newest listings')
+            ->assertSee('Newest items')
             ->assertDontSee('Just in')
             ->assertSee('RM2.00')
             ->assertSee('per bungkus')
-            // View only: choosing a listing from the stall would be a use case
+            // View only: choosing an item from the stall would be a use case
             // of its own, so a tag is a card, not a link.
             ->assertSee('<div class="tag-card">', false)
-            ->assertDontSee('href="'.route('listings.show', $nasiLemak).'"', false)
+            ->assertDontSee('href="'.route('items.show', $nasiLemak).'"', false)
             ->assertDontSee('Paused Roti Canai')
             ->assertDontSee('Danish Haikal')
-            ->assertSee('<strong>1</strong> listing from', false)
+            ->assertSee('<strong>1</strong> item from', false)
             ->assertSee('<strong>1</strong> seller, open now', false)
             ->assertSee('<main class="page-body" id="main-content">', false)
             // The hero is the full stall in the pasar malam scene; the scene is decoration only.
@@ -84,15 +84,15 @@ class LandingPageTest extends TestCase
 
     public function test_log_in_and_register_show_the_form_without_a_stall(): void
     {
-        $food   = Category::create(['name' => 'Food Runner', 'slug' => 'food-runner', 'icon' => 'food', 'type' => 'service']);
+        $food   = Category::create(['categoryName' => 'Food Runner', 'categorySlug' => 'food-runner', 'categoryIcon' => 'food', 'categoryType' => 'service']);
         $danish = $this->seller('Danish Haikal', 'danish@student.uitm.edu.my', '2021334455');
 
-        $danish->listings()->create([
-            'category_id' => $food->id,
-            'title'       => 'Breakfast Run',
-            'description' => 'Roti canai to your kolej.',
-            'price'       => '4.00',
-            'price_unit'  => 'per delivery',
+        $danish->items()->create([
+            'categoryID' => $food->categoryID,
+            'itemTitle'       => 'Breakfast Run',
+            'itemDesc' => 'Roti canai to your kolej.',
+            'itemPrice'       => '4.00',
+            'itemPriceUnit'  => 'per delivery',
         ]);
 
         foreach (['/login', '/register'] as $page) {
@@ -100,7 +100,7 @@ class LandingPageTest extends TestCase
                 ->assertOk()
                 ->assertSee('class="auth-card"', false)
                 // The live count stays; the stall and its tags are landing-only.
-                ->assertSee('1 listing from 1 seller, open now.')
+                ->assertSee('1 item from 1 seller, open now.')
                 ->assertDontSee('Breakfast Run')
                 ->assertDontSee('Danish Haikal')
                 // The form stands alone, centred, in the same pasar malam.
@@ -145,7 +145,7 @@ class LandingPageTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('The stall is empty.')
-            ->assertSee('<strong>0</strong> listings from', false)
+            ->assertSee('<strong>0</strong> items from', false)
             ->assertSee('<html lang="en">', false);
     }
 }

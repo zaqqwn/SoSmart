@@ -33,18 +33,18 @@
 
             {{-- --- EMAIL --- --}}
             <div class="form-group">
-                <label for="email">Email</label>
-                <input type="email" id="email" name="email"
-                       class="input-field @error('email') input-error @enderror"
-                       value="{{ old('email') }}" autocomplete="email" data-autofocus required>
-                <span class="error-msg @error('email') show @enderror" id="emailError">
-                    @error('email'){{ $message }}@enderror
+                <label for="userEmail">Email</label>
+                <input type="email" id="userEmail" name="userEmail"
+                       class="input-field @error('userEmail') input-error @enderror"
+                       value="{{ old('userEmail') }}" autocomplete="email" data-autofocus required>
+                <span class="error-msg @error('userEmail') show @enderror" id="userEmailError">
+                    @error('userEmail'){{ $message }}@enderror
                 </span>
             </div>
 
             {{-- --- PASSWORD --- --}}
             @include('partials.password-field', [
-                'id'           => 'password',
+                'id'           => 'userPass',
                 'label'        => 'Password',
                 'autocomplete' => 'current-password',
             ])
@@ -53,7 +53,7 @@
 
         </form>
 
-        <p class="auth-live">{{ $listingCount }} {{ Str::plural('listing', $listingCount) }} from {{ $sellerCount }} {{ Str::plural('seller', $sellerCount) }}, open now.</p>
+        <!-- <p class="auth-live">{{ $itemCount }} {{ Str::plural('item', $itemCount) }} from {{ $sellerCount }} {{ Str::plural('seller', $sellerCount) }}, open now.</p> -->
 
     </section>
 

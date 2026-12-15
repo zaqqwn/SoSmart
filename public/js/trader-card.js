@@ -9,7 +9,7 @@
  | across again once the typing pauses (.is-shining, profile.css).
  */
 (function () {
-    var input = document.getElementById('name');
+    var input = document.getElementById('userName');
     var name = document.querySelector('[data-trader-name]');
     var initials = document.querySelector('[data-trader-initials]');
 

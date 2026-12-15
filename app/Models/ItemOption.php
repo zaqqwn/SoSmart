@@ -5,20 +5,22 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One seller-defined choice and price within a listing. */
-class ListingOption extends Model
+/** One seller-defined choice and price within an item. */
+class ItemOption extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['name', 'price'];
+    protected $primaryKey = 'itemOptionID';
+
+    protected $fillable = ['optionName', 'optionPrice'];
 
     protected function casts(): array
     {
-        return ['price' => 'decimal:2'];
+        return ['optionPrice' => 'decimal:2'];
     }
 
-    public function listing(): BelongsTo
+    public function item(): BelongsTo
     {
-        return $this->belongsTo(Listing::class);
+        return $this->belongsTo(Item::class, 'itemID', 'itemID');
     }
 }

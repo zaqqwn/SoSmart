@@ -14,15 +14,15 @@ class CategorySeeder extends Seeder
     public function run(): void
     {
         $categories = [
-            ['name' => 'Food Runner', 'slug' => 'food-runner', 'icon' => 'food',  'type' => 'service'],
-            ['name' => 'Printing',    'slug' => 'printing',    'icon' => 'print', 'type' => 'service'],
-            ['name' => 'Transport',   'slug' => 'transport',   'icon' => 'car',   'type' => 'service'],
-            ['name' => 'Goods',       'slug' => 'goods',       'icon' => 'box',   'type' => 'product'],
+            ['categoryName' => 'Food Runner', 'categorySlug' => 'food-runner', 'categoryIcon' => 'food',  'categoryType' => 'service'],
+            ['categoryName' => 'Printing',    'categorySlug' => 'printing',    'categoryIcon' => 'print', 'categoryType' => 'service'],
+            ['categoryName' => 'Transport',   'categorySlug' => 'transport',   'categoryIcon' => 'car',   'categoryType' => 'service'],
+            ['categoryName' => 'Goods',       'categorySlug' => 'goods',       'categoryIcon' => 'box',   'categoryType' => 'product'],
         ];
 
         foreach ($categories as $category) {
             // Keyed on slug so re-running the seeder does not create duplicates.
-            Category::updateOrCreate(['slug' => $category['slug']], $category);
+            Category::updateOrCreate(['categorySlug' => $category['categorySlug']], $category);
         }
     }
 }

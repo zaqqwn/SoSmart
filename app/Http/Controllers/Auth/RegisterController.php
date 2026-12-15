@@ -22,7 +22,7 @@ class RegisterController extends Controller
     // --- SHOW THE REGISTRATION FORM ---
     public function create(): View
     {
-        // No stall here (1 December 2026), only "n listings from n sellers".
+        // No stall here (1 December 2026), only "n items from n sellers".
         return view('auth.register', Stall::counts());
     }
 
@@ -32,7 +32,7 @@ class RegisterController extends Controller
         // One canonical form for the address, so Aina@Student.UiTM.edu.my and
         // aina@student.uitm.edu.my cannot become two accounts.
         $request->merge([
-            'email' => strtolower(trim((string) $request->input('email'))),
+            'userEmail' => strtolower(trim((string) $request->input('userEmail'))),
         ]);
 
         // These rules are repeated in public/js/register-validation.js for live
@@ -42,28 +42,28 @@ class RegisterController extends Controller
             [
                 // No digits. The punctuation allowed covers real Malaysian
                 // names: Nur'ain, Siti-Aishah, Md. Faiz, Muthu a/l Samy.
-                'name' => ['required', 'string', 'max:255', 'regex:/^[\pL\pM\s.\'\/-]+$/u'],
+                'userName' => ['required', 'string', 'max:255', 'regex:/^[\pL\pM\s.\'\/-]+$/u'],
 
                 // Exactly ten digits, kept as a string so leading zeros stay.
-                'matric_no' => ['required', 'digits:10', 'unique:students,matric_no'],
+                'matricNo' => ['required', 'digits:10', 'unique:students,matricNo'],
 
-                'email' => [
+                'userEmail' => [
                     'required', 'string', 'email', 'max:255',
                     'ends_with:@student.uitm.edu.my',
-                    'unique:users,email',
+                    'unique:users,userEmail',
                 ],
 
-                // "confirmed" looks for a matching password_confirmation field.
-                'password' => ['required', 'confirmed', 'min:8', 'regex:/[A-Za-z]/', 'regex:/[0-9]/'],
+                // "confirmed" looks for a matching userPass_confirmation field.
+                'userPass' => ['required', 'confirmed', 'min:8', 'regex:/[A-Za-z]/', 'regex:/[0-9]/'],
             ],
             [
-                'name.regex'        => 'A name cannot contain numbers.',
-                'matric_no.digits'  => 'A matric number is exactly 10 digits.',
-                'matric_no.unique'  => 'That matric number is already registered.',
-                'email.ends_with'   => 'Registration is open to UiTM students only. Use your @student.uitm.edu.my address.',
-                'email.unique'      => 'An account already exists for that address.',
-                'password.min'      => 'Your password must be at least 8 characters.',
-                'password.regex'    => 'Your password must contain both letters and numbers.',
+                'userName.regex'    => 'A name cannot contain numbers.',
+                'matricNo.digits'  => 'A matric number is exactly 10 digits.',
+                'matricNo.unique'  => 'That matric number is already registered.',
+                'userEmail.ends_with' => 'Registration is open to UiTM students only. Use your @student.uitm.edu.my address.',
+                'userEmail.unique'  => 'An account already exists for that address.',
+                'userPass.min'      => 'Your password must be at least 8 characters.',
+                'userPass.regex'    => 'Your password must contain both letters and numbers.',
             ]
         );
 
@@ -72,21 +72,21 @@ class RegisterController extends Controller
         // no student record.
         $user = DB::transaction(function () use ($validated) {
             // Only name, email and password can be mass assigned. role and
-            // account_status are guarded, so they fall back to their database
+            // accountStatus are guarded, so they fall back to their database
             // defaults of 'student' and 'unverified' - a registrant can never
             // arrive already verified, or as an administrator.
             $user = User::create([
-                'name'     => $validated['name'],
-                'email'    => $validated['email'],
-                'password' => $validated['password'],
+                'userName'  => $validated['userName'],
+                'userEmail' => $validated['userEmail'],
+                'userPass'  => $validated['userPass'],
             ]);
 
             $student = $user->student()->create([
-                'matric_no' => $validated['matric_no'],
+                'matricNo' => $validated['matricNo'],
             ]);
 
             // Every student can order from day one. The seller role is created
-            // later, when they publish their first listing.
+            // later, when they publish their first item.
             $student->buyer()->create([]);
 
             return $user;
@@ -95,7 +95,7 @@ class RegisterController extends Controller
         // --- HAND OVER TO VERIFICATION ---
         // Held in the session rather than flashed, so reloading the verify page
         // does not lose track of who is being verified.
-        $request->session()->put(VerifyOtpController::SESSION_KEY, $user->email);
+        $request->session()->put(VerifyOtpController::SESSION_KEY, $user->userEmail);
 
         VerifyOtpController::sendCode($this->otp, $user);
 

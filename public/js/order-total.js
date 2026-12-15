@@ -3,17 +3,17 @@
    Shows quantity x unit price while the buyer types.
 
    This is a convenience only. The price that ends up on the order is read
-   from the listing row on the server, inside Order::fromListing(), so editing
+   from the item row on the server, inside Order::fromItem(), so editing
    anything on this page cannot change what is charged.
    ========================================================================== */
 
 document.addEventListener('DOMContentLoaded', function () {
 
-    var quantity = document.getElementById('quantity');
+    var quantity = document.getElementById('orderQuantity');
     var total    = document.getElementById('orderTotal');
-    var option   = document.getElementById('listing_option_id');
+    var option   = document.getElementById('itemOptionID');
 
-    // The order form is not rendered for your own or a paused listing.
+    // The order form is not rendered for your own or a paused item.
     if (!quantity || !total) {
         return;
     }

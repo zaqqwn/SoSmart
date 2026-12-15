@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\Seller;
 use App\Models\User;
@@ -15,7 +15,7 @@ use Tests\TestCase;
 /**
  * UC18 Manage Product and Service — create, view, edit (with pause/resume), soft delete.
  */
-class ManageListingTest extends TestCase
+class ManageItemTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -26,7 +26,7 @@ class ManageListingTest extends TestCase
         parent::setUp();
 
         $this->printing = Category::create([
-            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
         ]);
     }
 
@@ -38,12 +38,12 @@ class ManageListingTest extends TestCase
 
     private function student(string $name, string $email, string $matric): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'secret1234']);
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $user->student()->create(['matric_no' => $matric])->buyer()->create([]);
+        $user->student()->create(['matricNo' => $matric])->buyer()->create([]);
 
         return $user->refresh();
     }
@@ -52,31 +52,31 @@ class ManageListingTest extends TestCase
     private function seller(string $name = 'Danish Haikal', string $email = 'danish@student.uitm.edu.my', string $matric = '2021334455'): User
     {
         $user = $this->student($name, $email, $matric);
-        $user->student->seller()->create(['qr_code_path' => 'qr/danish.png']);
+        $user->student->seller()->create(['qrCodePath' => 'qr/danish.png']);
 
         return $user->refresh();
     }
 
-    private function listing(Seller $seller, string $title = 'Cheap Printing'): Listing
+    private function item(Seller $seller, string $title = 'Cheap Printing'): Item
     {
-        return $seller->listings()->create([
-            'category_id' => $this->printing->id,
-            'title'       => $title,
-            'description' => 'Black and white A4.',
-            'price'       => '0.10',
-            'price_unit'  => 'per page',
+        return $seller->items()->create([
+            'categoryID' => $this->printing->categoryID,
+            'itemTitle'       => $title,
+            'itemDesc' => 'Black and white A4.',
+            'itemPrice'       => '0.10',
+            'itemPriceUnit'  => 'per page',
         ]);
     }
 
     private function validPayload(array $overrides = []): array
     {
         return array_merge([
-            'category_id' => $this->printing->id,
-            'title'       => 'Report Binding',
-            'description' => 'Comb binding with a clear cover.',
+            'categoryID' => $this->printing->categoryID,
+            'itemTitle'       => 'Report Binding',
+            'itemDesc' => 'Comb binding with a clear cover.',
             'pricing_mode' => 'single',
-            'price'       => '3.50',
-            'price_unit'  => 'per book',
+            'itemPrice'       => '3.50',
+            'itemPriceUnit'  => 'per book',
         ], $overrides);
     }
 
@@ -87,7 +87,7 @@ class ManageListingTest extends TestCase
     */
 
     /**
-     * A buyer pays by scanning the seller's QR, so a listing published without
+     * A buyer pays by scanning the seller's QR, so an item published without
      * one could be ordered and then never paid for.
      */
     public function test_a_student_with_no_qr_is_sent_to_their_profile(): void
@@ -100,7 +100,7 @@ class ManageListingTest extends TestCase
             ->assertSessionHas('problem');
     }
 
-    public function test_a_student_with_no_qr_cannot_post_a_listing_either(): void
+    public function test_a_student_with_no_qr_cannot_post_a_item_either(): void
     {
         $user = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
 
@@ -108,7 +108,7 @@ class ManageListingTest extends TestCase
             ->post('/selling', $this->validPayload())
             ->assertRedirect('/profile');
 
-        $this->assertSame(0, Listing::count());
+        $this->assertSame(0, Item::count());
     }
 
     public function test_a_seller_with_a_qr_sees_the_form(): void
@@ -116,11 +116,11 @@ class ManageListingTest extends TestCase
         $this->actingAs($this->seller())
             ->get('/selling/create')
             ->assertOk()
-            ->assertSee('Publish listing')
+            ->assertSee('Publish item')
             ->assertSee('Printing')
             // The photo is asked for first, with a frame for the live preview.
-            ->assertSeeInOrder(['data-photo-frame', 'id="category_id"', 'id="title"'], false)
-            ->assertSee('listing-photo.js', false)
+            ->assertSeeInOrder(['data-photo-frame', 'id="categoryID"', 'id="itemTitle"'], false)
+            ->assertSee('item-photo.js', false)
             ->assertDontSee('&mdash; RM', false);
     }
 
@@ -130,7 +130,7 @@ class ManageListingTest extends TestCase
     |--------------------------------------------------------------------------
     */
 
-    public function test_a_seller_can_publish_a_listing(): void
+    public function test_a_seller_can_publish_a_item(): void
     {
         $user = $this->seller();
 
@@ -139,13 +139,13 @@ class ManageListingTest extends TestCase
             ->assertRedirect('/selling')
             ->assertSessionHas('status');
 
-        $listing = Listing::firstOrFail();
+        $item = Item::firstOrFail();
 
-        $this->assertSame('Report Binding', $listing->title);
-        $this->assertSame('3.50', $listing->price);
-        $this->assertSame($user->id, (int) $listing->seller_id);
-        // The database default: a new listing is live immediately.
-        $this->assertTrue($listing->isAvailable());
+        $this->assertSame('Report Binding', $item->itemTitle);
+        $this->assertSame('3.50', $item->itemPrice);
+        $this->assertSame($user->userID, (int) $item->sellerID);
+        // The database default: a new item is live immediately.
+        $this->assertTrue($item->isAvailable());
     }
 
     public function test_a_seller_can_publish_named_price_options(): void
@@ -153,24 +153,24 @@ class ManageListingTest extends TestCase
         $user = $this->seller();
 
         $this->actingAs($user)->post('/selling', $this->validPayload([
-            'title' => 'Transport service',
+            'itemTitle' => 'Transport service',
             'pricing_mode' => 'options',
-            'price' => null,
-            'price_unit' => 'per trip',
+            'itemPrice' => null,
+            'itemPriceUnit' => 'per trip',
             'options' => [
-                ['name' => 'UiTM to Melaka Sentral', 'price' => '40.00'],
-                ['name' => 'UiTM to Merlimau', 'price' => '10.00'],
+                ['optionName' => 'UiTM to Melaka Sentral', 'optionPrice' => '40.00'],
+                ['optionName' => 'UiTM to Merlimau', 'optionPrice' => '10.00'],
             ],
         ]))->assertRedirect('/selling');
 
-        $listing = Listing::with('options')->firstOrFail();
+        $item = Item::with('options')->firstOrFail();
 
-        $this->assertSame('10.00', $listing->price);
+        $this->assertSame('10.00', $item->itemPrice);
         $this->assertSame(
             ['UiTM to Melaka Sentral', 'UiTM to Merlimau'],
-            $listing->options->pluck('name')->all()
+            $item->options->pluck('optionName')->all()
         );
-        $this->assertSame(['40.00', '10.00'], $listing->options->pluck('price')->all());
+        $this->assertSame(['40.00', '10.00'], $item->options->pluck('optionPrice')->all());
     }
 
     public function test_multiple_pricing_needs_two_distinct_valid_choices(): void
@@ -179,23 +179,23 @@ class ManageListingTest extends TestCase
 
         $this->actingAs($user)->post('/selling', $this->validPayload([
             'pricing_mode' => 'options',
-            'options' => [['name' => 'Only choice', 'price' => '5.00']],
+            'options' => [['optionName' => 'Only choice', 'optionPrice' => '5.00']],
         ]))->assertSessionHasErrors('options');
 
         $this->actingAs($user)->post('/selling', $this->validPayload([
             'pricing_mode' => 'options',
             'options' => [
-                ['name' => 'Same route', 'price' => '5.00'],
-                ['name' => 'same route', 'price' => '6.00'],
+                ['optionName' => 'Same route', 'optionPrice' => '5.00'],
+                ['optionName' => 'same route', 'optionPrice' => '6.00'],
             ],
-        ]))->assertSessionHasErrors('options.1.name');
+        ]))->assertSessionHasErrors('options.1.optionName');
 
-        $this->assertDatabaseCount('listings', 0);
-        $this->assertDatabaseCount('listing_options', 0);
+        $this->assertDatabaseCount('items', 0);
+        $this->assertDatabaseCount('item_options', 0);
     }
 
     /**
-     * seller_id is never fillable — listings are created through the seller
+     * sellerID is never fillable — items are created through the seller
      * relation, so the owner comes from the session, not the request.
      */
     public function test_a_seller_id_posted_in_the_request_is_ignored(): void
@@ -204,26 +204,26 @@ class ManageListingTest extends TestCase
         $mei    = $this->seller('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
 
         $this->actingAs($danish)->post('/selling', $this->validPayload([
-            'seller_id'           => $mei->id,
-            'availability_status' => 'unavailable',
+            'sellerID'           => $mei->userID,
+            'availabilityStatus' => 'unavailable',
         ]));
 
-        $listing = Listing::firstOrFail();
+        $item = Item::firstOrFail();
 
-        $this->assertSame($danish->id, (int) $listing->seller_id);
-        // availability_status is not fillable either, so it kept its default.
-        $this->assertTrue($listing->isAvailable());
+        $this->assertSame($danish->userID, (int) $item->sellerID);
+        // availabilityStatus is not fillable either, so it kept its default.
+        $this->assertTrue($item->isAvailable());
     }
 
-    public function test_a_listing_needs_a_title_description_price_and_category(): void
+    public function test_a_item_needs_a_title_description_price_and_category(): void
     {
         $user = $this->seller();
 
         $this->actingAs($user)
             ->post('/selling', [])
-            ->assertSessionHasErrors(['category_id', 'title', 'description', 'price']);
+            ->assertSessionHasErrors(['categoryID', 'itemTitle', 'itemDesc', 'itemPrice']);
 
-        $this->assertSame(0, Listing::count());
+        $this->assertSame(0, Item::count());
     }
 
     public function test_a_price_must_be_within_range(): void
@@ -232,21 +232,21 @@ class ManageListingTest extends TestCase
 
         foreach (['0', '-5', '10000'] as $bad) {
             $this->actingAs($user)
-                ->post('/selling', $this->validPayload(['price' => $bad]))
-                ->assertSessionHasErrors('price');
+                ->post('/selling', $this->validPayload(['itemPrice' => $bad]))
+                ->assertSessionHasErrors('itemPrice');
         }
 
-        $this->assertSame(0, Listing::count());
+        $this->assertSame(0, Item::count());
     }
 
     public function test_a_category_that_does_not_exist_is_rejected(): void
     {
         $this->actingAs($this->seller())
-            ->post('/selling', $this->validPayload(['category_id' => 9999]))
-            ->assertSessionHasErrors('category_id');
+            ->post('/selling', $this->validPayload(['categoryID' => 9999]))
+            ->assertSessionHasErrors('categoryID');
     }
 
-    public function test_a_photo_can_be_uploaded_with_a_listing(): void
+    public function test_a_photo_can_be_uploaded_with_a_item(): void
     {
         Storage::fake('public');
 
@@ -254,10 +254,10 @@ class ManageListingTest extends TestCase
             'image' => UploadedFile::fake()->image('binding.png', 600, 400),
         ]));
 
-        $listing = Listing::firstOrFail();
+        $item = Item::firstOrFail();
 
-        $this->assertStringStartsWith('listings/', $listing->image_path);
-        Storage::disk('public')->assertExists($listing->image_path);
+        $this->assertStringStartsWith('items/', $item->itemImage);
+        Storage::disk('public')->assertExists($item->itemImage);
     }
 
     /*
@@ -266,51 +266,51 @@ class ManageListingTest extends TestCase
     |--------------------------------------------------------------------------
     */
 
-    public function test_a_seller_can_edit_their_own_listing(): void
+    public function test_a_seller_can_edit_their_own_item(): void
     {
         $user    = $this->seller();
-        $listing = $this->listing($user->student->seller);
+        $item = $this->item($user->student->seller);
 
         $this->actingAs($user)
-            ->post("/selling/{$listing->id}", $this->validPayload([
-                'title' => 'Cheaper Printing',
-                'price' => '0.08',
+            ->post("/selling/{$item->itemID}", $this->validPayload([
+                'itemTitle' => 'Cheaper Printing',
+                'itemPrice' => '0.08',
             ]))
             ->assertRedirect('/selling');
 
-        $listing->refresh();
+        $item->refresh();
 
-        $this->assertSame('Cheaper Printing', $listing->title);
-        $this->assertSame('0.08', $listing->price);
+        $this->assertSame('Cheaper Printing', $item->itemTitle);
+        $this->assertSame('0.08', $item->itemPrice);
     }
 
     public function test_editing_replaces_options_and_can_return_to_one_price(): void
     {
         $user = $this->seller();
-        $listing = $this->listing($user->student->seller);
-        $listing->options()->createMany([
-            ['name' => 'Old A', 'price' => '5.00'],
-            ['name' => 'Old B', 'price' => '8.00'],
+        $item = $this->item($user->student->seller);
+        $item->options()->createMany([
+            ['optionName' => 'Old A', 'optionPrice' => '5.00'],
+            ['optionName' => 'Old B', 'optionPrice' => '8.00'],
         ]);
 
-        $this->actingAs($user)->post("/selling/{$listing->id}", $this->validPayload([
+        $this->actingAs($user)->post("/selling/{$item->itemID}", $this->validPayload([
             'pricing_mode' => 'options',
             'options' => [
-                ['name' => 'New A', 'price' => '12.00'],
-                ['name' => 'New B', 'price' => '9.00'],
+                ['optionName' => 'New A', 'optionPrice' => '12.00'],
+                ['optionName' => 'New B', 'optionPrice' => '9.00'],
             ],
         ]));
 
-        $this->assertSame('9.00', $listing->fresh()->price);
-        $this->assertSame(['New A', 'New B'], $listing->options()->pluck('name')->all());
+        $this->assertSame('9.00', $item->fresh()->itemPrice);
+        $this->assertSame(['New A', 'New B'], $item->options()->pluck('optionName')->all());
 
-        $this->actingAs($user)->post("/selling/{$listing->id}", $this->validPayload([
+        $this->actingAs($user)->post("/selling/{$item->itemID}", $this->validPayload([
             'pricing_mode' => 'single',
-            'price' => '7.50',
+            'itemPrice' => '7.50',
         ]));
 
-        $this->assertSame('7.50', $listing->fresh()->price);
-        $this->assertDatabaseCount('listing_options', 0);
+        $this->assertSame('7.50', $item->fresh()->itemPrice);
+        $this->assertDatabaseCount('item_options', 0);
     }
 
     /** Editing without choosing a new file must not wipe the existing photo. */
@@ -324,17 +324,17 @@ class ManageListingTest extends TestCase
             'image' => UploadedFile::fake()->image('first.png', 600, 400),
         ]));
 
-        $listing  = Listing::firstOrFail();
-        $original = $listing->image_path;
+        $item  = Item::firstOrFail();
+        $original = $item->itemImage;
 
-        $this->actingAs($user)->post("/selling/{$listing->id}", $this->validPayload([
-            'title' => 'Renamed',
+        $this->actingAs($user)->post("/selling/{$item->itemID}", $this->validPayload([
+            'itemTitle' => 'Renamed',
         ]));
 
-        $listing->refresh();
+        $item->refresh();
 
-        $this->assertSame('Renamed', $listing->title);
-        $this->assertSame($original, $listing->image_path);
+        $this->assertSame('Renamed', $item->itemTitle);
+        $this->assertSame($original, $item->itemImage);
         Storage::disk('public')->assertExists($original);
     }
 
@@ -348,14 +348,14 @@ class ManageListingTest extends TestCase
             'image' => UploadedFile::fake()->image('first.png', 600, 400),
         ]));
 
-        $listing = Listing::firstOrFail();
-        $first   = $listing->image_path;
+        $item = Item::firstOrFail();
+        $first   = $item->itemImage;
 
-        $this->actingAs($user)->post("/selling/{$listing->id}", $this->validPayload([
+        $this->actingAs($user)->post("/selling/{$item->itemID}", $this->validPayload([
             'image' => UploadedFile::fake()->image('second.png', 600, 400),
         ]));
 
-        $second = $listing->refresh()->image_path;
+        $second = $item->refresh()->itemImage;
 
         $this->assertNotSame($first, $second);
         Storage::disk('public')->assertMissing($first);
@@ -368,33 +368,33 @@ class ManageListingTest extends TestCase
     |--------------------------------------------------------------------------
     */
 
-    public function test_a_seller_cannot_edit_another_sellers_listing(): void
+    public function test_a_seller_cannot_edit_another_sellers_item(): void
     {
         $danish = $this->seller();
         $mei    = $this->seller('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
 
-        $theirs = $this->listing($mei->student->seller, 'Campus Ride');
+        $theirs = $this->item($mei->student->seller, 'Campus Ride');
 
-        $this->actingAs($danish)->get("/selling/{$theirs->id}/edit")->assertNotFound();
+        $this->actingAs($danish)->get("/selling/{$theirs->itemID}/edit")->assertNotFound();
 
         $this->actingAs($danish)
-            ->post("/selling/{$theirs->id}", $this->validPayload(['title' => 'Hijacked']))
+            ->post("/selling/{$theirs->itemID}", $this->validPayload(['itemTitle' => 'Hijacked']))
             ->assertNotFound();
 
-        $this->assertSame('Campus Ride', $theirs->refresh()->title);
+        $this->assertSame('Campus Ride', $theirs->refresh()->itemTitle);
     }
 
-    public function test_a_seller_cannot_delete_or_pause_another_sellers_listing(): void
+    public function test_a_seller_cannot_delete_or_pause_another_sellers_item(): void
     {
         $danish = $this->seller();
         $mei    = $this->seller('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
 
-        $theirs = $this->listing($mei->student->seller);
+        $theirs = $this->item($mei->student->seller);
 
-        $this->actingAs($danish)->post("/selling/{$theirs->id}/toggle")->assertNotFound();
-        $this->actingAs($danish)->post("/selling/{$theirs->id}/delete")->assertNotFound();
+        $this->actingAs($danish)->post("/selling/{$theirs->itemID}/toggle")->assertNotFound();
+        $this->actingAs($danish)->post("/selling/{$theirs->itemID}/delete")->assertNotFound();
 
-        $this->assertSame(1, Listing::count());
+        $this->assertSame(1, Item::count());
         $this->assertTrue($theirs->refresh()->isAvailable());
     }
 
@@ -404,164 +404,164 @@ class ManageListingTest extends TestCase
     |--------------------------------------------------------------------------
     */
 
-    public function test_a_listing_can_be_paused_and_resumed(): void
+    public function test_a_item_can_be_paused_and_resumed(): void
     {
         $user    = $this->seller();
-        $listing = $this->listing($user->student->seller);
+        $item = $this->item($user->student->seller);
 
-        $this->actingAs($user)->post("/selling/{$listing->id}/toggle");
-        $this->assertFalse($listing->refresh()->isAvailable());
+        $this->actingAs($user)->post("/selling/{$item->itemID}/toggle");
+        $this->assertFalse($item->refresh()->isAvailable());
 
-        $this->actingAs($user)->post("/selling/{$listing->id}/toggle");
-        $this->assertTrue($listing->refresh()->isAvailable());
+        $this->actingAs($user)->post("/selling/{$item->itemID}/toggle");
+        $this->assertTrue($item->refresh()->isAvailable());
     }
 
     /** Pause/Resume moved from the Selling list into the edit page. */
     public function test_pause_and_resume_are_on_the_edit_page_not_the_list(): void
     {
         $user    = $this->seller();
-        $listing = $this->listing($user->student->seller);
-        $toggleUrl = route('selling.toggle', $listing);
+        $item = $this->item($user->student->seller);
+        $toggleUrl = route('selling.toggle', $item);
 
         $this->actingAs($user)->get('/selling')
             ->assertOk()
             ->assertDontSee($toggleUrl, false)
-            ->assertDontSee('Pause listing');
+            ->assertDontSee('Pause item');
 
-        $this->actingAs($user)->get("/selling/{$listing->id}/edit")
+        $this->actingAs($user)->get("/selling/{$item->itemID}/edit")
             ->assertOk()
             ->assertSee($toggleUrl, false)
             ->assertSee('Live')
-            ->assertSee('Pause listing');
+            ->assertSee('Pause item');
 
-        $this->actingAs($user)->post("/selling/{$listing->id}/toggle")
+        $this->actingAs($user)->post("/selling/{$item->itemID}/toggle")
             ->assertSessionHas('status');
 
-        $this->actingAs($user)->get("/selling/{$listing->id}/edit")
+        $this->actingAs($user)->get("/selling/{$item->itemID}/edit")
             ->assertSee('Paused')
-            ->assertSee('Resume listing');
+            ->assertSee('Resume item');
     }
 
     public function test_the_edit_page_offers_a_themed_delete_dialog_even_with_orders(): void
     {
         $seller = $this->seller();
         $buyer  = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
-        $listing = $this->listing($seller->student->seller);
-        Order::fromListing($buyer->student->buyer, $listing, 1);
+        $item = $this->item($seller->student->seller);
+        Order::fromItem($buyer->student->buyer, $item, 1);
 
-        $this->actingAs($seller)->get("/selling/{$listing->id}/edit")
+        $this->actingAs($seller)->get("/selling/{$item->itemID}/edit")
             ->assertOk()
-            ->assertSee('data-dialog="deleteListing'.$listing->id.'"', false)
-            ->assertSee(route('selling.destroy', $listing), false)
+            ->assertSee('data-dialog="deleteItem'.$item->itemID.'"', false)
+            ->assertSee(route('selling.destroy', $item), false)
             ->assertSee('modal.js', false)
             ->assertDontSee('Has orders')
             ->assertDontSee('confirm(', false);
 
-        // The My listings rows carry Edit only; Delete is not repeated per row.
+        // The My items rows carry Edit only; Delete is not repeated per row.
         $this->actingAs($seller)->get('/selling')
             ->assertOk()
-            ->assertSee(route('selling.edit', $listing), false)
-            ->assertDontSee('data-dialog="deleteListing', false);
+            ->assertSee(route('selling.edit', $item), false)
+            ->assertDontSee('data-dialog="deleteItem', false);
     }
 
-    public function test_deleting_a_listing_is_a_soft_delete(): void
+    public function test_deleting_a_item_is_a_soft_delete(): void
     {
         $user    = $this->seller();
-        $listing = $this->listing($user->student->seller);
+        $item = $this->item($user->student->seller);
 
         $this->actingAs($user)
-            ->post("/selling/{$listing->id}/delete")
+            ->post("/selling/{$item->itemID}/delete")
             ->assertRedirect(route('selling.index'))
             ->assertSessionHas('status');
 
-        $this->assertSame(0, Listing::count());
-        $this->assertSame(1, Listing::withTrashed()->count());
-        $this->assertNotNull(Listing::withTrashed()->find($listing->id)->deleted_at);
+        $this->assertSame(0, Item::count());
+        $this->assertSame(1, Item::withTrashed()->count());
+        $this->assertNotNull(Item::withTrashed()->find($item->itemID)->itemDeletedAt);
 
         // The flash message still names the title, so check for the card's own link.
-        $this->actingAs($user)->get('/selling')->assertDontSee(route('selling.edit', $listing), false);
+        $this->actingAs($user)->get('/selling')->assertDontSee(route('selling.edit', $item), false);
     }
 
     /**
-     * orders.listing_id is RESTRICT, so a hard delete was refused once a
-     * listing had sold. The soft delete keeps the row, so it is allowed and
+     * orders.itemID is RESTRICT, so a hard delete was refused once a
+     * item had sold. The soft delete keeps the row, so it is allowed and
      * the order still shows what was bought.
      */
-    public function test_a_listing_with_orders_can_be_deleted_and_the_order_keeps_its_record(): void
+    public function test_a_item_with_orders_can_be_deleted_and_the_order_keeps_its_record(): void
     {
         $seller = $this->seller();
         $buyer  = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
 
-        $listing = $this->listing($seller->student->seller);
-        $order = Order::fromListing($buyer->student->buyer, $listing, 10);
+        $item = $this->item($seller->student->seller);
+        $order = Order::fromItem($buyer->student->buyer, $item, 10);
 
         $this->actingAs($seller)
-            ->post("/selling/{$listing->id}/delete")
+            ->post("/selling/{$item->itemID}/delete")
             ->assertSessionHas('status');
 
-        $this->assertSoftDeleted('listings', ['id' => $listing->id]);
-        $this->assertSame('Cheap Printing', $order->fresh()->listing->title);
+        $this->assertSoftDeleted($item);
+        $this->assertSame('Cheap Printing', $order->fresh()->item->itemTitle);
 
-        $this->actingAs($buyer)->get("/orders/{$order->id}")
+        $this->actingAs($buyer)->get("/orders/{$order->orderID}")
             ->assertOk()
             ->assertSee('Cheap Printing');
-        $this->actingAs($seller)->get("/selling/orders/{$order->id}")
+        $this->actingAs($seller)->get("/selling/orders/{$order->orderID}")
             ->assertOk()
             ->assertSee('Cheap Printing');
     }
 
-    public function test_a_deleted_listing_disappears_from_the_marketplace(): void
+    public function test_a_deleted_item_disappears_from_the_marketplace(): void
     {
         $seller = $this->seller();
         $buyer  = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
-        $listing = $this->listing($seller->student->seller);
+        $item = $this->item($seller->student->seller);
 
-        $this->actingAs($seller)->post("/selling/{$listing->id}/delete");
+        $this->actingAs($seller)->post("/selling/{$item->itemID}/delete");
 
-        $this->actingAs($buyer)->get('/browse')->assertOk()->assertDontSee(route('listings.show', $listing), false);
-        $this->actingAs($buyer)->get("/listings/{$listing->id}")->assertNotFound();
+        $this->actingAs($buyer)->get('/browse')->assertOk()->assertDontSee(route('items.show', $item), false);
+        $this->actingAs($buyer)->get("/items/{$item->itemID}")->assertNotFound();
         // Ordering explains the withdrawal instead of a bare 404 (a buyer may
         // still have the form open from before the Delete).
-        $this->actingAs($buyer)->post("/listings/{$listing->id}/order", ['quantity' => 1])
+        $this->actingAs($buyer)->post("/items/{$item->itemID}/order", ['orderQuantity' => 1])
             ->assertRedirect()
-            ->assertSessionHas('problem', 'That listing was withdrawn while you were ordering. Nothing has been charged.');
+            ->assertSessionHas('problem', 'That item was withdrawn while you were ordering. Nothing has been charged.');
         $this->assertSame(0, Order::count());
     }
 
-    public function test_a_deleted_listing_cannot_be_edited_resumed_or_deleted_again(): void
+    public function test_a_deleted_item_cannot_be_edited_resumed_or_deleted_again(): void
     {
         $user    = $this->seller();
-        $listing = $this->listing($user->student->seller);
-        $this->actingAs($user)->post("/selling/{$listing->id}/delete");
+        $item = $this->item($user->student->seller);
+        $this->actingAs($user)->post("/selling/{$item->itemID}/delete");
 
-        $this->actingAs($user)->get("/selling/{$listing->id}/edit")->assertNotFound();
-        $this->actingAs($user)->post("/selling/{$listing->id}", $this->validPayload())->assertNotFound();
-        $this->actingAs($user)->post("/selling/{$listing->id}/toggle")->assertNotFound();
-        $this->actingAs($user)->post("/selling/{$listing->id}/delete")->assertNotFound();
+        $this->actingAs($user)->get("/selling/{$item->itemID}/edit")->assertNotFound();
+        $this->actingAs($user)->post("/selling/{$item->itemID}", $this->validPayload())->assertNotFound();
+        $this->actingAs($user)->post("/selling/{$item->itemID}/toggle")->assertNotFound();
+        $this->actingAs($user)->post("/selling/{$item->itemID}/delete")->assertNotFound();
 
-        $this->assertSame('Cheap Printing', Listing::withTrashed()->find($listing->id)->title);
+        $this->assertSame('Cheap Printing', Item::withTrashed()->find($item->itemID)->itemTitle);
     }
 
-    public function test_a_deleted_listing_no_longer_matches_urgent_requests(): void
+    public function test_a_deleted_item_no_longer_matches_urgent_requests(): void
     {
         $seller = $this->seller();
         $buyer  = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
-        $listing = $this->listing($seller->student->seller);
+        $item = $this->item($seller->student->seller);
 
-        $this->actingAs($seller)->post("/selling/{$listing->id}/delete");
+        $this->actingAs($seller)->post("/selling/{$item->itemID}/delete");
 
-        $urgentRequest = \App\Models\UrgentRequest::raise($buyer->student->buyer, $this->printing->id, '5.00', 'Need printing');
+        $urgentRequest = \App\Models\UrgentRequest::raise($buyer->student->buyer, $this->printing->categoryID, '5.00', 'Need printing');
         $this->assertFalse($urgentRequest->targetSellers()->exists());
     }
 
     /** The deleted row still references the category, so the category stays protected. */
-    public function test_a_category_holding_only_deleted_listings_stays_protected(): void
+    public function test_a_category_holding_only_deleted_items_stays_protected(): void
     {
         $user    = $this->seller();
-        $listing = $this->listing($user->student->seller);
-        $this->actingAs($user)->post("/selling/{$listing->id}/delete");
+        $item = $this->item($user->student->seller);
+        $this->actingAs($user)->post("/selling/{$item->itemID}/delete");
 
-        $this->assertTrue($this->printing->listings()->exists());
+        $this->assertTrue($this->printing->items()->exists());
     }
 
     /*
@@ -570,13 +570,13 @@ class ManageListingTest extends TestCase
     |--------------------------------------------------------------------------
     */
 
-    public function test_the_list_shows_only_your_own_listings(): void
+    public function test_the_list_shows_only_your_own_items(): void
     {
         $danish = $this->seller();
         $mei    = $this->seller('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
 
-        $this->listing($danish->student->seller, 'Cheap Printing');
-        $this->listing($mei->student->seller, 'Campus Ride');
+        $this->item($danish->student->seller, 'Cheap Printing');
+        $this->item($mei->student->seller, 'Campus Ride');
 
         $this->actingAs($danish)
             ->get('/selling')

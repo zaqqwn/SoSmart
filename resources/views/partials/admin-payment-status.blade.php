@@ -8,7 +8,7 @@
             'rejected' => 'Rejected',
         ];
     @endphp
-    <span class="transaction-status transaction-payment-{{ $payment->status }}">
-        {{ $labels[$payment->status] ?? ucfirst($payment->status) }}
+    <span class="transaction-status transaction-payment-{{ $payment->paymentStatus }}">
+        {{ $labels[$payment->paymentStatus] ?? ucfirst($payment->paymentStatus) }}
     </span>
 @endif

@@ -1,4 +1,4 @@
-/* Seller listing form: switch between a single price and 2–10 choices. */
+/* Seller item form: switch between a single price and 2–10 choices. */
 document.addEventListener('DOMContentLoaded', function () {
     var modes = document.querySelectorAll('input[name="pricing_mode"]');
     var singlePanel = document.querySelector('[data-single-price]');

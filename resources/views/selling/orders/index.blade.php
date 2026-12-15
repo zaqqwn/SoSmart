@@ -68,7 +68,7 @@
                     No {{ $filter }} orders.
                 @endif
             </p>
-            <a href="{{ route('selling.index') }}" class="btn btn-secondary">Back to my listings</a>
+            <a href="{{ route('selling.index') }}" class="btn btn-secondary">Back to my items</a>
         </div>
 
     @else
@@ -83,17 +83,17 @@
                         </h2>
                         {{-- The buyer's name stays: a seller needs to know who
                              is asking. The order number is on the order page. --}}
-                        <p class="order-meta">{{ $order->buyer->user->name }} &middot; {{ $order->order_date?->format('j M, g:ia') }}</p>
+                        <p class="order-meta">{{ $order->buyer->user->userName }} &middot; {{ $order->orderDate?->format('j M, g:ia') }}</p>
                         @include('partials.order-turn', ['order' => $order, 'viewer' => 'seller'])
                     </div>
 
                     <div class="order-side">
-                        @include('partials.order-status', ['status' => $order->status, 'viewer' => 'seller'])
+                        @include('partials.order-status', ['status' => $order->orderStatus, 'viewer' => 'seller'])
                         @include('partials.order-lights', ['order' => $order, 'mini' => true, 'yours' => $order->needsSellerAction()])
                         <p class="order-amount">
                             {{ $order->displayTotal() }}
-                            @if ($order->quantity > 1)
-                                <span class="order-qty">&times;{{ $order->quantity }}</span>
+                            @if ($order->orderQuantity > 1)
+                                <span class="order-qty">&times;{{ $order->orderQuantity }}</span>
                             @endif
                         </p>
                     </div>

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Exceptions\ListingNotOrderable;
-use App\Models\Listing;
+use App\Exceptions\ItemNotOrderable;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
@@ -35,28 +35,28 @@ class OrderController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function store(Request $request, Listing $listing): RedirectResponse
+    public function store(Request $request, Item $item): RedirectResponse
     {
         /*
          | Only these two fields are accepted, and Order::$fillable allows only
          | these two anyway — belt and braces.
          |
-         | agreed_price is NOT here. It is read from the listing inside
-         | Order::fromListing(). If the price came from the form, editing the
+         | agreedPrice is NOT here. It is read from the item inside
+         | Order::fromItem(). If the price came from the form, editing the
          | HTML would buy a RM65 textbook for RM1.
          */
         $validated = $request->validate(
             [
-                'quantity' => ['required', 'integer', 'min:1', 'max:'.self::MAX_QUANTITY],
-                'notes'    => ['nullable', 'string', 'max:500'],
-                'listing_option_id' => ['nullable', 'integer'],
+                'orderQuantity' => ['required', 'integer', 'min:1', 'max:'.self::MAX_QUANTITY],
+                'orderNotes'    => ['nullable', 'string', 'max:500'],
+                'itemOptionID' => ['nullable', 'integer'],
             ],
             [
-                'quantity.integer' => 'Enter how many you want as a whole number.',
-                'quantity.min'     => 'You have to order at least one.',
-                'quantity.max'     => 'That is more than a student seller can take in one order.',
-                'notes.max'        => 'Keep your note under 500 characters.',
-                'listing_option_id.integer' => 'Choose one of the options offered by this seller.',
+                'orderQuantity.integer' => 'Enter how many you want as a whole number.',
+                'orderQuantity.min' => 'You have to order at least one.',
+                'orderQuantity.max' => 'That is more than a student seller can take in one order.',
+                'orderNotes.max'    => 'Keep your note under 500 characters.',
+                'itemOptionID.integer' => 'Choose one of the options offered by this seller.',
             ]
         );
 
@@ -73,40 +73,40 @@ class OrderController extends Controller
          | Placing an order is what makes you a buyer. Registration already
          | creates the row, so this is normally just a read — but a student who
          | does not have one acquires it here, in the same way publishing a
-         | listing will make them a seller. Buyer and Seller are {overlapping}
+         | item will make them a seller. Buyer and Seller are {overlapping}
          | subtypes: each role appears when the student first acts in it.
          */
         $buyer = $student->asBuyer();
 
-        $optionId = isset($validated['listing_option_id'])
-            ? (int) $validated['listing_option_id']
+        $optionId = isset($validated['itemOptionID'])
+            ? (int) $validated['itemOptionID']
             : null;
 
         /*
-         | Whether the listing can still be ordered (own listing, paused,
+         | Whether the item can still be ordered (own item, paused,
          | deleted, removed by an admin, seller suspended) is decided inside
-         | fromListing(), on the locked row. The page that rendered the form
+         | fromItem(), on the locked row. The page that rendered the form
          | may be minutes old, so this controller only reports the answer.
          */
         try {
-            $order = Order::fromListing(
+            $order = Order::fromItem(
                 $buyer,
-                $listing,
-                (int) $validated['quantity'],
-                $validated['notes'] ?? null,
+                $item,
+                (int) $validated['orderQuantity'],
+                $validated['orderNotes'] ?? null,
                 $optionId
             );
-        } catch (ListingNotOrderable $refusal) {
+        } catch (ItemNotOrderable $refusal) {
             return back()->with('problem', $refusal->getMessage());
         } catch (RuntimeException $exception) {
             return back()
-                ->withErrors(['listing_option_id' => 'That option is no longer available. Choose again.'])
+                ->withErrors(['itemOptionID' => 'That option is no longer available. Choose again.'])
                 ->withInput();
         }
 
         return redirect()
             ->route('orders.show', $order)
-            ->with('status', 'Order placed. '.$listing->seller->user->name.' will confirm it shortly.');
+            ->with('status', 'Order placed. '.$item->seller->user->userName.' will confirm it shortly.');
     }
 
     /*
@@ -141,18 +141,18 @@ class OrderController extends Controller
         $orders = $buyer->orders()
             /*
              | Every relation the list touches. sourceLabel() reads either the
-             | listing or the urgent request's category, and canBeCancelled() reads
+             | item or the urgent request's category, and canBeCancelled() reads
              | the payment, so all four are loaded up front rather than one
              | query per row.
              */
-            ->with(['listing.category', 'urgentRequest.category', 'seller.user', 'payment'])
+            ->with(['item.category', 'urgentRequest.category', 'seller.user', 'payment'])
             ->when($filter === 'open', fn ($query) => $query->open())
             ->when(
                 in_array($filter, ['completed', 'cancelled'], true),
                 fn ($query) => $query->withStatus($filter)
             )
             // No created_at on this table, so id order is insertion order.
-            ->orderByDesc('id')
+            ->orderByDesc('orderID')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
@@ -172,7 +172,7 @@ class OrderController extends Controller
     {
         $order = $this->findOwnOrder($request, $order);
 
-        $order->load(['listing.category', 'urgentRequest.category', 'seller.user', 'payment', 'review']);
+        $order->load(['item.category', 'urgentRequest.category', 'seller.user', 'payment', 'review']);
 
         return view('orders.show', ['order' => $order]);
     }

@@ -18,22 +18,21 @@
         <span class="urgent-request-hero-icon">@include('partials.ui-icon', ['name' => 'send'])</span>
         <div>
             <h1>Available urgent work</h1>
-            <p>Live requests matching your listing categories. The first seller to accept the buyer's price gets the job.</p>
+            <p>Live requests matching your item categories. The first seller to accept the buyer's price gets the job.</p>
         </div>
     </header>
 
-    @if (! $seller->is_available)
+    @if (! $seller->isAvailable)
         <div class="empty-state urgent-request-empty">
             @include('partials.empty-scene', ['scene' => 'megaphone'])
             <h2>Urgent work is turned off</h2>
-            <p>Your normal listings remain available. Turn on urgent requests from your profile when you are ready for urgent work.</p>
+            <p>Your normal items remain available. Turn on urgent requests from your profile when you are ready for urgent work.</p>
             <a href="{{ route('profile.edit') }}" class="btn btn-amber">Open availability settings</a>
         </div>
     @elseif ($urgentRequests->isEmpty())
         <div class="empty-state urgent-request-empty">
             @include('partials.empty-scene', ['scene' => 'megaphone'])
             <h2>No matching live requests</h2>
-            <p>New five-minute requests will appear here when they match a category from your available listings.</p>
         </div>
     @else
         <div class="urgent-request-list seller-urgent-request-list">
@@ -43,25 +42,25 @@
                     <div class="urgent-request-card-top">
                         <span class="urgent-request-status urgent-request-status-active">Live</span>
                         <span class="urgent-request-category">
-                            @include('partials.category-icon', ['icon' => $urgentRequest->category->icon])
-                            {{ $urgentRequest->category->name }}
+                            @include('partials.category-icon', ['icon' => $urgentRequest->category->categoryIcon])
+                            {{ $urgentRequest->category->categoryName }}
                         </span>
-                        <time class="urgent-request-countdown" data-expires-at="{{ $urgentRequest->expires_at->toIso8601String() }}">
+                        <time class="urgent-request-countdown" data-expires-at="{{ $urgentRequest->urgentReqExpiresAt->toIso8601String() }}">
                             {{ intdiv($urgentRequest->secondsRemaining(), 60) }}m {{ $urgentRequest->secondsRemaining() % 60 }}s left
                         </time>
                     </div>
 
                     <div class="seller-urgent-request-body">
                         <div>
-                            <span class="eyebrow-label">Requested by {{ $urgentRequest->buyer->user->name }}</span>
-                            <h2>{{ $urgentRequest->description ?: 'Urgent '.$urgentRequest->category->name.' request' }}</h2>
+                            <span class="eyebrow-label">Requested by {{ $urgentRequest->buyer->user->userName }}</span>
+                            <h2>{{ $urgentRequest->urgentReqDesc ?: 'Urgent '.$urgentRequest->category->categoryName.' request' }}</h2>
                         </div>
 
                         <div class="seller-urgent-request-action">
-                            @if ($urgentRequest->compensation !== null)
+                            @if ($urgentRequest->urgentReqCompensation !== null)
                                 <span class="own-offer-label">Buyer pays</span>
-                                <strong>RM{{ $urgentRequest->compensation }}</strong>
-                                <button type="button" class="btn btn-amber" data-dialog="acceptRequestDialog{{ $urgentRequest->id }}">
+                                <strong>RM{{ $urgentRequest->urgentReqCompensation }}</strong>
+                                <button type="button" class="btn btn-amber" data-dialog="acceptRequestDialog{{ $urgentRequest->urgentReqID }}">
                                     Accept
                                 </button>
                             @else
@@ -81,20 +80,20 @@
 
 {{-- Accepting commits the seller to the job, so it asks once before creating the order. --}}
 @foreach ($urgentRequests as $urgentRequest)
-    @if ($urgentRequest->compensation !== null)
-        <dialog id="acceptRequestDialog{{ $urgentRequest->id }}" class="modal confirm-modal confirm-modal-amber"
-                aria-labelledby="accept-request-title-{{ $urgentRequest->id }}">
+    @if ($urgentRequest->urgentReqCompensation !== null)
+        <dialog id="acceptRequestDialog{{ $urgentRequest->urgentReqID }}" class="modal confirm-modal confirm-modal-amber"
+                aria-labelledby="accept-request-title-{{ $urgentRequest->urgentReqID }}">
             <div class="modal-head confirm-modal-head">
                 <span class="confirm-modal-symbol">@include('partials.ui-icon', ['name' => 'check'])</span>
                 <div>
-                    <span class="eyebrow-label">{{ $urgentRequest->category->name }} request</span>
-                    <h2 id="accept-request-title-{{ $urgentRequest->id }}">Accept for RM{{ $urgentRequest->compensation }}?</h2>
+                    <span class="eyebrow-label">{{ $urgentRequest->category->categoryName }} request</span>
+                    <h2 id="accept-request-title-{{ $urgentRequest->urgentReqID }}">Accept for RM{{ $urgentRequest->urgentReqCompensation }}?</h2>
                 </div>
                 <button type="button" class="modal-close" data-close aria-label="Close">&times;</button>
             </div>
 
             <div class="modal-body confirm-modal-body">
-                <p>{{ $urgentRequest->buyer->user->name }} pays you <strong>RM{{ $urgentRequest->compensation }}</strong> for this whole request.</p>
+                <p>{{ $urgentRequest->buyer->user->userName }} pays you <strong>RM{{ $urgentRequest->urgentReqCompensation }}</strong> for this whole request.</p>
                 <div class="confirm-modal-note">
                     @include('partials.ui-icon', ['name' => 'orders'])
                     <span>This creates an <strong>Accepted</strong> order straight away. Do the job after the buyer pays.</span>

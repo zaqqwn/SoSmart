@@ -1,6 +1,6 @@
 /*
- | SoSmart - listing-photo.js
- | New and Edit listing: show the chosen photo in the frame straight away,
+ | SoSmart - item-photo.js
+ | New and Edit item: show the chosen photo in the frame straight away,
  | before the form is sent, so the seller sees what buyers will see.
  |
  | URL.createObjectURL gives the browser a temporary address for the local
@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', function () {
             objectUrl = URL.createObjectURL(file);
             preview.src = objectUrl;
         } else if (original) {
-            // Choice cleared: back to the photo the listing already has.
+            // Choice cleared: back to the photo the item already has.
             preview.src = original;
         } else {
             preview.hidden = true;

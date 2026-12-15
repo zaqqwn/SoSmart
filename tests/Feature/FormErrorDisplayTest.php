@@ -27,7 +27,7 @@ class FormErrorDisplayTest extends TestCase
         parent::setUp();
 
         $this->printing = Category::create([
-            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
         ]);
     }
 
@@ -39,16 +39,16 @@ class FormErrorDisplayTest extends TestCase
 
     private function student(string $name, string $email, string $matric, ?string $qr = null): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'secret1234']);
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $student = $user->student()->create(['matric_no' => $matric]);
+        $student = $user->student()->create(['matricNo' => $matric]);
         $student->buyer()->create([]);
 
         if ($qr !== null) {
-            $student->seller()->create(['qr_code_path' => $qr]);
+            $student->seller()->create(['qrCodePath' => $qr]);
         }
 
         return $user->refresh();
@@ -75,43 +75,43 @@ class FormErrorDisplayTest extends TestCase
         $this->actingAs($this->arif())
             ->from('/urgent-requests/create')
             ->followingRedirects()
-            ->post('/urgent-requests', ['compensation' => '-5'])
+            ->post('/urgent-requests', ['urgentReqCompensation' => '-5'])
             ->assertOk()
             ->assertSee('data-error-summary', false)
             ->assertSee('2 things need fixing')
-            ->assertSee('href="#category_id"', false)
-            ->assertSee('href="#compensation"', false)
+            ->assertSee('href="#categoryID"', false)
+            ->assertSee('href="#urgentReqCompensation"', false)
             // The link target exists: the first radio carries the group id.
-            ->assertSee('id="category_id"', false)
+            ->assertSee('id="categoryID"', false)
             ->assertSee('has-error', false)
             // The message sits under the box, before the grey hint.
             ->assertSeeInOrder([
-                'id="compensation"',
+                'id="urgentReqCompensation"',
                 'The price must be at least RM0.01.',
                 'Sellers see this price and accept it as it is.',
             ], false);
     }
 
-    public function test_a_failed_listing_links_option_errors_to_their_own_boxes(): void
+    public function test_a_failed_item_links_option_errors_to_their_own_boxes(): void
     {
         $this->actingAs($this->danish())
             ->from('/selling/create')
             ->followingRedirects()
             ->post('/selling', [
-                'category_id'  => $this->printing->id,
-                'title'        => '',
-                'description'  => 'Black and white A4.',
+                'categoryID'  => $this->printing->categoryID,
+                'itemTitle'        => '',
+                'itemDesc'  => 'Black and white A4.',
                 'pricing_mode' => 'options',
                 'options'      => [
-                    ['name' => '', 'price' => '5.00'],
-                    ['name' => 'Colour', 'price' => '6.00'],
+                    ['optionName' => '', 'optionPrice' => '5.00'],
+                    ['optionName' => 'Colour', 'optionPrice' => '6.00'],
                 ],
             ])
             ->assertOk()
             ->assertSee('2 things need fixing')
-            ->assertSee('href="#title"', false)
-            ->assertSee('href="#options_0_name"', false)
-            ->assertSee('id="options_0_name"', false)
+            ->assertSee('href="#itemTitle"', false)
+            ->assertSee('href="#options_0_optionName"', false)
+            ->assertSee('id="options_0_optionName"', false)
             ->assertDontSee('id="option_name_0"', false);
     }
 
@@ -123,7 +123,7 @@ class FormErrorDisplayTest extends TestCase
             ->assertOk()
             // The confirmation rule reports on `password`, so four, not five.
             ->assertSee('4 things need fixing')
-            ->assertSeeInOrder(['href="#name"', 'href="#matric_no"', 'href="#email"', 'href="#password"'], false)
+            ->assertSeeInOrder(['href="#userName"', 'href="#matricNo"', 'href="#userEmail"', 'href="#userPass"'], false)
             ->assertSee('js/form-errors.js', false);
     }
 
@@ -132,10 +132,10 @@ class FormErrorDisplayTest extends TestCase
         $this->actingAs($this->arif())
             ->from('/profile')
             ->followingRedirects()
-            ->post('/profile/details', ['name' => ''])
+            ->post('/profile/details', ['userName' => ''])
             ->assertOk()
             ->assertSee('1 thing needs fixing')
-            ->assertSee('href="#name"', false);
+            ->assertSee('href="#userName"', false);
     }
 
     public function test_a_password_mistake_stays_in_its_dialog_and_out_of_the_details_summary(): void
@@ -145,8 +145,8 @@ class FormErrorDisplayTest extends TestCase
             ->followingRedirects()
             ->post('/profile/password', [
                 'current_password'      => 'not-my-password1',
-                'password'              => 'newsecret123',
-                'password_confirmation' => 'newsecret123',
+                'userPass'              => 'newsecret123',
+                'userPass_confirmation' => 'newsecret123',
             ])
             ->assertOk()
             ->assertSee('data-open', false)
@@ -188,24 +188,24 @@ class FormErrorDisplayTest extends TestCase
         $buyer  = $this->arif();
         $seller = $this->danish();
 
-        $listing = $seller->student->seller->listings()->create([
-            'category_id' => $this->printing->id,
-            'title'       => 'Cheap Printing',
-            'description' => 'Black and white A4.',
-            'price'       => '0.10',
+        $item = $seller->student->seller->items()->create([
+            'categoryID' => $this->printing->categoryID,
+            'itemTitle'       => 'Cheap Printing',
+            'itemDesc' => 'Black and white A4.',
+            'itemPrice'       => '0.10',
         ]);
 
-        $order = Order::fromListing($buyer->student->buyer, $listing, 10);
-        $order->status = 'completed';
+        $order = Order::fromItem($buyer->student->buyer, $item, 10);
+        $order->orderStatus = 'completed';
         $order->save();
 
         $this->actingAs($buyer)
-            ->from("/orders/{$order->id}")
+            ->from("/orders/{$order->orderID}")
             ->followingRedirects()
-            ->post("/orders/{$order->id}/review", [])
+            ->post("/orders/{$order->orderID}/review", [])
             ->assertOk()
             ->assertSee('has-error', false)
-            ->assertSee('id="rating"', false)
+            ->assertSee('id="reviewRating"', false)
             ->assertDontSee('data-error-summary', false);
     }
 
@@ -214,23 +214,23 @@ class FormErrorDisplayTest extends TestCase
         $buyer  = $this->arif();
         $seller = $this->danish();
 
-        $listing = $seller->student->seller->listings()->create([
-            'category_id' => $this->printing->id,
-            'title'       => 'Cheap Printing',
-            'description' => 'Black and white A4.',
-            'price'       => '0.10',
+        $item = $seller->student->seller->items()->create([
+            'categoryID' => $this->printing->categoryID,
+            'itemTitle'       => 'Cheap Printing',
+            'itemDesc' => 'Black and white A4.',
+            'itemPrice'       => '0.10',
         ]);
 
-        $order = Order::fromListing($buyer->student->buyer, $listing, 10);
-        $order->status = 'accepted';
+        $order = Order::fromItem($buyer->student->buyer, $item, 10);
+        $order->orderStatus = 'accepted';
         $order->save();
-        $order->payment()->create(['receipt_path' => 'receipts/first.png']);
+        $order->payment()->create(['receiptPath' => 'receipts/first.png']);
 
         // A verify form missing its receipt fingerprint fails validation.
         $this->actingAs($seller)
-            ->from("/selling/orders/{$order->id}")
+            ->from("/selling/orders/{$order->orderID}")
             ->followingRedirects()
-            ->post("/selling/orders/{$order->id}/payment/verify", [])
+            ->post("/selling/orders/{$order->orderID}/payment/verify", [])
             ->assertOk()
             ->assertSee('Check the receipt above, then verify or reject it again.')
             ->assertDontSee('Reload this page');

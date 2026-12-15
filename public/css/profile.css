@@ -211,37 +211,6 @@ input[type="file"].input-field::file-selector-button:hover {
 
 /* The password popup uses the shared modal component in components.css. */
 
-/* --- PHONE NOTIFICATION SETUP --- */
-/* Part of the Selling panel: push alerts are for new matching urgent
-   requests, so they sit beside the Urgent requests switch. */
-.push-settings {
-    margin-top: 24px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border);
-}
-
-.push-settings p {
-    margin-bottom: 12px;
-}
-
-.push-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.push-note {
-    margin-top: 12px;
-    color: var(--ink-muted);
-    font-size: 0.85rem;
-}
-
-@media (max-width: 520px) {
-    .push-actions .btn {
-        width: 100%;
-    }
-}
-
 /* --- TRADER CARD (partials/trader-card) --- */
 /*
  | A campus trader card at the top of the profile: a purple laminated card

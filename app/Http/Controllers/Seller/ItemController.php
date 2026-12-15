@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Seller;
 use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
@@ -16,15 +16,15 @@ use Throwable;
 
 /**
  * UC18 Manage Product and Service — create, view, edit (including pause/resume on
- * the edit page) and soft delete the seller's own listings.
+ * the edit page) and soft delete the seller's own items.
  *
- * Separate from App\Http\Controllers\ListingController, which is the public
+ * Separate from App\Http\Controllers\ItemController, which is the public
  * browse side. Same table, opposite audience: that one reads every seller's
- * listings, this one writes and only ever touches your own rows.
+ * items, this one writes and only ever touches your own rows.
  */
-class ListingController extends Controller
+class ItemController extends Controller
 {
-    /** listings.price is DECIMAL(8,2); this is the sensible campus ceiling. */
+    /** items.price is DECIMAL(8,2); this is the sensible campus ceiling. */
     private const MAX_PRICE = 9999.99;
 
     private const MAX_IMAGE_KILOBYTES = 2048;
@@ -33,7 +33,7 @@ class ListingController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | The seller's own listings
+    | The seller's own items
     |--------------------------------------------------------------------------
     */
 
@@ -43,17 +43,17 @@ class ListingController extends Controller
         // never listed anything simply has nothing to show.
         $seller = $this->studentOrFail($request)->seller;
 
-        $listings = $seller === null
+        $items = $seller === null
             ? collect()
-            : $seller->listings()
+            : $seller->items()
                 ->with('category')
                 ->withCount(['orders', 'options'])
-                ->orderByDesc('id')
+                ->orderByDesc('itemID')
                 ->get();
 
         return view('selling.index', [
             'seller'   => $seller,
-            'listings' => $listings,
+            'items' => $items,
             // For the badge on the Incoming orders tab.
             'actionCount' => $seller === null
                 ? 0
@@ -77,7 +77,7 @@ class ListingController extends Controller
         }
 
         return view('selling.create', [
-            'categories' => Category::orderBy('name')->get(),
+            'categories' => Category::orderBy('categoryName')->get(),
         ]);
     }
 
@@ -89,22 +89,22 @@ class ListingController extends Controller
             return $seller;
         }
 
-        $validated = $this->validateListing($request);
+        $validated = $this->validateItem($request);
         $options = $this->optionAttributes($validated);
         $attributes = $this->attributes($validated, $request, $options);
 
-        // Created THROUGH the seller relation, so seller_id comes from the
+        // Created THROUGH the seller relation, so sellerID comes from the
         // signed-in user and can never arrive in the request.
         try {
-            $listing = DB::transaction(function () use ($seller, $attributes, $options) {
-                $listing = $seller->listings()->create($attributes);
-                $listing->options()->createMany($options);
+            $item = DB::transaction(function () use ($seller, $attributes, $options) {
+                $item = $seller->items()->create($attributes);
+                $item->options()->createMany($options);
 
-                return $listing;
+                return $item;
             });
         } catch (Throwable $exception) {
-            if (isset($attributes['image_path'])) {
-                Storage::disk('public')->delete($attributes['image_path']);
+            if (isset($attributes['itemImage'])) {
+                Storage::disk('public')->delete($attributes['itemImage']);
             }
 
             throw $exception;
@@ -112,7 +112,7 @@ class ListingController extends Controller
 
         return redirect()
             ->route('selling.index')
-            ->with('status', '"'.$listing->title.'" is live on the marketplace.');
+            ->with('status', '"'.$item->itemTitle.'" is live on the marketplace.');
     }
 
     /*
@@ -121,63 +121,63 @@ class ListingController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function edit(Request $request, int $listing): View|RedirectResponse
+    public function edit(Request $request, int $item): View|RedirectResponse
     {
-        $listing = $this->ownListing($request, $listing);
+        $item = $this->ownItem($request, $item);
 
-        if ($listing->isRemovedByAdmin()) {
+        if ($item->isRemovedByAdmin()) {
             return redirect()->route('selling.index')
-                ->with('problem', 'An administrator removed this listing, so it cannot be edited.');
+                ->with('problem', 'An administrator removed this item, so it cannot be edited.');
         }
 
-        $listing->load('options');
+        $item->load('options');
 
         return view('selling.edit', [
-            'listing'    => $listing,
-            'categories' => Category::orderBy('name')->get(),
+            'item'    => $item,
+            'categories' => Category::orderBy('categoryName')->get(),
         ]);
     }
 
-    public function update(Request $request, int $listing): RedirectResponse
+    public function update(Request $request, int $item): RedirectResponse
     {
-        $listing = $this->ownListing($request, $listing);
+        $item = $this->ownItem($request, $item);
 
-        if ($listing->isRemovedByAdmin()) {
+        if ($item->isRemovedByAdmin()) {
             return redirect()->route('selling.index')
-                ->with('problem', 'An administrator removed this listing, so it cannot be edited.');
+                ->with('problem', 'An administrator removed this item, so it cannot be edited.');
         }
 
-        $validated = $this->validateListing($request);
+        $validated = $this->validateItem($request);
         $options = $this->optionAttributes($validated);
 
         $attributes = $this->attributes($validated, $request, $options);
 
-        $oldPath = $listing->image_path;
+        $oldPath = $item->itemImage;
         try {
-            DB::transaction(function () use ($listing, $attributes, $options) {
-                // The listing row lock serialises this replacement with a
+            DB::transaction(function () use ($item, $attributes, $options) {
+                // The item row lock serialises this replacement with a
                 // buyer placing an order from one of the current options.
-                $locked = Listing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
+                $locked = Item::query()->whereKey($item->itemID)->lockForUpdate()->firstOrFail();
                 $locked->update($attributes);
                 $locked->options()->delete();
                 $locked->options()->createMany($options);
             });
         } catch (Throwable $exception) {
-            if (isset($attributes['image_path'])) {
-                Storage::disk('public')->delete($attributes['image_path']);
+            if (isset($attributes['itemImage'])) {
+                Storage::disk('public')->delete($attributes['itemImage']);
             }
 
             throw $exception;
         }
-        if (isset($attributes['image_path']) && $oldPath) {
+        if (isset($attributes['itemImage']) && $oldPath) {
             Storage::disk('public')->delete($oldPath);
         }
 
-        $listing->refresh();
+        $item->refresh();
 
         return redirect()
             ->route('selling.index')
-            ->with('status', '"'.$listing->title.'" has been updated.');
+            ->with('status', '"'.$item->itemTitle.'" has been updated.');
     }
 
     /*
@@ -187,46 +187,46 @@ class ListingController extends Controller
     */
 
     /**
-     * Pause or resume one listing. This is availability_status on the listing
-     * itself — nothing to do with sellers.is_available, which governs only
+     * Pause or resume one item. This is availabilityStatus on the item
+     * itself — nothing to do with sellers.isAvailable, which governs only
      * urgent request targeting.
      */
-    public function toggle(Request $request, int $listing): RedirectResponse
+    public function toggle(Request $request, int $item): RedirectResponse
     {
-        $listing = $this->ownListing($request, $listing);
+        $item = $this->ownItem($request, $item);
 
-        if ($listing->isRemovedByAdmin()) {
-            return back()->with('problem', 'An administrator removed this listing. You cannot republish it.');
+        if ($item->isRemovedByAdmin()) {
+            return back()->with('problem', 'An administrator removed this item. You cannot republish it.');
         }
 
-        $listing->isAvailable() ? $listing->markUnavailable() : $listing->markAvailable();
+        $item->isAvailable() ? $item->markUnavailable() : $item->markAvailable();
 
-        return back()->with('status', $listing->isAvailable()
-            ? '"'.$listing->title.'" is back on the marketplace.'
-            : '"'.$listing->title.'" is paused and no longer orderable.');
+        return back()->with('status', $item->isAvailable()
+            ? '"'.$item->itemTitle.'" is back on the marketplace.'
+            : '"'.$item->itemTitle.'" is paused and no longer orderable.');
     }
 
     /**
-     * Soft delete: stamps deleted_at instead of removing the row, so it works
+     * Soft delete: stamps itemDeletedAt instead of removing the row, so it works
      * even when orders exist. The photo is kept because those orders still
-     * show it; the listing simply stops appearing anywhere it could be bought.
+     * show it; the item simply stops appearing anywhere it could be bought.
      */
-    public function destroy(Request $request, int $listing): RedirectResponse
+    public function destroy(Request $request, int $item): RedirectResponse
     {
-        $listing = $this->ownListing($request, $listing);
+        $item = $this->ownItem($request, $item);
 
-        if ($listing->isRemovedByAdmin()) {
-            return back()->with('problem', 'An administrator removed this listing. It is retained for moderation and order history.');
+        if ($item->isRemovedByAdmin()) {
+            return back()->with('problem', 'An administrator removed this item. It is retained for moderation and order history.');
         }
 
         // Lock the row so a buyer checking out at the same moment either
-        // finishes first or finds the listing gone (Order::fromListing locks it too).
-        DB::transaction(function () use ($listing) {
-            Listing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail()->delete();
+        // finishes first or finds the item gone (Order::fromItem locks it too).
+        DB::transaction(function () use ($item) {
+            Item::query()->whereKey($item->itemID)->lockForUpdate()->firstOrFail()->delete();
         });
 
         return redirect()->route('selling.index')
-            ->with('status', '"'.$listing->title.'" has been deleted. Orders already placed keep their record.');
+            ->with('status', '"'.$item->itemTitle.'" has been deleted. Orders already placed keep their record.');
     }
 
     /*
@@ -235,7 +235,7 @@ class ListingController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    private function validateListing(Request $request): array
+    private function validateItem(Request $request): array
     {
         // Older open forms predate the pricing-mode control. Treat them as
         // the original single-price form instead of rejecting a safe update.
@@ -246,8 +246,8 @@ class ListingController extends Controller
         $optionInput = $request->input('options');
         if (is_array($optionInput)) {
             foreach ($optionInput as &$option) {
-                if (is_array($option) && isset($option['name']) && is_string($option['name'])) {
-                    $option['name'] = trim($option['name']);
+                if (is_array($option) && isset($option['optionName']) && is_string($option['optionName'])) {
+                    $option['optionName'] = trim($option['optionName']);
                 }
             }
             unset($option);
@@ -256,31 +256,31 @@ class ListingController extends Controller
 
         return $request->validate(
             [
-                'category_id' => ['required', 'integer', 'exists:categories,id'],
-                'title'       => ['required', 'string', 'max:150'],
-                'description' => ['required', 'string', 'max:2000'],
+                'categoryID' => ['required', 'integer', 'exists:categories,categoryID'],
+                'itemTitle'   => ['required', 'string', 'max:150'],
+                'itemDesc'    => ['required', 'string', 'max:2000'],
                 'pricing_mode' => ['required', 'in:single,options'],
-                'price'       => ['exclude_if:pricing_mode,options', 'required', 'numeric', 'min:0.01', 'max:'.self::MAX_PRICE],
-                'price_unit'  => ['nullable', 'string', 'max:30'],
+                'itemPrice'   => ['exclude_if:pricing_mode,options', 'required', 'numeric', 'min:0.01', 'max:'.self::MAX_PRICE],
+                'itemPriceUnit'  => ['nullable', 'string', 'max:30'],
                 'options' => ['exclude_unless:pricing_mode,options', 'required', 'array', 'min:2', 'max:'.self::MAX_OPTIONS],
-                'options.*.name' => ['required', 'string', 'max:100', 'distinct:ignore_case'],
-                'options.*.price' => ['required', 'numeric', 'min:0.01', 'max:'.self::MAX_PRICE],
+                'options.*.optionName' => ['required', 'string', 'max:100', 'distinct:ignore_case'],
+                'options.*.optionPrice' => ['required', 'numeric', 'min:0.01', 'max:'.self::MAX_PRICE],
                 'image'       => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:'.self::MAX_IMAGE_KILOBYTES],
             ],
             [
-                'category_id.required' => 'Choose a category.',
-                'category_id.exists'   => 'That is not a category you can list under.',
-                'pricing_mode.required' => 'Choose whether this listing has one price or multiple options.',
-                'price.min'            => 'A price has to be at least RM0.01.',
-                'price.max'            => 'That is above the RM'.number_format(self::MAX_PRICE, 2).' limit for a campus listing.',
+                'categoryID.required' => 'Choose a category.',
+                'categoryID.exists'   => 'That is not a category you can list under.',
+                'pricing_mode.required' => 'Choose whether this item has one price or multiple options.',
+                'itemPrice.min'        => 'A price has to be at least RM0.01.',
+                'itemPrice.max'        => 'That is above the RM'.number_format(self::MAX_PRICE, 2).' limit for a campus item.',
                 'options.required'     => 'Add at least two choices and prices.',
                 'options.min'          => 'Add at least two choices so the buyer has something to choose between.',
-                'options.max'          => 'A listing can have at most '.self::MAX_OPTIONS.' choices.',
-                'options.*.name.required' => 'Every choice needs a name.',
-                'options.*.name.distinct' => 'Each choice name must be different.',
-                'options.*.price.required' => 'Every choice needs a price.',
-                'options.*.price.min' => 'Every choice price must be at least RM0.01.',
-                'options.*.price.max' => 'A choice is above the RM'.number_format(self::MAX_PRICE, 2).' limit.',
+                'options.max'          => 'An item can have at most '.self::MAX_OPTIONS.' choices.',
+                'options.*.optionName.required' => 'Every choice needs a name.',
+                'options.*.optionName.distinct' => 'Each choice name must be different.',
+                'options.*.optionPrice.required' => 'Every choice needs a price.',
+                'options.*.optionPrice.min' => 'Every choice price must be at least RM0.01.',
+                'options.*.optionPrice.max' => 'A choice is above the RM'.number_format(self::MAX_PRICE, 2).' limit.',
                 'image.image'          => 'That file is not an image.',
                 'image.max'            => 'That photo is larger than 2MB.',
             ]
@@ -290,27 +290,27 @@ class ListingController extends Controller
     /**
      * Turns validated input into columns.
      *
-     * availability_status is absent on purpose: a new listing takes the
+     * availabilityStatus is absent on purpose: a new item takes the
      * database default, and an existing one keeps whatever the seller set with
      * the pause button. It is never something the form can post.
      */
     private function attributes(array $validated, Request $request, array $options): array
     {
         $attributes = [
-            'category_id' => $validated['category_id'],
-            'title'       => $validated['title'],
-            'description' => $validated['description'],
+            'categoryID' => $validated['categoryID'],
+            'itemTitle'   => $validated['itemTitle'],
+            'itemDesc'    => $validated['itemDesc'],
             // Multi-option cards show "From" this minimum. Checkout resolves
-            // the exact selected option again from listing_options.
-            'price'       => $options === []
-                ? $validated['price']
+            // the exact selected option again from item_options.
+            'itemPrice'   => $options === []
+                ? $validated['itemPrice']
                 : $this->minimumOptionPrice($options),
-            'price_unit'  => $validated['price_unit'] ?? null,
+            'itemPriceUnit'  => $validated['itemPriceUnit'] ?? null,
         ];
 
         // store() generates the filename; the one the browser sent is ignored.
         if ($request->hasFile('image')) {
-            $attributes['image_path'] = $request->file('image')->store('listings', 'public');
+            $attributes['itemImage'] = $request->file('image')->store('items', 'public');
         }
 
         return $attributes;
@@ -325,8 +325,8 @@ class ListingController extends Controller
 
         return array_map(
             fn (array $option) => [
-                'name' => trim($option['name']),
-                'price' => (string) $option['price'],
+                'optionName' => trim($option['optionName']),
+                'optionPrice' => (string) $option['optionPrice'],
             ],
             $validated['options']
         );
@@ -335,11 +335,11 @@ class ListingController extends Controller
     /** Fixed-point comparison keeps values such as 0.10 exact. */
     private function minimumOptionPrice(array $options): string
     {
-        $minimum = $options[0]['price'];
+        $minimum = $options[0]['optionPrice'];
 
         foreach ($options as $option) {
-            if (bccomp($option['price'], $minimum, 2) < 0) {
-                $minimum = $option['price'];
+            if (bccomp($option['optionPrice'], $minimum, 2) < 0) {
+                $minimum = $option['optionPrice'];
             }
         }
 
@@ -359,7 +359,7 @@ class ListingController extends Controller
     /**
      * The signed-in seller, or a redirect telling them what is missing.
      *
-     * A buyer pays by scanning the seller's DuitNow QR, so a listing published
+     * A buyer pays by scanning the seller's DuitNow QR, so an item published
      * without one could be ordered and then never paid for. The QR is
      * collected in UC06 Upload DuitNow QR, which is also where uploading it
      * creates the sellers row — so having a QR and being a seller are the
@@ -369,7 +369,7 @@ class ListingController extends Controller
     {
         $seller = $this->studentOrFail($request)->seller;
 
-        if ($seller === null || $seller->qr_code_path === null) {
+        if ($seller === null || $seller->qrCodePath === null) {
             return redirect()->route('profile.edit')->with('problem',
                 'Add your DuitNow QR before you list anything. Buyers need it to pay you.');
         }
@@ -378,15 +378,15 @@ class ListingController extends Controller
     }
 
     /**
-     * Loads a listing THROUGH the signed-in seller's own relation, so another
-     * seller's listing is simply not found rather than found and then refused.
+     * Loads an item THROUGH the signed-in seller's own relation, so another
+     * seller's item is simply not found rather than found and then refused.
      */
-    private function ownListing(Request $request, int $id): Listing
+    private function ownItem(Request $request, int $id): Item
     {
         $seller = $this->studentOrFail($request)->seller;
 
         abort_if($seller === null, 404);
 
-        return $seller->listings()->findOrFail($id);
+        return $seller->items()->findOrFail($id);
     }
 }

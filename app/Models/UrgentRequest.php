@@ -20,29 +20,31 @@ class UrgentRequest extends Model
 {
     public $timestamps = false;
 
+    protected $primaryKey = 'urgentReqID';
+
     /**
-     * `buyer_id` comes from the owning relation, never from a request.
-     * `status` is driven by the application, and `expires_at` by the database
+     * `buyerID` comes from the owning relation, never from a request.
+     * `status` is driven by the application, and `urgentReqExpiresAt` by the database
      * default — neither is something a buyer may set.
      */
     protected $fillable = [
-        'category_id',
-        'description',
-        'compensation',
+        'categoryID',
+        'urgentReqDesc',
+        'urgentReqCompensation',
     ];
 
     protected function casts(): array
     {
         return [
-            'compensation' => 'decimal:2',
-            'expires_at'   => 'datetime',
+            'urgentReqCompensation' => 'decimal:2',
+            'urgentReqExpiresAt'   => 'datetime',
         ];
     }
 
     /**
      * Raise a request.
      *
-     * `status` and `expires_at` are both computed by the database, so a model
+     * `status` and `urgentReqExpiresAt` are both computed by the database, so a model
      * created any other way has neither until it is reloaded — and isLive()
      * would then compare against nulls and return false on an urgent request that
      * was posted a moment ago.
@@ -58,12 +60,12 @@ class UrgentRequest extends Model
         ?string $description = null
     ): self {
         $urgentRequest = new self([
-            'category_id'  => $categoryId,
-            'description'  => $description,
-            'compensation' => $compensation,
+            'categoryID'  => $categoryId,
+            'urgentReqDesc'  => $description,
+            'urgentReqCompensation' => $compensation,
         ]);
 
-        $urgentRequest->buyer_id = $buyer->buyer_id;
+        $urgentRequest->buyerID = $buyer->buyerID;
         $urgentRequest->save();
 
         return $urgentRequest->refresh();
@@ -77,30 +79,30 @@ class UrgentRequest extends Model
 
     public function buyer(): BelongsTo
     {
-        return $this->belongsTo(Buyer::class, 'buyer_id', 'buyer_id');
+        return $this->belongsTo(Buyer::class, 'buyerID', 'buyerID');
     }
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Category::class, 'category_id', 'id');
+        return $this->belongsTo(Category::class, 'categoryID', 'categoryID');
     }
 
     /**
      * The order created when a seller accepted. Who accepted is read from
-     * the order's seller_id rather than stored again on this table, so the
+     * the order's sellerID rather than stored again on this table, so the
      * two can never disagree.
      */
     public function order(): HasOne
     {
-        return $this->hasOne(Order::class, 'urgent_request_id', 'id');
+        return $this->hasOne(Order::class, 'urgentReqID', 'urgentReqID');
     }
 
     /*
     |--------------------------------------------------------------------------
     | Expiry
     |--------------------------------------------------------------------------
-    | Expiry has two representations: the `status` column and `expires_at`.
-    | `expires_at` is the truth — it is correct the instant the deadline
+    | Expiry has two representations: the `status` column and `urgentReqExpiresAt`.
+    | `urgentReqExpiresAt` is the truth — it is correct the instant the deadline
     | passes. `status` would only become correct once a scheduled job updated
     | it, and that job is planned but not built yet,
     | so every query checks both and never trusts `status` alone.
@@ -108,51 +110,51 @@ class UrgentRequest extends Model
 
     public function scopeLive(Builder $query): Builder
     {
-        return $query->where('status', 'active')
-                     ->where('expires_at', '>', now());
+        return $query->where('urgentReqStatus', 'active')
+                     ->where('urgentReqExpiresAt', '>', now());
     }
 
     public function scopeLapsed(Builder $query): Builder
     {
-        return $query->where('status', 'active')
-                     ->where('expires_at', '<=', now());
+        return $query->where('urgentReqStatus', 'active')
+                     ->where('urgentReqExpiresAt', '<=', now());
     }
 
     /** Expired in meaning, even before the scheduled cleanup updates status. */
     public function scopeEffectivelyExpired(Builder $query): Builder
     {
         return $query->where(function (Builder $query) {
-            $query->where('status', 'expired')
+            $query->where('urgentReqStatus', 'expired')
                 ->orWhere(function (Builder $query) {
-                    $query->where('status', 'active')
-                        ->where('expires_at', '<=', now());
+                    $query->where('urgentReqStatus', 'active')
+                        ->where('urgentReqExpiresAt', '<=', now());
                 });
         });
     }
 
     public function isLive(): bool
     {
-        return $this->status === 'active' && $this->expires_at->isFuture();
+        return $this->urgentReqStatus === 'active' && $this->urgentReqExpiresAt->isFuture();
     }
 
     public function hasLapsed(): bool
     {
-        return $this->status === 'active' && $this->expires_at->isPast();
+        return $this->urgentReqStatus === 'active' && $this->urgentReqExpiresAt->isPast();
     }
 
     public function secondsRemaining(): int
     {
-        return max(0, (int) now()->diffInSeconds($this->expires_at, false));
+        return max(0, (int) now()->diffInSeconds($this->urgentReqExpiresAt, false));
     }
 
     /** Status shown to users; the deadline outranks a stale active column. */
     public function effectiveStatus(): string
     {
-        if ($this->status === 'closed') {
+        if ($this->urgentReqStatus === 'closed') {
             return 'closed';
         }
 
-        return ($this->status === 'expired' || $this->hasLapsed()) ? 'expired' : 'active';
+        return ($this->urgentReqStatus === 'expired' || $this->hasLapsed()) ? 'expired' : 'active';
     }
 
     /**
@@ -160,7 +162,7 @@ class UrgentRequest extends Model
      */
     public function close(): void
     {
-        $this->status = "closed";
+        $this->urgentReqStatus = "closed";
         $this->save();
     }
 
@@ -175,15 +177,20 @@ class UrgentRequest extends Model
      *
      * The urgent request row is locked first, so two sellers tapping Accept at the
      * same moment queue one behind the other: the second one then sees the
-     * request already closed. UNIQUE(orders.urgent_request_id) backs this up in
+     * request already closed. UNIQUE(orders.urgentReqID) backs this up in
      * the database.
      */
     public function acceptBy(Seller $seller): Order
     {
         return DB::transaction(function () use ($seller) {
-            $urgentRequest = self::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
+            $urgentRequest = self::query()->whereKey($this->urgentReqID)->lockForUpdate()->firstOrFail();
 
-            if ($urgentRequest->status === 'closed' || $urgentRequest->order()->exists()) {
+            // Share-lock both accounts before any other read, for the same
+            // reason as Order::fromItem(): an administrator suspending
+            // either student must not miss the order created here.
+            [$buyerUser, $sellerUser] = Order::lockParties((int) $urgentRequest->buyerID, (int) $seller->sellerID);
+
+            if ($urgentRequest->urgentReqStatus === 'closed' || $urgentRequest->order()->exists()) {
                 throw new RuntimeException('Another seller has already accepted this request.');
             }
 
@@ -193,19 +200,26 @@ class UrgentRequest extends Model
 
             // The identifier is the same value at every level of the
             // hierarchy, so this also stops a student taking their own request.
-            if ($urgentRequest->buyer_id === $seller->seller_id) {
+            if ($urgentRequest->buyerID === $seller->sellerID) {
                 throw new RuntimeException('You cannot accept your own request.');
             }
 
-            if ($urgentRequest->compensation === null) {
+            if ($urgentRequest->urgentReqCompensation === null) {
                 throw new RuntimeException('This request has no price to accept.');
             }
 
+            // A suspended buyer could never pay, so the order would only
+            // strand the seller.
+            if (! $buyerUser->isVerified()) {
+                throw new RuntimeException('This request is no longer available.');
+            }
+
             // Read now, inside the lock: the seller may have turned urgent
-            // requests off or paused their last listing in this category since
-            // the feed showed them this request.
-            if (! $urgentRequest->matchesSeller($seller->seller_id)) {
-                throw new RuntimeException('You can no longer accept this request. You need urgent requests turned on and an available listing in this category.');
+            // requests off or paused their last item in this category since
+            // the feed showed them this request. The locked account row is
+            // checked as well, because matchesSeller() reads a snapshot.
+            if (! $sellerUser->isVerified() || ! $urgentRequest->matchesSeller($seller->sellerID)) {
+                throw new RuntimeException('You can no longer accept this request. You need urgent requests turned on and an available item in this category.');
             }
 
             $urgentRequest->close();
@@ -220,7 +234,7 @@ class UrgentRequest extends Model
 
     public function markExpired(): void
     {
-        $this->status = "expired";
+        $this->urgentReqStatus = "expired";
         $this->save();
     }
 
@@ -229,11 +243,13 @@ class UrgentRequest extends Model
     | Matching — the one rule for which sellers a request reaches
     |--------------------------------------------------------------------------
     | A seller matches a request when they:
-    |   - have urgent requests turned on (sellers.is_available);
-    |   - have an orderable listing in its category (Listing::available():
+    |   - have urgent requests turned on (sellers.isAvailable);
+    |   - have an orderable item in its category (Item::available():
     |     not paused, not removed by an admin, not deleted, seller verified);
-    |   - are not the buyer who posted it.
-    | A seller's categories are implied by the listings they publish, so no
+    |   - are not the buyer who posted it;
+    | and the buyer who posted it is still verified (a suspended buyer's
+    | request would create an order nobody can pay).
+    | A seller's categories are implied by the items they publish, so no
     | seller-to-category table is needed.
     |
     | Three ways in, built from the same pieces:
@@ -247,13 +263,14 @@ class UrgentRequest extends Model
 
     public function scopeMatchingSeller(Builder $query, Seller $seller): Builder
     {
-        if (! $seller->is_available) {
+        if (! $seller->isAvailable) {
             return $query->whereRaw('1 = 0');
         }
 
         return $query
-            ->where('buyer_id', '!=', $seller->seller_id)
-            ->whereIn('category_id', $seller->listings()->available()->select('category_id'));
+            ->where('buyerID', '!=', $seller->sellerID)
+            ->whereHas('buyer.user', fn (Builder $user) => $user->where('accountStatus', 'verified'))
+            ->whereIn('categoryID', $seller->items()->available()->select('categoryID'));
     }
 
     /**
@@ -265,10 +282,15 @@ class UrgentRequest extends Model
     {
         return Seller::query()
             ->available()
-            ->where('seller_id', '!=', $this->buyer_id)
-            ->whereHas('listings', fn (Builder $listing) => $listing
+            ->where('sellerID', '!=', $this->buyerID)
+            // No seller matches a request whose buyer is no longer verified.
+            ->whereExists(fn ($buyer) => $buyer
+                ->from('users')
+                ->where('userID', $this->buyerID)
+                ->where('accountStatus', 'verified'))
+            ->whereHas('items', fn (Builder $item) => $item
                 ->available()
-                ->where('category_id', $this->category_id));
+                ->where('categoryID', $this->categoryID));
     }
 
     /** Reads the database now, so it sees changes made after a page loaded. */

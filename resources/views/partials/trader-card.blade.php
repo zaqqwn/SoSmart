@@ -7,14 +7,14 @@
     upload field below.
 
     Expects: $user, $student, $seller (may be null),
-             $liveListings, $rating (may be null), $reviewCount
+             $liveItems, $rating (may be null), $reviewCount
 
     The name updates as it is edited in the form below (trader-card.js).
     Styles and motion: profile.css, TRADER CARD.
 --}}
 @php
     // "Aina Sofea" -> "AS" for the photo spot.
-    $initials = collect(preg_split('/\s+/', trim($user->name)))
+    $initials = collect(preg_split('/\s+/', trim($user->userName)))
         ->filter()
         ->take(2)
         ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
@@ -34,17 +34,17 @@
 
             <div class="trader-who">
                 <p class="trader-kind">{{ $seller ? 'Campus trader' : 'Campus buyer' }}</p>
-                <p class="trader-name" data-trader-name>{{ $user->name }}</p>
-                <p class="trader-id">{{ $student->matric_no }}</p>
-                <p class="trader-id">{{ $user->email }}</p>
+                <p class="trader-name" data-trader-name>{{ $user->userName }}</p>
+                <p class="trader-id">{{ $student->matricNo }}</p>
+                <p class="trader-id">{{ $user->userEmail }}</p>
             </div>
         </div>
 
         @if ($seller)
             <dl class="trader-stats">
                 <div>
-                    <dt>Live listings</dt>
-                    <dd>{{ $liveListings }}</dd>
+                    <dt>Live items</dt>
+                    <dd>{{ $liveItems }}</dd>
                 </div>
                 <div>
                     <dt>Rating</dt>
@@ -59,7 +59,7 @@
                 </div>
                 <div>
                     <dt>Urgent requests</dt>
-                    <dd>{{ $seller->is_available ? 'On' : 'Off' }}</dd>
+                    <dd>{{ $seller->isAvailable ? 'On' : 'Off' }}</dd>
                 </div>
             </dl>
         @else
@@ -70,10 +70,10 @@
         <span class="trader-shine" aria-hidden="true"></span>
     </article>
 
-    @if ($seller?->qr_code_path)
+    @if ($seller?->qrCodePath)
         <figure class="trader-qr">
             <span class="trader-clip" aria-hidden="true"></span>
-            <img src="{{ asset('storage/'.$seller->qr_code_path) }}" alt="Your DuitNow QR code">
+            <img src="{{ asset('storage/'.$seller->qrCodePath) }}" alt="Your DuitNow QR code">
             <figcaption>DuitNow QR</figcaption>
         </figure>
     @else

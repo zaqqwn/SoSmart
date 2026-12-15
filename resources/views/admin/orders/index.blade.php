@@ -27,7 +27,7 @@
     </select>
     <label for="sourceFilter" class="visually-hidden">Order source</label>
     <select id="sourceFilter" name="source" class="input-field admin-select">
-        <option value="all">All sources</option><option value="listing" @selected($sourceFilter === 'listing')>Listing</option><option value="urgent-request" @selected($sourceFilter === 'urgent-request')>Urgent request</option>
+        <option value="all">All sources</option><option value="item" @selected($sourceFilter === 'item')>Item</option><option value="urgent-request" @selected($sourceFilter === 'urgent-request')>Urgent request</option>
     </select>
     <button type="submit" class="btn btn-primary">Filter</button>
     @if ($term !== '' || $paymentFilter !== 'all' || $sourceFilter !== 'all')
@@ -51,12 +51,12 @@
             <tbody>
             @foreach ($orders as $order)
                 <tr>
-                    <td><strong>#{{ $order->id }}</strong><small class="admin-table-date">{{ $order->order_date->format('j M Y') }}</small></td>
-                    <td>{{ $order->buyer->user->name }}</td><td>{{ $order->seller->user->name }}</td>
-                    <td><span class="admin-source-label"><small>{{ $order->isFromListing() ? 'Listing' : 'Urgent request' }}</small>{{ $order->sourceLabel() }}</span></td>
-                    <td><strong>{{ $order->displayTotal() }}</strong><small class="admin-table-date">{{ $order->quantity }} &times; RM{{ $order->agreed_price }}</small></td>
+                    <td><strong>#{{ $order->orderID }}</strong><small class="admin-table-date">{{ $order->orderDate->format('j M Y') }}</small></td>
+                    <td>{{ $order->buyer->user->userName }}</td><td>{{ $order->seller->user->userName }}</td>
+                    <td><span class="admin-source-label"><small>{{ $order->isFromItem() ? 'Item' : 'Urgent request' }}</small>{{ $order->sourceLabel() }}</span></td>
+                    <td><strong>{{ $order->displayTotal() }}</strong><small class="admin-table-date">{{ $order->orderQuantity }} &times; RM{{ $order->agreedPrice }}</small></td>
                     <td>@include('partials.admin-payment-status', ['payment' => $order->payment])</td>
-                    <td>@include('partials.admin-order-status', ['status' => $order->status])</td>
+                    <td>@include('partials.admin-order-status', ['status' => $order->orderStatus])</td>
                     <td class="admin-table-action"><a href="{{ route('admin.orders.show', $order) }}" class="btn btn-secondary btn-small">Inspect</a></td>
                 </tr>
             @endforeach

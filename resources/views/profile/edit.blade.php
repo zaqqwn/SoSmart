@@ -25,15 +25,15 @@
         <form method="POST" action="{{ route('profile.details') }}">
             @csrf
 
-            @include('partials.error-summary', ['fields' => ['name', 'default_delivery_location', 'delivery_notes']])
+            @include('partials.error-summary', ['fields' => ['userName', 'defaultLocation', 'deliveryNotes']])
 
             <div class="form-group">
-                <label for="name">Full name</label>
-                <input type="text" id="name" name="name"
-                       class="input-field @error('name') input-error @enderror"
-                       value="{{ old('name', $user->name) }}" required>
-                <span class="error-msg @error('name') show @enderror">
-                    @error('name'){{ $message }}@enderror
+                <label for="userName">Full name</label>
+                <input type="text" id="userName" name="userName"
+                       class="input-field @error('userName') input-error @enderror"
+                       value="{{ old('userName', $user->userName) }}" required>
+                <span class="error-msg @error('userName') show @enderror">
+                    @error('userName'){{ $message }}@enderror
                 </span>
             </div>
 
@@ -46,14 +46,13 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>UiTM email</label>
-                    <p class="readonly-field">{{ $user->email }}</p>
+                    <p class="readonly-field">{{ $user->userEmail }}</p>
                     <p class="field-hint">Verified at registration and cannot be changed.</p>
                 </div>
 
                 <div class="form-group">
                     <label>Matric number</label>
-                    <p class="readonly-field">{{ $student->matric_no }}</p>
-                    <p class="field-hint">Issued by the university.</p>
+                    <p class="readonly-field">{{ $student->matricNo }}</p>
                 </div>
             </div>
 
@@ -61,25 +60,25 @@
             <p class="field-hint">Where sellers usually find you. Shown to a seller once they accept your order.</p>
 
             <div class="form-group">
-                <label for="default_delivery_location">Usual meeting point</label>
-                <input type="text" id="default_delivery_location" name="default_delivery_location"
-                       class="input-field @error('default_delivery_location') input-error @enderror"
-                       value="{{ old('default_delivery_location', $buyer?->default_delivery_location) }}"
+                <label for="defaultLocation">Usual meeting point</label>
+                <input type="text" id="defaultLocation" name="defaultLocation"
+                       class="input-field @error('defaultLocation') input-error @enderror"
+                       value="{{ old('defaultLocation', $buyer?->defaultLocation) }}"
                        placeholder="Kolej Mawar lobby">
-                <span class="error-msg @error('default_delivery_location') show @enderror">
-                    @error('default_delivery_location'){{ $message }}@enderror
+                <span class="error-msg @error('defaultLocation') show @enderror">
+                    @error('defaultLocation'){{ $message }}@enderror
                 </span>
             </div>
 
             <div class="form-group">
-                <label for="delivery_notes">
+                <label for="deliveryNotes">
                     Notes <span class="label-hint">(optional)</span>
                 </label>
-                <textarea id="delivery_notes" name="delivery_notes" rows="2"
-                          class="input-field @error('delivery_notes') input-error @enderror"
-                          placeholder="Call when you arrive, the gate is locked after 10pm.">{{ old('delivery_notes', $buyer?->delivery_notes) }}</textarea>
-                <span class="error-msg @error('delivery_notes') show @enderror">
-                    @error('delivery_notes'){{ $message }}@enderror
+                <textarea id="deliveryNotes" name="deliveryNotes" rows="2"
+                          class="input-field @error('deliveryNotes') input-error @enderror"
+                          placeholder="Call when you arrive, the gate is locked after 10pm.">{{ old('deliveryNotes', $buyer?->deliveryNotes) }}</textarea>
+                <span class="error-msg @error('deliveryNotes') show @enderror">
+                    @error('deliveryNotes'){{ $message }}@enderror
                 </span>
             </div>
 
@@ -93,7 +92,7 @@
     <section class="panel">
         <h2>@include('partials.ui-icon', ['name' => 'store']) Selling</h2>
 
-        @if ($seller?->qr_code_path)
+        @if ($seller?->qrCodePath)
             {{-- The QR itself is clipped to the trader card at the top. --}}
             <div class="qr-current">
                 <p class="qr-status">Your DuitNow QR is on file.</p>
@@ -105,7 +104,7 @@
             @include('partials.alert', [
                 'type' => 'warning',
                 'title' => 'No DuitNow QR yet',
-                'message' => 'Upload one before you publish a listing. Buyers need it to pay you.',
+                'message' => 'Upload one before you publish an item. Buyers need it to pay you.',
             ])
         @endif
 
@@ -116,7 +115,7 @@
 
             <div class="form-group">
                 <label for="qr_code">
-                    {{ $seller?->qr_code_path ? 'Replace your QR' : 'Upload your DuitNow QR' }}
+                    {{ $seller?->qrCodePath ? 'Replace your QR' : 'Upload your DuitNow QR' }}
                     <span class="label-hint">(JPG or PNG, up to 2MB)</span>
                 </label>
                 <input type="file" id="qr_code" name="qr_code" accept="image/jpeg,image/png"
@@ -132,8 +131,8 @@
         </form>
 
         {{--
-            Only offered once the seller row exists. is_available governs
-            urgent request targeting alone - it does not hide listings.
+            Only offered once the seller row exists. isAvailable governs
+            urgent request targeting alone - it does not hide items.
         --}}
         @if ($seller)
             <form method="POST" action="{{ route('profile.availability') }}" class="availability-form">
@@ -144,7 +143,7 @@
                      without this, switching urgent requests off would submit
                      nothing and boolean() would read it as false by accident
                      rather than by intent. --}}
-                <input type="hidden" name="is_available" value="0">
+                <input type="hidden" name="isAvailable" value="0">
 
                 {{-- Text on the left, the switch centred against it on the
                      right. The <label> wraps only the checkbox, so clicking
@@ -154,14 +153,14 @@
                         <h3 class="subheading">Urgent requests</h3>
                         <p class="field-hint">
                             When this is on, urgent requests in your categories are sent to you.
-                            Turning it off does not hide your listings &mdash; you can still be
+                            Turning it off does not hide your items &mdash; you can still be
                             ordered from normally.
                         </p>
                     </div>
 
                     <label class="setting-switch">
-                        <input type="checkbox" name="is_available" value="1"
-                               {{ $seller->is_available ? 'checked' : '' }}>
+                        <input type="checkbox" name="isAvailable" value="1"
+                               {{ $seller->isAvailable ? 'checked' : '' }}>
                         <span class="visually-hidden">Send me urgent requests</span>
                     </label>
                 </div>
@@ -170,9 +169,6 @@
                     <button type="submit" class="btn btn-secondary">Save preference</button>
                 </div>
             </form>
-
-            {{-- Notification setting: phone alerts for matching urgent requests. --}}
-            @include('partials.push-settings')
         @endif
     </section>
 
@@ -201,7 +197,7 @@
     their password was rejected.
 --}}
 <dialog id="passwordDialog" class="modal"
-        @if ($errors->hasAny(['current_password', 'password'])) data-open @endif>
+        @if ($errors->hasAny(['current_password', 'userPass'])) data-open @endif>
 
     <div class="modal-head">
         <h2>Change password</h2>
@@ -218,13 +214,13 @@
         ])
 
         @include('partials.password-field', [
-            'id'    => 'password',
+            'id'    => 'userPass',
             'label' => 'New password',
             'hint'  => 'At least 8 characters, with letters and numbers.',
         ])
 
         @include('partials.password-field', [
-            'id'    => 'password_confirmation',
+            'id'    => 'userPass_confirmation',
             'label' => 'Confirm new password',
         ])
 
@@ -242,7 +238,4 @@
     <script src="{{ asset('js/password-toggle.js') }}?v={{ filemtime(public_path('js/password-toggle.js')) }}"></script>
     <script src="{{ asset('js/modal.js') }}?v={{ filemtime(public_path('js/modal.js')) }}"></script>
     <script src="{{ asset('js/trader-card.js') }}?v={{ filemtime(public_path('js/trader-card.js')) }}"></script>
-    @if ($seller)
-        <script src="{{ asset('js/push-settings.js') }}?v={{ filemtime(public_path('js/push-settings.js')) }}" defer></script>
-    @endif
 @endsection

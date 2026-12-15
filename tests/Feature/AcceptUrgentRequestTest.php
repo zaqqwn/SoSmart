@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\UrgentRequest;
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -17,7 +17,7 @@ class AcceptUrgentRequestTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const NO_LONGER_MATCHES = 'You can no longer accept this request. You need urgent requests turned on and an available listing in this category.';
+    private const NO_LONGER_MATCHES = 'You can no longer accept this request. You need urgent requests turned on and an available item in this category.';
 
     private Category $printing;
 
@@ -28,10 +28,10 @@ class AcceptUrgentRequestTest extends TestCase
         parent::setUp();
 
         $this->printing = Category::create([
-            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
         ]);
         $this->transport = Category::create([
-            'name' => 'Transport', 'slug' => 'transport', 'icon' => 'car', 'type' => 'service',
+            'categoryName' => 'Transport', 'categorySlug' => 'transport', 'categoryIcon' => 'car', 'categoryType' => 'service',
         ]);
     }
 
@@ -44,30 +44,30 @@ class AcceptUrgentRequestTest extends TestCase
         bool $available = true
     ): User {
         $email = strtolower(str_replace(' ', '', $name)).'@student.uitm.edu.my';
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'password123']);
-        $user->account_status = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'password123']);
+        $user->accountStatus = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $student = $user->student()->create(['matric_no' => $matric]);
+        $student = $user->student()->create(['matricNo' => $matric]);
         if ($buyer) {
             $student->buyer()->create([]);
         }
         if ($seller) {
-            $student->seller()->create(['is_available' => $available]);
+            $student->seller()->create(['isAvailable' => $available]);
         }
 
         return $user->refresh();
     }
 
-    private function listing(User $seller, Category $category, string $status = 'available'): Listing
+    private function item(User $seller, Category $category, string $status = 'available'): Item
     {
-        return $seller->student->seller->listings()->create([
-            'category_id'         => $category->id,
-            'title'               => $category->name.' help',
-            'description'         => 'Available around campus.',
-            'price'               => '5.00',
-            'availability_status' => $status,
+        return $seller->student->seller->items()->create([
+            'categoryID'         => $category->categoryID,
+            'itemTitle'               => $category->categoryName.' help',
+            'itemDesc'         => 'Available around campus.',
+            'itemPrice'               => '5.00',
+            'availabilityStatus' => $status,
         ]);
     }
 
@@ -77,7 +77,7 @@ class AcceptUrgentRequestTest extends TestCase
         string $description = 'Need urgent help',
         string $price = '5.00'
     ): UrgentRequest {
-        return UrgentRequest::raise($buyer->student->buyer, ($category ?? $this->printing)->id, $price, $description);
+        return UrgentRequest::raise($buyer->student->buyer, ($category ?? $this->printing)->categoryID, $price, $description);
     }
 
     // --- ACCESS AND MATCHING ---
@@ -107,14 +107,14 @@ class AcceptUrgentRequestTest extends TestCase
     public function test_available_feed_shows_only_live_matching_requests_with_the_buyers_price(): void
     {
         $seller = $this->student('Aina Sofea', '2021000001', seller: true);
-        $this->listing($seller, $this->printing);
+        $this->item($seller, $this->printing);
 
         $buyer = $this->student('Arif Iskandar', '2021000002');
         $matching = $this->urgentRequest($buyer, $this->printing, 'Print my report', '6.50');
         $this->urgentRequest($buyer, $this->transport, 'Drive me to KTM');
 
         $expired = $this->urgentRequest($buyer, $this->printing, 'Expired printing');
-        $expired->forceFill(['expires_at' => now()->subMinute()])->save();
+        $expired->forceFill(['urgentReqExpiresAt' => now()->subMinute()])->save();
 
         $taken = $this->urgentRequest($buyer, $this->printing, 'Taken printing');
         $taken->close();
@@ -142,7 +142,7 @@ class AcceptUrgentRequestTest extends TestCase
     public function test_an_opted_out_seller_sees_the_explanation_and_cannot_accept_directly(): void
     {
         $seller = $this->student('Aina Sofea', '2021000001', seller: true, available: false);
-        $this->listing($seller, $this->printing);
+        $this->item($seller, $this->printing);
         $buyer = $this->student('Arif Iskandar', '2021000002');
         $urgentRequest = $this->urgentRequest($buyer);
 
@@ -150,52 +150,52 @@ class AcceptUrgentRequestTest extends TestCase
             ->assertOk()
             ->assertSee('Urgent work is turned off');
 
-        $this->actingAs($seller)->post("/urgent-requests/{$urgentRequest->id}/accept")
+        $this->actingAs($seller)->post("/urgent-requests/{$urgentRequest->urgentReqID}/accept")
             ->assertRedirect(route('urgent-requests.available'))
             ->assertSessionHas('problem', self::NO_LONGER_MATCHES);
         $this->assertDatabaseCount('orders', 0);
-        $this->assertSame('active', $urgentRequest->fresh()->status);
+        $this->assertSame('active', $urgentRequest->fresh()->urgentReqStatus);
     }
 
     /** Own requests and unknown identifiers stay a 404: nothing to explain. */
     public function test_own_and_unknown_requests_are_not_found(): void
     {
         $seller = $this->student('Aina Sofea', '2021000001', seller: true);
-        $this->listing($seller, $this->printing);
+        $this->item($seller, $this->printing);
 
         $own = $this->urgentRequest($seller, $this->printing);
 
-        $this->actingAs($seller)->post("/urgent-requests/{$own->id}/accept")->assertNotFound();
+        $this->actingAs($seller)->post("/urgent-requests/{$own->urgentReqID}/accept")->assertNotFound();
         $this->actingAs($seller)->post('/urgent-requests/999999/accept')->assertNotFound();
 
         $this->assertDatabaseCount('orders', 0);
-        $this->assertSame('active', $own->fresh()->status);
+        $this->assertSame('active', $own->fresh()->urgentReqStatus);
     }
 
     /**
      * The open-tab case: the seller saw the request while matching, then paused
-     * their only listing in that category, then tapped Accept.
+     * their only item in that category, then tapped Accept.
      */
     public function test_a_seller_who_stopped_matching_after_the_page_loaded_is_told_why(): void
     {
         $seller = $this->student('Aina Sofea', '2021000001', seller: true);
-        $listing = $this->listing($seller, $this->printing);
-        $this->listing($seller, $this->transport, 'unavailable');
+        $item = $this->item($seller, $this->printing);
+        $this->item($seller, $this->transport, 'unavailable');
         $buyer = $this->student('Arif Iskandar', '2021000002');
         $urgentRequest = $this->urgentRequest($buyer, $this->printing, 'Print my report');
         $pausedCategory = $this->urgentRequest($buyer, $this->transport);
 
         $this->actingAs($seller)->get('/urgent-requests/available')->assertSee('Print my report');
-        $listing->markUnavailable();
+        $item->markUnavailable();
 
         foreach ([$urgentRequest, $pausedCategory] as $noLongerMatching) {
-            $this->actingAs($seller)->post("/urgent-requests/{$noLongerMatching->id}/accept")
+            $this->actingAs($seller)->post("/urgent-requests/{$noLongerMatching->urgentReqID}/accept")
                 ->assertRedirect(route('urgent-requests.available'))
                 ->assertSessionHas('problem', self::NO_LONGER_MATCHES);
         }
 
         $this->assertDatabaseCount('orders', 0);
-        $this->assertSame('active', $urgentRequest->fresh()->status);
+        $this->assertSame('active', $urgentRequest->fresh()->urgentReqStatus);
     }
 
     // --- ONE MATCHING RULE ---
@@ -211,19 +211,19 @@ class AcceptUrgentRequestTest extends TestCase
         $urgentRequest = $this->urgentRequest($buyer, $this->printing);
 
         $cases = [
-            'eligible'       => [true, fn (User $s) => $this->listing($s, $this->printing)],
+            'eligible'       => [true, fn (User $s) => $this->item($s, $this->printing)],
             'opted out'      => [false, function (User $s) {
-                $this->listing($s, $this->printing);
-                $s->student->seller->update(['is_available' => false]);
+                $this->item($s, $this->printing);
+                $s->student->seller->update(['isAvailable' => false]);
             }],
-            'no listing'     => [false, fn (User $s) => null],
-            'other category' => [false, fn (User $s) => $this->listing($s, $this->transport)],
-            'paused'         => [false, fn (User $s) => $this->listing($s, $this->printing, 'unavailable')],
-            'removed'        => [false, fn (User $s) => $this->listing($s, $this->printing)->removeByAdmin()],
-            'deleted'        => [false, fn (User $s) => $this->listing($s, $this->printing)->delete()],
+            'no item'     => [false, fn (User $s) => null],
+            'other category' => [false, fn (User $s) => $this->item($s, $this->transport)],
+            'paused'         => [false, fn (User $s) => $this->item($s, $this->printing, 'unavailable')],
+            'removed'        => [false, fn (User $s) => $this->item($s, $this->printing)->removeByAdmin()],
+            'deleted'        => [false, fn (User $s) => $this->item($s, $this->printing)->delete()],
             'suspended'      => [false, function (User $s) {
-                $this->listing($s, $this->printing);
-                $s->forceFill(['account_status' => 'suspended'])->save();
+                $this->item($s, $this->printing);
+                $s->forceFill(['accountStatus' => 'suspended'])->save();
             }],
         ];
 
@@ -233,18 +233,46 @@ class AcceptUrgentRequestTest extends TestCase
             $setUp($user);
             $seller = $user->student->seller->fresh();
 
-            $this->assertSame($expected, UrgentRequest::matchingSeller($seller)->whereKey($urgentRequest->id)->exists(), "feed: {$label}");
-            $this->assertSame($expected, $urgentRequest->targetSellers()->whereKey($seller->seller_id)->exists(), "targeting: {$label}");
-            $this->assertSame($expected, $urgentRequest->matchesSeller($seller->seller_id), "accept: {$label}");
+            $this->assertSame($expected, UrgentRequest::matchingSeller($seller)->whereKey($urgentRequest->urgentReqID)->exists(), "feed: {$label}");
+            $this->assertSame($expected, $urgentRequest->targetSellers()->whereKey($seller->sellerID)->exists(), "targeting: {$label}");
+            $this->assertSame($expected, $urgentRequest->matchesSeller($seller->sellerID), "accept: {$label}");
         }
 
         // A seller never matches their own request, in any direction.
         $own = $this->urgentRequest($user = $this->student('Seller own', (string) $matric, seller: true), $this->printing);
-        $this->listing($user, $this->printing);
+        $this->item($user, $this->printing);
         $seller = $user->student->seller->fresh();
-        $this->assertFalse(UrgentRequest::matchingSeller($seller)->whereKey($own->id)->exists());
-        $this->assertFalse($own->targetSellers()->whereKey($seller->seller_id)->exists());
-        $this->assertFalse($own->matchesSeller($seller->seller_id));
+        $this->assertFalse(UrgentRequest::matchingSeller($seller)->whereKey($own->urgentReqID)->exists());
+        $this->assertFalse($own->targetSellers()->whereKey($seller->sellerID)->exists());
+        $this->assertFalse($own->matchesSeller($seller->sellerID));
+    }
+
+    /**
+     * A suspended buyer can never pay, so their still-live request drops out
+     * of every seller's feed, targeting and accept - in all three ways in.
+     */
+    public function test_a_suspended_buyers_live_request_can_no_longer_be_accepted(): void
+    {
+        $buyer = $this->student('Arif Iskandar', '2021000001');
+        $user = $this->student('Aina Sofea', '2021000002', seller: true);
+        $this->item($user, $this->printing);
+        $seller = $user->student->seller;
+        $urgentRequest = $this->urgentRequest($buyer);
+
+        $this->assertTrue($urgentRequest->matchesSeller($seller->sellerID));
+
+        $buyer->forceFill(['accountStatus' => 'suspended'])->save();
+
+        $this->assertFalse(UrgentRequest::matchingSeller($seller)->whereKey($urgentRequest->urgentReqID)->exists());
+        $this->assertFalse($urgentRequest->targetSellers()->whereKey($seller->sellerID)->exists());
+        $this->assertFalse($urgentRequest->matchesSeller($seller->sellerID));
+
+        $this->actingAs($user)->post("/urgent-requests/{$urgentRequest->urgentReqID}/accept")
+            ->assertRedirect(route('urgent-requests.available'))
+            ->assertSessionHas('problem', 'This request is no longer available.');
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertSame('active', $urgentRequest->fresh()->urgentReqStatus);
     }
 
     /** Callers other than the controller (seeder, tests) cannot skip the rule. */
@@ -252,12 +280,12 @@ class AcceptUrgentRequestTest extends TestCase
     {
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $user = $this->student('Aina Sofea', '2021000002', seller: true);
-        $listing = $this->listing($user, $this->printing);
+        $item = $this->item($user, $this->printing);
         $seller = $user->student->seller;
         $urgentRequest = $this->urgentRequest($buyer);
 
-        // Another request pauses the listing after this seller was loaded.
-        Listing::findOrFail($listing->id)->markUnavailable();
+        // Another request pauses the item after this seller was loaded.
+        Item::findOrFail($item->itemID)->markUnavailable();
 
         try {
             $urgentRequest->acceptBy($seller);
@@ -267,7 +295,7 @@ class AcceptUrgentRequestTest extends TestCase
         }
 
         $this->assertDatabaseCount('orders', 0);
-        $this->assertSame('active', $urgentRequest->fresh()->status);
+        $this->assertSame('active', $urgentRequest->fresh()->urgentReqStatus);
     }
 
     // --- ACCEPTING ---
@@ -276,39 +304,39 @@ class AcceptUrgentRequestTest extends TestCase
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', seller: true);
         $other = $this->student('Danish Haikal', '2021000003', seller: true);
-        $this->listing($seller, $this->printing);
+        $this->item($seller, $this->printing);
         $urgentRequest = $this->urgentRequest($buyer, price: '7.50');
 
-        $response = $this->actingAs($seller)->post("/urgent-requests/{$urgentRequest->id}/accept", [
+        $response = $this->actingAs($seller)->post("/urgent-requests/{$urgentRequest->urgentReqID}/accept", [
             // None of these client-controlled values belongs to UC24.
-            'agreed_price' => '0.01',
-            'quantity'     => 99,
-            'seller_id'    => $other->id,
-            'status'       => 'completed',
+            'agreedPrice' => '0.01',
+            'orderQuantity'     => 99,
+            'sellerID'    => $other->userID,
+            'orderStatus'       => 'completed',
         ]);
 
         $order = Order::firstOrFail();
         $response->assertRedirect(route('selling.orders.show', $order))
             ->assertSessionHas('status', 'Request accepted. Wait for the buyer to pay RM7.50.');
 
-        $this->assertSame($buyer->id, $order->buyer_id);
-        $this->assertSame($seller->id, $order->seller_id);
-        $this->assertNull($order->listing_id);
-        $this->assertSame($urgentRequest->id, $order->urgent_request_id);
-        $this->assertSame(1, $order->quantity);
-        $this->assertSame('7.50', $order->agreed_price);
-        $this->assertSame('accepted', $order->status);
-        $this->assertSame('closed', $urgentRequest->fresh()->status);
+        $this->assertSame($buyer->userID, $order->buyerID);
+        $this->assertSame($seller->userID, $order->sellerID);
+        $this->assertNull($order->itemID);
+        $this->assertSame($urgentRequest->urgentReqID, $order->urgentReqID);
+        $this->assertSame(1, $order->orderQuantity);
+        $this->assertSame('7.50', $order->agreedPrice);
+        $this->assertSame('accepted', $order->orderStatus);
+        $this->assertSame('closed', $urgentRequest->fresh()->urgentReqStatus);
     }
 
     public function test_the_buyer_sees_who_accepted_and_a_link_to_the_order(): void
     {
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', seller: true);
-        $this->listing($seller, $this->printing);
+        $this->item($seller, $this->printing);
         $urgentRequest = $this->urgentRequest($buyer);
 
-        $this->actingAs($buyer)->get("/urgent-requests/{$urgentRequest->id}")
+        $this->actingAs($buyer)->get("/urgent-requests/{$urgentRequest->urgentReqID}")
             ->assertOk()
             ->assertSee('Waiting for a seller to accept')
             ->assertSee('you pay RM5.00')
@@ -318,17 +346,17 @@ class AcceptUrgentRequestTest extends TestCase
             ->assertSee('js/urgent-request-live.js', false)
             ->assertDontSee('data-stamp', false);
 
-        $this->actingAs($seller)->post("/urgent-requests/{$urgentRequest->id}/accept");
+        $this->actingAs($seller)->post("/urgent-requests/{$urgentRequest->urgentReqID}/accept");
         $order = Order::firstOrFail();
 
-        $this->actingAs($buyer)->get("/urgent-requests/{$urgentRequest->id}")
+        $this->actingAs($buyer)->get("/urgent-requests/{$urgentRequest->urgentReqID}")
             ->assertOk()
             ->assertSee('Aina Sofea accepted')
             // Once accepted, the watcher stops (no active status) and the stamp shows.
             ->assertDontSee('data-live-status="active"', false)
-            ->assertSee('data-stamp="'.$urgentRequest->id.'"', false)
+            ->assertSee('data-stamp="'.$urgentRequest->urgentReqID.'"', false)
             ->assertDontSee('class="live-dial"', false)
-            ->assertSee('Order #'.$order->id.' for RM5.00')
+            ->assertSee('Order #'.$order->orderID.' for RM5.00')
             ->assertSee(route('orders.show', $order), false);
 
         $this->actingAs($buyer)->get('/urgent-requests?filter=closed')
@@ -341,35 +369,35 @@ class AcceptUrgentRequestTest extends TestCase
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $aina = $this->student('Aina Sofea', '2021000002', seller: true);
         $danish = $this->student('Danish Haikal', '2021000003', seller: true);
-        $this->listing($aina, $this->printing);
-        $this->listing($danish, $this->printing);
+        $this->item($aina, $this->printing);
+        $this->item($danish, $this->printing);
         $urgentRequest = $this->urgentRequest($buyer);
 
-        $this->actingAs($aina)->post("/urgent-requests/{$urgentRequest->id}/accept")->assertRedirect();
+        $this->actingAs($aina)->post("/urgent-requests/{$urgentRequest->urgentReqID}/accept")->assertRedirect();
 
-        $this->actingAs($danish)->post("/urgent-requests/{$urgentRequest->id}/accept")
+        $this->actingAs($danish)->post("/urgent-requests/{$urgentRequest->urgentReqID}/accept")
             ->assertRedirect(route('urgent-requests.available'))
             ->assertSessionHas('problem', 'Another seller has already accepted this request.');
 
         $this->assertDatabaseCount('orders', 1);
-        $this->assertSame($aina->id, Order::firstOrFail()->seller_id);
+        $this->assertSame($aina->userID, Order::firstOrFail()->sellerID);
     }
 
     public function test_an_expired_request_cannot_be_accepted(): void
     {
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', seller: true);
-        $this->listing($seller, $this->printing);
+        $this->item($seller, $this->printing);
         $urgentRequest = $this->urgentRequest($buyer);
-        $urgentRequest->forceFill(['expires_at' => now()->subSecond()])->save();
+        $urgentRequest->forceFill(['urgentReqExpiresAt' => now()->subSecond()])->save();
 
-        $this->actingAs($seller)->post("/urgent-requests/{$urgentRequest->id}/accept")
+        $this->actingAs($seller)->post("/urgent-requests/{$urgentRequest->urgentReqID}/accept")
             ->assertRedirect(route('urgent-requests.available'))
             ->assertSessionHas('problem', 'This request has expired.');
 
         $this->assertDatabaseCount('orders', 0);
 
-        $this->actingAs($buyer)->get("/urgent-requests/{$urgentRequest->id}")
+        $this->actingAs($buyer)->get("/urgent-requests/{$urgentRequest->urgentReqID}")
             ->assertOk()
             ->assertSee('No seller accepted in time')
             ->assertSee('Post a new request')
@@ -393,10 +421,10 @@ class AcceptUrgentRequestTest extends TestCase
     {
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', seller: true);
-        $this->listing($seller, $this->printing);
+        $this->item($seller, $this->printing);
         $urgentRequest = $this->urgentRequest($buyer);
 
-        $this->actingAs($seller)->post("/urgent-requests/{$urgentRequest->id}/accept");
+        $this->actingAs($seller)->post("/urgent-requests/{$urgentRequest->urgentReqID}/accept");
         $order = Order::firstOrFail();
 
         $this->actingAs($seller)->get('/selling/orders')
@@ -411,13 +439,13 @@ class AcceptUrgentRequestTest extends TestCase
     {
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', seller: true);
-        $this->listing($seller, $this->printing);
+        $this->item($seller, $this->printing);
         $first = $this->urgentRequest($buyer, $this->printing, 'First matching job');
         $this->urgentRequest($buyer, $this->printing, 'Second matching job');
         $this->urgentRequest($buyer, $this->transport, 'Not a matching job');
         $this->urgentRequest($seller, $this->printing, 'My own job');
         $this->urgentRequest($buyer, $this->printing, 'Expired job')
-            ->forceFill(['expires_at' => now()->subMinute()])->save();
+            ->forceFill(['urgentReqExpiresAt' => now()->subMinute()])->save();
         $this->urgentRequest($buyer, $this->printing, 'Closed job')->close();
 
         // The count and the feed come from the same rule, so they agree.
@@ -430,7 +458,7 @@ class AcceptUrgentRequestTest extends TestCase
             ->assertDontSee('Expired job')
             ->assertDontSee('Closed job');
 
-        $this->actingAs($seller)->post("/urgent-requests/{$first->id}/accept");
+        $this->actingAs($seller)->post("/urgent-requests/{$first->urgentReqID}/accept");
 
         $this->actingAs($seller)->get('/urgent-requests/available')
             ->assertOk()

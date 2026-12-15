@@ -13,12 +13,12 @@ class Admin extends Model
 {
     public $timestamps = false;
 
-    protected $primaryKey = 'admin_id';
+    protected $primaryKey = 'adminID';
 
     public $incrementing = false;
 
     protected $fillable = [
-        'staff_id',
+        'staffID',
     ];
 
     /**
@@ -26,6 +26,6 @@ class Admin extends Model
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'admin_id', 'id');
+        return $this->belongsTo(User::class, 'adminID', 'userID');
     }
 }

@@ -41,14 +41,14 @@
             <tbody>
             @foreach ($urgentRequests as $urgentRequest)
                 <tr>
-                    <td><span class="admin-request-copy"><strong>#{{ $urgentRequest->id }}</strong><small>{{ $urgentRequest->description ?: 'No description supplied.' }}</small></span></td>
-                    <td>{{ $urgentRequest->buyer->user->name }}</td><td><span class="role-pill">{{ $urgentRequest->category->name }}</span></td>
-                    <td>{{ $urgentRequest->compensation === null ? 'Not set' : 'RM'.$urgentRequest->compensation }}</td>
+                    <td><span class="admin-request-copy"><strong>#{{ $urgentRequest->urgentReqID }}</strong><small>{{ $urgentRequest->urgentReqDesc ?: 'No description supplied.' }}</small></span></td>
+                    <td>{{ $urgentRequest->buyer->user->userName }}</td><td><span class="role-pill">{{ $urgentRequest->category->categoryName }}</span></td>
+                    <td>{{ $urgentRequest->urgentReqCompensation === null ? 'Not set' : 'RM'.$urgentRequest->urgentReqCompensation }}</td>
                     <td>@include('partials.admin-urgent-request-status', ['urgentRequest' => $urgentRequest])</td>
                     <td>
                         @if ($urgentRequest->order)
-                            {{ $urgentRequest->order->seller->user->name }}
-                            &middot; <a href="{{ route('admin.orders.show', $urgentRequest->order) }}">Order #{{ $urgentRequest->order->id }}</a>
+                            {{ $urgentRequest->order->seller->user->userName }}
+                            &middot; <a href="{{ route('admin.orders.show', $urgentRequest->order) }}">Order #{{ $urgentRequest->order->orderID }}</a>
                         @else
                             &mdash;
                         @endif

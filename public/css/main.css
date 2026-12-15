@@ -127,6 +127,11 @@ img {
  */
 html {
     scrollbar-gutter: stable;
+    /* Every rem size grows by this much (16px -> 17.5px). Most labels were
+       0.7-0.8rem, which read as 11-13px and was hard to read on a laptop
+       (15 December 2026). A percentage still honours the browser's own text
+       size setting, which a fixed px value would override. */
+    font-size: 109.375%;
 }
 
 /*
@@ -671,11 +676,11 @@ h3 {
 
 /* --- CATEGORY COLOURS --- */
 /*
- | Each category has a quiet colour pair for the place where a listing has no
+ | Each category has a quiet colour pair for the place where an item has no
  | photo, so a feed of icon panels is not one repeated peach box. The class is
  | cat-{categories.icon}; a category added later without its own pair falls
  | back to the peach "picture panel" colour (23 Nov 2026).
- | Used by listing cards, listing detail, My listings, order rows and the stall.
+ | Used by item cards, item detail, My items, order rows and the stall.
  */
 .cat-food  { --cat-bg: #ffeadb; --cat-ink: #b5470f; }
 .cat-print { --cat-bg: #e4ecff; --cat-ink: #2a4fae; }
@@ -731,9 +736,9 @@ input[type="file"].input-field::file-selector-button {
  | without the feature simply loads the page as before.
  |
  | Elements given a view-transition-name are moved on their own instead of
- | blended: the header stays still, and a listing's picture grows from its
- | card into the listing page (listing-card / listings/show give each
- | picture the same name, listing-{id}).
+ | blended: the header stays still, and an item's picture grows from its
+ | card into the item page (item-card / items/show give each
+ | picture the same name, item-{id}).
  */
 @view-transition {
     navigation: auto;

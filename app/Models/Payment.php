@@ -18,26 +18,28 @@ class Payment extends Model
 {
     public $timestamps = false;
 
+    protected $primaryKey = 'paymentID';
+
     /**
      * The receipt is the only thing the buyer supplies. There is deliberately
-     * no amount column: the sum owed is quantity x agreed_price on the order,
+     * no amount column: the sum owed is quantity x agreedPrice on the order,
      * and a buyer-entered figure would be an unverified claim that could
      * contradict it.
      */
     protected $fillable = [
-        'receipt_path',
+        'receiptPath',
     ];
 
     protected function casts(): array
     {
         return [
-            'verified_at' => 'datetime',
+            'paymentVerifiedAt' => 'datetime',
         ];
     }
 
     public function order(): BelongsTo
     {
-        return $this->belongsTo(Order::class, 'order_id', 'id');
+        return $this->belongsTo(Order::class, 'orderID', 'orderID');
     }
 
     /**
@@ -64,7 +66,7 @@ class Payment extends Model
 
     /**
      * The transfer did not arrive, or the amount was wrong. The buyer uploads
-     * again, overwriting this row — the unique key on order_id means there is
+     * again, overwriting this row — the unique key on orderID means there is
      * only ever one payment record per order.
      */
     public function reject(?string $receiptVersion = null): void
@@ -78,10 +80,10 @@ class Payment extends Model
         DB::transaction(function () use ($approve, $receiptVersion) {
             // Always lock the order first. Cancellation and receipt uploads
             // use the same lock, so they cannot slip between this check and save.
-            $order = Order::whereKey($this->order_id)->lockForUpdate()->firstOrFail();
+            $order = Order::whereKey($this->orderID)->lockForUpdate()->firstOrFail();
             $payment = $order->payment()->lockForUpdate()->firstOrFail();
 
-            if ($order->status !== 'accepted' || ! $payment->isPending()) {
+            if ($order->orderStatus !== 'accepted' || ! $payment->isPending()) {
                 throw new RuntimeException('Only a pending receipt on an accepted order can be reviewed.');
             }
 
@@ -91,8 +93,8 @@ class Payment extends Model
                 throw new RuntimeException('The receipt has changed. Reload this order and check the latest receipt.');
             }
 
-            $payment->status = $approve ? 'verified' : 'rejected';
-            $payment->verified_at = $approve ? now() : null;
+            $payment->paymentStatus = $approve ? 'verified' : 'rejected';
+            $payment->paymentVerifiedAt = $approve ? now() : null;
             $payment->save();
 
             if ($approve) {
@@ -105,7 +107,7 @@ class Payment extends Model
 
     public function receiptVersion(): string
     {
-        return hash('sha256', $this->receipt_path);
+        return hash('sha256', $this->receiptPath);
     }
 
     /**
@@ -127,24 +129,24 @@ class Payment extends Model
      */
     public function replaceReceipt(string $path): void
     {
-        $this->receipt_path = $path;
-        $this->status       = 'pending';
-        $this->verified_at  = null;
+        $this->receiptPath = $path;
+        $this->paymentStatus = 'pending';
+        $this->paymentVerifiedAt  = null;
         $this->save();
     }
 
     public function isPending(): bool
     {
-        return $this->status === 'pending';
+        return $this->paymentStatus === 'pending';
     }
 
     public function isVerified(): bool
     {
-        return $this->status === 'verified';
+        return $this->paymentStatus === 'verified';
     }
 
     public function isRejected(): bool
     {
-        return $this->status === 'rejected';
+        return $this->paymentStatus === 'rejected';
     }
 }

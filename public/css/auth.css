@@ -59,7 +59,7 @@ body:has(.auth-scene) .site-footer {
     margin-top: 20px;
 }
 
-/* "11 listings from 4 sellers, open now." under the form. */
+/* "11 items from 4 sellers, open now." under the form. */
 .auth-live {
     display: flex;
     align-items: center;

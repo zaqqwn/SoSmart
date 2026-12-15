@@ -62,11 +62,11 @@ class VerifyOtpController extends Controller
             ]);
         }
 
-        $user = User::where('email', $email)->firstOrFail();
+        $user = User::where('userEmail', $email)->firstOrFail();
 
         // Guarded against mass assignment, so both are set explicitly.
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
         $request->session()->forget(self::SESSION_KEY);
@@ -87,7 +87,7 @@ class VerifyOtpController extends Controller
             return redirect()->route('register');
         }
 
-        $user = User::where('email', $email)->firstOrFail();
+        $user = User::where('userEmail', $email)->firstOrFail();
 
         self::sendCode($this->otp, $user);
 
@@ -100,8 +100,8 @@ class VerifyOtpController extends Controller
      */
     public static function sendCode(EmailOtp $otp, User $user): void
     {
-        $code = $otp->issue($user->email);
+        $code = $otp->issue($user->userEmail);
 
-        Mail::to($user->email)->send(new OtpMail($code, $user->name));
+        Mail::to($user->userEmail)->send(new OtpMail($code, $user->userName));
     }
 }

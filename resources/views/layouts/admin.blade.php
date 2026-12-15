@@ -49,9 +49,9 @@
                 </a>
 
                 <span class="admin-menu-label admin-menu-label-spaced">Marketplace</span>
-                <a href="{{ route('admin.listings.index') }}"
-                   class="admin-menu-link @if (request()->routeIs('admin.listings.*')) is-active @endif"
-                   @if (request()->routeIs('admin.listings.*')) aria-current="page" @endif>
+                <a href="{{ route('admin.items.index') }}"
+                   class="admin-menu-link @if (request()->routeIs('admin.items.*')) is-active @endif"
+                   @if (request()->routeIs('admin.items.*')) aria-current="page" @endif>
                     @include('partials.ui-icon', ['name' => 'store'])
                     Products &amp; services
                 </a>

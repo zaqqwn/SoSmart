@@ -61,7 +61,7 @@
             <tbody>
                 @foreach ($users as $user)
                     @php
-                        $initials = collect(preg_split('/\s+/', trim($user->name)))
+                        $initials = collect(preg_split('/\s+/', trim($user->userName)))
                             ->filter()
                             ->take(2)
                             ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
@@ -72,14 +72,14 @@
                             <div class="admin-user-cell">
                                 <span class="admin-avatar">{{ $initials }}</span>
                                 <span>
-                                    <strong>{{ $user->name }}</strong>
-                                    <small>{{ $user->email }}</small>
+                                    <strong>{{ $user->userName }}</strong>
+                                    <small>{{ $user->userEmail }}</small>
                                 </span>
                             </div>
                         </td>
                         <td>
                             <span class="admin-identifier">
-                                {{ $user->isStudent() ? $user->student?->matric_no : $user->admin?->staff_id }}
+                                {{ $user->isStudent() ? $user->student?->matricNo : $user->admin?->staffID }}
                             </span>
                         </td>
                         <td>
@@ -92,7 +92,7 @@
                                 @endif
                             </div>
                         </td>
-                        <td>@include('partials.account-status', ['status' => $user->account_status])</td>
+                        <td>@include('partials.account-status', ['status' => $user->accountStatus])</td>
                         <td class="admin-table-action">
                             <a href="{{ route('admin.users.show', $user) }}" class="btn btn-secondary btn-small">
                                 View profile

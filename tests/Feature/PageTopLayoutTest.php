@@ -24,22 +24,22 @@ class PageTopLayoutTest extends TestCase
         parent::setUp();
 
         $this->printing = Category::create([
-            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
         ]);
     }
 
     private function student(string $name, string $email, string $matric, ?string $qr = null): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'secret1234']);
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $student = $user->student()->create(['matric_no' => $matric]);
+        $student = $user->student()->create(['matricNo' => $matric]);
         $student->buyer()->create([]);
 
         if ($qr !== null) {
-            $student->seller()->create(['qr_code_path' => $qr]);
+            $student->seller()->create(['qrCodePath' => $qr]);
         }
 
         return $user->refresh();
@@ -84,15 +84,15 @@ class PageTopLayoutTest extends TestCase
         // pattern stops at the first </svg>, so it cannot match across links.
         $current = fn (string $label) => '/aria-current="page"\s*>\s*<svg(?:(?!<\/svg>).)*<\/svg>\s*'.$label.'/s';
 
-        $listings = $this->actingAs($seller)->get('/selling')->assertOk()
-            ->assertSee('<h1>My listings</h1>', false)
+        $items = $this->actingAs($seller)->get('/selling')->assertOk()
+            ->assertSee('<h1>My items</h1>', false)
             ->getContent();
-        $this->assertMatchesRegularExpression($current('My listings'), $listings);
-        $this->assertDoesNotMatchRegularExpression($current('Incoming orders'), $listings);
+        $this->assertMatchesRegularExpression($current('My items'), $items);
+        $this->assertDoesNotMatchRegularExpression($current('Incoming orders'), $items);
 
         $orders = $this->actingAs($seller)->get('/selling/orders')->assertOk()->getContent();
         $this->assertMatchesRegularExpression($current('Incoming orders'), $orders);
-        $this->assertDoesNotMatchRegularExpression($current('My listings'), $orders);
+        $this->assertDoesNotMatchRegularExpression($current('My items'), $orders);
     }
 
     public function test_a_buyer_who_does_not_sell_gets_no_lone_urgent_tab(): void
@@ -115,9 +115,9 @@ class PageTopLayoutTest extends TestCase
                 ->assertSeeInOrder(['subnav-urgent-request', 'urgent-request-hero'], false);
         }
 
-        $urgentRequest = UrgentRequest::raise($seller->student->buyer, $this->printing->id, '5.00', 'Need 20 pages.');
+        $urgentRequest = UrgentRequest::raise($seller->student->buyer, $this->printing->categoryID, '5.00', 'Need 20 pages.');
 
-        $this->actingAs($seller)->get("/urgent-requests/{$urgentRequest->id}")->assertOk()
+        $this->actingAs($seller)->get("/urgent-requests/{$urgentRequest->urgentReqID}")->assertOk()
             ->assertDontSee('class="subnav', false)
             ->assertSee('My urgent requests');
     }

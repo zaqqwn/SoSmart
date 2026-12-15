@@ -18,19 +18,19 @@ class LoginTest extends TestCase
     private function student(string $status = 'verified'): User
     {
         $user = User::create([
-            'name'     => 'Aina Sofea',
-            'email'    => 'aina@student.uitm.edu.my',
-            'password' => 'secret1234',
+            'userName'     => 'Aina Sofea',
+            'userEmail'    => 'aina@student.uitm.edu.my',
+            'userPass' => 'secret1234',
         ]);
 
-        $user->account_status = $status;
+        $user->accountStatus = $status;
 
         if ($status === 'verified') {
-            $user->email_verified_at = now();
+            $user->userVerifiedAt = now();
         }
 
         $user->save();
-        $user->student()->create(['matric_no' => '2021456789'])->buyer()->create([]);
+        $user->student()->create(['matricNo' => '2021456789'])->buyer()->create([]);
 
         return $user;
     }
@@ -40,8 +40,8 @@ class LoginTest extends TestCase
         $user = $this->student();
 
         $this->post('/login', [
-            'email'    => 'aina@student.uitm.edu.my',
-            'password' => 'secret1234',
+            'userEmail'    => 'aina@student.uitm.edu.my',
+            'userPass' => 'secret1234',
         ])->assertRedirect('/browse');
 
         $this->assertAuthenticatedAs($user);
@@ -50,22 +50,22 @@ class LoginTest extends TestCase
     public function test_a_verified_admin_is_sent_to_the_admin_workspace(): void
     {
         $admin = User::create([
-            'name' => 'Encik Rahman',
-            'email' => 'rahman@uitm.edu.my',
-            'password' => 'secret1234',
+            'userName' => 'Encik Rahman',
+            'userEmail' => 'rahman@uitm.edu.my',
+            'userPass' => 'secret1234',
         ]);
         $admin->role = 'admin';
-        $admin->account_status = 'verified';
-        $admin->email_verified_at = now();
+        $admin->accountStatus = 'verified';
+        $admin->userVerifiedAt = now();
         $admin->save();
-        $admin->admin()->create(['staff_id' => 'STAFF001']);
+        $admin->admin()->create(['staffID' => 'STAFF001']);
 
         // Even an intended student URL must not override the admin workspace.
         $this->get('/browse')->assertRedirect('/login');
 
         $this->post('/login', [
-            'email' => 'rahman@uitm.edu.my',
-            'password' => 'secret1234',
+            'userEmail' => 'rahman@uitm.edu.my',
+            'userPass' => 'secret1234',
         ])->assertRedirect('/admin');
 
         $this->assertAuthenticatedAs($admin);
@@ -76,9 +76,9 @@ class LoginTest extends TestCase
         $this->student();
 
         $this->post('/login', [
-            'email'    => 'aina@student.uitm.edu.my',
-            'password' => 'wrong-password',
-        ])->assertSessionHasErrors('email');
+            'userEmail'    => 'aina@student.uitm.edu.my',
+            'userPass' => 'wrong-password',
+        ])->assertSessionHasErrors('userEmail');
 
         $this->assertGuest();
     }
@@ -88,19 +88,19 @@ class LoginTest extends TestCase
         $this->student();
 
         $unknown = $this->post('/login', [
-            'email'    => 'nobody@student.uitm.edu.my',
-            'password' => 'secret1234',
-        ])->assertSessionHasErrors('email');
+            'userEmail'    => 'nobody@student.uitm.edu.my',
+            'userPass' => 'secret1234',
+        ])->assertSessionHasErrors('userEmail');
 
         $wrongPassword = $this->from('/login')->post('/login', [
-            'email'    => 'aina@student.uitm.edu.my',
-            'password' => 'wrong-password',
-        ])->assertSessionHasErrors('email');
+            'userEmail'    => 'aina@student.uitm.edu.my',
+            'userPass' => 'wrong-password',
+        ])->assertSessionHasErrors('userEmail');
 
         // Identical wording, so a stranger cannot enumerate valid addresses.
         $this->assertSame(
-            $unknown->getSession()->get('errors')->first('email'),
-            $wrongPassword->getSession()->get('errors')->first('email'),
+            $unknown->getSession()->get('errors')->first('userEmail'),
+            $wrongPassword->getSession()->get('errors')->first('userEmail'),
         );
     }
 
@@ -111,8 +111,8 @@ class LoginTest extends TestCase
         $this->student('unverified');
 
         $this->post('/login', [
-            'email'    => 'aina@student.uitm.edu.my',
-            'password' => 'secret1234',
+            'userEmail'    => 'aina@student.uitm.edu.my',
+            'userPass' => 'secret1234',
         ])->assertRedirect('/verify');
 
         // Correct credentials, but the account is not usable yet.
@@ -127,9 +127,9 @@ class LoginTest extends TestCase
         $this->student('suspended');
 
         $this->post('/login', [
-            'email'    => 'aina@student.uitm.edu.my',
-            'password' => 'secret1234',
-        ])->assertSessionHasErrors('email');
+            'userEmail'    => 'aina@student.uitm.edu.my',
+            'userPass' => 'secret1234',
+        ])->assertSessionHasErrors('userEmail');
 
         $this->assertGuest();
 
@@ -145,8 +145,8 @@ class LoginTest extends TestCase
         $before = session()->getId();
 
         $this->post('/login', [
-            'email'    => 'aina@student.uitm.edu.my',
-            'password' => 'secret1234',
+            'userEmail'    => 'aina@student.uitm.edu.my',
+            'userPass' => 'secret1234',
         ]);
 
         // Defeats session fixation.

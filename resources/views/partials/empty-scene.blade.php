@@ -4,7 +4,7 @@
 
     Expects: $scene - which drawing:
         'bag'       My orders: an empty plastic takeaway bag
-        'stall'     My listings: your stall, its hooks still empty
+        'stall'     My items: your stall, its hooks still empty
         'bell'      Incoming orders: your stall, with a bell on the counter
         'tag'       No search results: a blank price tag, "RM ?"
         'megaphone' Urgent requests: the megaphone lying down, asleep

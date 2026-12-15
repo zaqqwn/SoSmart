@@ -15,8 +15,8 @@
     Accepted" as text, and order rows have their status badge. Styles live in
     orders.css (ORDER LIGHTS), which both order families load.
 
-    Times: only three stages have one in the database (order_date,
-    payments.verified_at, delivered_at). Accepted and Done have none, so
+    Times: only three stages have one in the database (orderDate,
+    payments.paymentVerifiedAt, orderDeliveredAt). Accepted and Done have none, so
     their bulbs show none rather than an invented time.
 --}}
 @php
@@ -24,10 +24,10 @@
     $yours = $yours ?? false;
 
     $stages = [
-        'pending'     => ['Placed',    $order->order_date],
+        'pending'     => ['Placed',    $order->orderDate],
         'accepted'    => ['Accepted',  null],
-        'in_progress' => ['Paid',      $order->payment?->verified_at],
-        'delivered'   => ['Delivered', $order->delivered_at],
+        'in_progress' => ['Paid',      $order->payment?->paymentVerifiedAt],
+        'delivered'   => ['Delivered', $order->orderDeliveredAt],
         'completed'   => ['Done',      null],
     ];
 

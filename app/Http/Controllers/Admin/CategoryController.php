@@ -22,8 +22,8 @@ class CategoryController extends Controller
     {
         return view('admin.categories.index', [
             'categories' => Category::query()
-                ->withCount(['listings', 'urgentRequests'])
-                ->orderBy('name')
+                ->withCount(['items', 'urgentRequests'])
+                ->orderBy('categoryName')
                 ->get(),
             'icons' => self::ICONS,
         ]);
@@ -33,25 +33,25 @@ class CategoryController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $this->validateCategory($request);
-        $slug = Str::slug($validated['name']);
+        $slug = Str::slug($validated['categoryName']);
 
         if ($slug === '') {
             throw ValidationException::withMessages([
-                'name' => 'Enter a category name containing letters or numbers.',
+                'categoryName' => 'Enter a category name containing letters or numbers.',
             ]);
         }
 
-        if (Category::where('slug', $slug)->exists()) {
+        if (Category::where('categorySlug', $slug)->exists()) {
             throw ValidationException::withMessages([
-                'name' => 'A category with this URL name already exists.',
+                'categoryName' => 'A category with this URL name already exists.',
             ]);
         }
 
         Category::create([
-            'name' => $validated['name'],
-            'slug' => $slug,
-            'icon' => $validated['icon'],
-            'type' => $validated['type'],
+            'categoryName' => $validated['categoryName'],
+            'categorySlug' => $slug,
+            'categoryIcon' => $validated['categoryIcon'],
+            'categoryType' => $validated['categoryType'],
         ]);
 
         return redirect()->route('admin.categories.index')->with('status', 'Category created.');
@@ -60,12 +60,12 @@ class CategoryController extends Controller
     // --- EDIT DISPLAY DETAILS WITHOUT BREAKING OLD URLS ---
     public function update(Request $request, Category $category): RedirectResponse
     {
-        $validated = $this->validateCategory($request, $category, 'category'.$category->id);
+        $validated = $this->validateCategory($request, $category, 'category'.$category->categoryID);
 
         $category->update([
-            'name' => $validated['name'],
-            'icon' => $validated['icon'],
-            'type' => $validated['type'],
+            'categoryName' => $validated['categoryName'],
+            'categoryIcon' => $validated['categoryIcon'],
+            'categoryType' => $validated['categoryType'],
         ]);
 
         return redirect()->route('admin.categories.index')->with('status', 'Category updated. Its URL stayed the same.');
@@ -78,16 +78,16 @@ class CategoryController extends Controller
 
         try {
             $deleted = DB::transaction(function () use ($category) {
-                $locked = Category::query()->lockForUpdate()->findOrFail($category->id);
+                $locked = Category::query()->lockForUpdate()->findOrFail($category->categoryID);
 
-                if ($locked->listings()->exists() || $locked->urgentRequests()->exists()) {
+                if ($locked->items()->exists() || $locked->urgentRequests()->exists()) {
                     return false;
                 }
 
                 return (bool) $locked->delete();
             });
         } catch (QueryException $exception) {
-            // A listing/urgent request may have been created after the check but
+            // An item/urgent request may have been created after the check but
             // before DELETE. The foreign key is the final source of truth.
             if ((int) ($exception->errorInfo[1] ?? 0) !== 1451) {
                 throw $exception;
@@ -97,7 +97,7 @@ class CategoryController extends Controller
         if (! $deleted) {
             return redirect()->route('admin.categories.index')->with(
                 'problem',
-                'This category is already used by a listing or urgent request, so it cannot be deleted.'
+                'This category is already used by an item or urgent request, so it cannot be deleted.'
             );
         }
 
@@ -111,21 +111,21 @@ class CategoryController extends Controller
     ): array
     {
         $rules = [
-            'name' => [
+            'categoryName' => [
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('categories', 'name')->ignore($category?->id),
+                Rule::unique('categories', 'categoryName')->ignore($category?->categoryID, 'categoryID'),
             ],
-            'type' => ['required', Rule::in(['service', 'product'])],
-            'icon' => ['required', Rule::in(self::ICONS)],
+            'categoryType' => ['required', Rule::in(['service', 'product'])],
+            'categoryIcon' => ['required', Rule::in(self::ICONS)],
         ];
 
         $messages = [
-            'name.required' => 'Enter a category name.',
-            'name.unique' => 'That category name is already in use.',
-            'type.in' => 'Choose service or product.',
-            'icon.in' => 'Choose one of the available category icons.',
+            'categoryName.required' => 'Enter a category name.',
+            'categoryName.unique' => 'That category name is already in use.',
+            'categoryType.in' => 'Choose service or product.',
+            'categoryIcon.in' => 'Choose one of the available category icons.',
         ];
 
         return $errorBag === null

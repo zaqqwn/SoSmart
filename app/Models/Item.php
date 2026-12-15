@@ -13,41 +13,54 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * because the ordering flow is identical; categories.type records which is
  * which.
  *
- * SoftDeletes: a seller's Delete only stamps deleted_at. Every ordinary query
+ * SoftDeletes: a seller's Delete only stamps itemDeletedAt. Every ordinary query
  * (browse, the seller's own list, urgent request matching, admin directory) then
  * skips the row automatically, while orders still reach it for history.
  */
-class Listing extends Model
+class Item extends Model
 {
     use SoftDeletes;
 
     public $timestamps = false;
 
+    protected $primaryKey = 'itemID';
+
+    /** The soft-delete stamp is itemDeletedAt, not Laravel's default deleted_at. */
+    public const DELETED_AT = 'itemDeletedAt';
+
     /*
-     | The only reasons a listing can refuse an order (see orderRefusalFor()).
-     | "Withdrawn" covers every way the listing left the market: the seller
+     | The only reasons an item can refuse an order (see orderRefusalFor()).
+     | "Withdrawn" covers every way the item left the market: the seller
      | paused it, the seller deleted it, or an administrator removed it.
      */
     public const REFUSED_OWN                = 'own';
     public const REFUSED_WITHDRAWN          = 'withdrawn';
     public const REFUSED_SELLER_UNAVAILABLE = 'seller_unavailable';
 
+    /*
+     | Not about the item: the buyer's own account was suspended while the
+     | checkout request was already in flight. Order::fromItem() checks it
+     | on the share-locked account row; the active-account middleware ends the
+     | session on the next request.
+     */
+    public const REFUSED_BUYER_INACTIVE     = 'buyer_inactive';
+
     /**
-     * `seller_id` is absent deliberately. Listings are created through the
-     * owning seller ($seller->listings()->create([...])), so the owner comes
+     * `sellerID` is absent deliberately. Items are created through the
+     * owning seller ($seller->items()->create([...])), so the owner comes
      * from the authenticated user and can never arrive in a request.
      *
-     * `category_id` IS fillable — the seller genuinely chooses it, and the
+     * `categoryID` IS fillable — the seller genuinely chooses it, and the
      * foreign key rejects any value that is not a real category.
      */
     protected $fillable = [
-        'category_id',
-        'title',
-        'description',
-        'price',
-        'price_unit',
-        'image_path',
-        'availability_status',
+        'categoryID',
+        'itemTitle',
+        'itemDesc',
+        'itemPrice',
+        'itemPriceUnit',
+        'itemImage',
+        'availabilityStatus',
     ];
 
     protected function casts(): array
@@ -56,7 +69,7 @@ class Listing extends Model
         // to float here would reintroduce exactly the rounding error the
         // DECIMAL column was chosen to avoid, so it stays a fixed-point string.
         return [
-            'price' => 'decimal:2',
+            'itemPrice' => 'decimal:2',
         ];
     }
 
@@ -68,22 +81,22 @@ class Listing extends Model
 
     public function seller(): BelongsTo
     {
-        return $this->belongsTo(Seller::class, 'seller_id', 'seller_id');
+        return $this->belongsTo(Seller::class, 'sellerID', 'sellerID');
     }
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Category::class, 'category_id', 'id');
+        return $this->belongsTo(Category::class, 'categoryID', 'categoryID');
     }
 
     public function orders(): HasMany
     {
-        return $this->hasMany(Order::class, 'listing_id', 'id');
+        return $this->hasMany(Order::class, 'itemID', 'itemID');
     }
 
     public function options(): HasMany
     {
-        return $this->hasMany(ListingOption::class)->orderBy('id');
+        return $this->hasMany(ItemOption::class, 'itemID', 'itemID')->orderBy('itemOptionID');
     }
 
     /** Uses an eager-loaded count/collection when available to avoid N+1 queries. */
@@ -108,37 +121,37 @@ class Listing extends Model
 
     public function scopeAvailable(Builder $query): Builder
     {
-        return $query->where('availability_status', 'available')
-            ->where('moderation_status', 'visible')
-            ->whereHas('seller.user', fn (Builder $user) => $user->where('account_status', 'verified'));
+        return $query->where('availabilityStatus', 'available')
+            ->where('moderationStatus', 'visible')
+            ->whereHas('seller.user', fn (Builder $user) => $user->where('accountStatus', 'verified'));
     }
 
     public function scopeInCategory(Builder $query, int $categoryId): Builder
     {
-        return $query->where('category_id', $categoryId);
+        return $query->where('categoryID', $categoryId);
     }
 
     /**
-     * Keyword search across the listing's own text and the seller's name, so
+     * Keyword search across the item's own text and the seller's name, so
      * "Danish" finds everything Danish is offering.
      *
      * The outer closure groups the OR conditions. Without it a later
-     * ->where('availability_status', 'available') would bind to the last OR
-     * branch instead of the whole query, and withdrawn listings would leak
+     * ->where('availabilityStatus', 'available') would bind to the last OR
+     * branch instead of the whole query, and withdrawn items would leak
      * into the results.
      *
      * The seller's name is not a column on this table - it lives on `users`,
      * two levels up the hierarchy. orWhereHas compiles to an EXISTS subquery
-     * rather than a join, so a listing is still returned only once however
+     * rather than a join, so an item is still returned only once however
      * the match was made.
      */
     public function scopeSearch(Builder $query, string $term): Builder
     {
         return $query->where(function (Builder $q) use ($term) {
-            $q->where('title', 'like', "%{$term}%")
-              ->orWhere('description', 'like', "%{$term}%")
+            $q->where('itemTitle', 'like', "%{$term}%")
+              ->orWhere('itemDesc', 'like', "%{$term}%")
               ->orWhereHas('seller.user', function (Builder $user) use ($term) {
-                  $user->where('name', 'like', "%{$term}%");
+                  $user->where('userName', 'like', "%{$term}%");
               });
         });
     }
@@ -151,7 +164,7 @@ class Listing extends Model
 
     public function isAvailable(): bool
     {
-        return $this->availability_status === 'available';
+        return $this->availabilityStatus === 'available';
     }
 
     /** Account suspension blocks new sales; urgent request opt-out does not. */
@@ -161,18 +174,18 @@ class Listing extends Model
     }
 
     /**
-     * UC10 Place Order: the one rule for "can this person order this listing?".
+     * UC10 Place Order: the one rule for "can this person order this item?".
      * Returns null when they can, otherwise one REFUSED_* reason.
      *
-     * The listing page asks it to choose the form or a notice, and
-     * Order::fromListing() asks it again on the locked row, so the page and
+     * The item page asks it to choose the form or a notice, and
+     * Order::fromItem() asks it again on the locked row, so the page and
      * the checkout can never disagree. $buyerId may be null for a visitor.
-     * seller_id, buyer_id and users.id are the same value at every level of
+     * sellerID, buyerID and users.id are the same value at every level of
      * the hierarchy, so comparing them needs no join.
      */
     public function orderRefusalFor(?int $buyerId): ?string
     {
-        if ($buyerId !== null && (int) $this->seller_id === $buyerId) {
+        if ($buyerId !== null && (int) $this->sellerID === $buyerId) {
             return self::REFUSED_OWN;
         }
 
@@ -189,49 +202,77 @@ class Listing extends Model
 
     public function isRemovedByAdmin(): bool
     {
-        return $this->moderation_status === 'removed';
+        return $this->moderationStatus === 'removed';
+    }
+
+    /**
+     * UC28: why an administrator may not remove this item yet, or null.
+     *
+     * Removal waits until no order on it is still in play (pending,
+     * accepted, in_progress or delivered). Otherwise the seller could keep
+     * accepting and fulfilling orders on content that was taken down, and
+     * the buyer's order would sit on an item nobody can see. The admin page
+     * asks this to hide the button; removeByAdmin() asks it again under the
+     * row lock, which Order::fromItem() also takes, so no order can slip
+     * in between the check and the save.
+     */
+    public function removalBlockReason(): ?string
+    {
+        $open = $this->orders()->open()->count();
+
+        if ($open === 0) {
+            return null;
+        }
+
+        return "This item has {$open} open ".($open === 1 ? 'order' : 'orders')
+            .'. Remove it once every order is completed or cancelled.';
     }
 
     /** Hide prohibited content without destroying transaction history. */
     public function removeByAdmin(): void
     {
-        $this->moderation_status = 'removed';
+        $reason = $this->removalBlockReason();
+        if ($reason !== null) {
+            throw new \RuntimeException($reason);
+        }
+
+        $this->moderationStatus = 'removed';
         $this->save();
     }
 
     /** Undo a moderation mistake; the seller's own availability is preserved. */
     public function restoreByAdmin(): void
     {
-        $this->moderation_status = 'visible';
+        $this->moderationStatus = 'visible';
         $this->save();
     }
 
     /**
-     * Pause: the listing stays in the seller's list and can be resumed.
+     * Pause: the item stays in the seller's list and can be resumed.
      * Deleting (soft delete) is the permanent withdrawal.
      */
     public function markUnavailable(): void
     {
-        $this->update(['availability_status' => 'unavailable']);
+        $this->update(['availabilityStatus' => 'unavailable']);
     }
 
     public function markAvailable(): void
     {
         if ($this->isRemovedByAdmin()) {
-            throw new \RuntimeException('An administrator removed this listing. It cannot be republished.');
+            throw new \RuntimeException('An administrator removed this item. It cannot be republished.');
         }
 
-        $this->update(['availability_status' => 'available']);
+        $this->update(['availabilityStatus' => 'available']);
     }
 
     /**
-     * "RM5.00 per delivery". price_unit is a label, not a number, so it is
+     * "RM5.00 per delivery". itemPriceUnit is a label, not a number, so it is
      * only ever concatenated — never used in arithmetic.
      */
     public function displayPrice(): string
     {
         return ($this->hasOptions() ? 'From ' : '')
-            .'RM'.$this->price
-            .($this->price_unit ? ' '.$this->price_unit : '');
+            .'RM'.$this->itemPrice
+            .($this->itemPriceUnit ? ' '.$this->itemPriceUnit : '');
     }
 }

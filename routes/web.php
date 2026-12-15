@@ -7,34 +7,33 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\UrgentRequestMonitorController as AdminUrgentRequestController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
-use App\Http\Controllers\Admin\ListingModerationController as AdminListingController;
+use App\Http\Controllers\Admin\ItemModerationController as AdminItemController;
 use App\Http\Controllers\Admin\ReviewModerationController as AdminReviewController;
 use App\Http\Controllers\Admin\TransactionController as AdminTransactionController;
 use App\Http\Controllers\AvailableUrgentRequestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\UrgentRequestController;
-use App\Http\Controllers\ListingController;
+use App\Http\Controllers\ItemController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReviewController;
-// Aliased: there are two ListingController classes, one for browsing and one
-// for the seller's own listings.
-use App\Http\Controllers\Seller\ListingController as SellerListingController;
+// Aliased: there are two ItemController classes, one for browsing and one
+// for the seller's own items.
+use App\Http\Controllers\Seller\ItemController as SellerItemController;
 use App\Http\Controllers\Seller\OrderController as SellerOrderController;
 use App\Http\Controllers\Seller\PaymentController as SellerPaymentController;
 use Illuminate\Support\Facades\Route;
 
 // Invalid identifiers are a 404 instead of reaching an integer controller argument.
 Route::pattern('order', '[0-9]+');
-Route::pattern('listing', '[0-9]+');
+Route::pattern('item', '[0-9]+');
 Route::pattern('urgentRequest', '[0-9]+');
 Route::pattern('response', '[0-9]+');
 Route::pattern('user', '[0-9]+');
 Route::pattern('review', '[0-9]+');
 
-// The landing page shows the newest real listings, so it needs a controller.
+// The landing page shows the newest real items, so it needs a controller.
 Route::get('/', HomeController::class)->name('home');
 
 // Development only: the landing flythrough blockout (Step 1). Registered only when
@@ -79,18 +78,12 @@ Route::middleware('guest')->group(function () {
  | inside this group.
  */
 Route::middleware(['auth', 'active'])->group(function () {
-    Route::post('/notifications/push/status', [PushSubscriptionController::class, 'status'])
-        ->middleware('throttle:30,1')->name('push.status');
-    Route::post('/notifications/push/subscribe', [PushSubscriptionController::class, 'store'])
-        ->middleware('throttle:10,1')->name('push.subscribe');
-    Route::post('/notifications/push/unsubscribe', [PushSubscriptionController::class, 'destroy'])
-        ->middleware('throttle:10,1')->name('push.unsubscribe');
-    // Phone (push) notification setup lives on the Profile page; there is no
-    // in-app notification inbox.
+    // There is no in-app notification inbox and no phone notifications: every
+    // event shows on the page where the user acts on it.
 
     // UC09 View Product and Service (list + details).
-    Route::get('/browse', [ListingController::class, 'index'])->name('browse');
-    Route::get('/listings/{listing}', [ListingController::class, 'show'])->name('listings.show');
+    Route::get('/browse', [ItemController::class, 'index'])->name('browse');
+    Route::get('/items/{item}', [ItemController::class, 'show'])->name('items.show');
 
     // UC16 Create Urgent Request and UC17 View Urgent Request (the buyer's own requests).
     Route::get('/urgent-requests', [UrgentRequestController::class, 'index'])->name('urgent-requests.index');
@@ -105,9 +98,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/urgent-requests/{urgentRequest}', [UrgentRequestController::class, 'show'])->name('urgent-requests.show');
 
     // UC10 Place Order. POST, because it creates a row. withTrashed(): a buyer
-    // whose form was open when the seller deleted the listing gets a message
-    // from Order::fromListing(), not a 404. No order is ever made from it.
-    Route::post('/listings/{listing}/order', [OrderController::class, 'store'])->name('orders.store')->withTrashed();
+    // whose form was open when the seller deleted the item gets a message
+    // from Order::fromItem(), not a 404. No order is ever made from it.
+    Route::post('/items/{item}/order', [OrderController::class, 'store'])->name('orders.store')->withTrashed();
 
     /*
      | UC03 View Profile, UC04 Edit Profile, UC05 Change Password, UC06 Upload
@@ -121,7 +114,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/profile/availability', [ProfileController::class, 'updateAvailability'])->name('profile.availability');
 
     /*
-     | UC18 Manage Product and Service — the seller's own listings: UC18a Add
+     | UC18 Manage Product and Service — the seller's own items: UC18a Add
      | (create/store), UC18b View (index), UC18c Edit (edit/update/toggle) and
      | UC18d Delete (destroy).
      |
@@ -129,17 +122,17 @@ Route::middleware(['auth', 'active'])->group(function () {
      | and Laravel's method spoofing would add a hidden field for no gain here.
      | The whole project is consistent about this.
      */
-    Route::get('/selling', [SellerListingController::class, 'index'])->name('selling.index');
-    Route::get('/selling/create', [SellerListingController::class, 'create'])->name('selling.create');
-    Route::post('/selling', [SellerListingController::class, 'store'])->name('selling.store');
+    Route::get('/selling', [SellerItemController::class, 'index'])->name('selling.index');
+    Route::get('/selling/create', [SellerItemController::class, 'create'])->name('selling.create');
+    Route::post('/selling', [SellerItemController::class, 'store'])->name('selling.store');
     /*
      | UC19 View Incoming Order, UC20 Verify Incoming Order (accept or
      | decline), UC21 Verify Payment and UC22 Mark as Delivered.
      |
-     | Declared before the /selling/{listing} routes. Laravel matches in
+     | Declared before the /selling/{item} routes. Laravel matches in
      | declaration order, so a literal segment must always come before a
-     | wildcard that could swallow it — otherwise adding a GET /selling/{listing}
-     | later would silently start treating "orders" as a listing id.
+     | wildcard that could swallow it — otherwise adding a GET /selling/{item}
+     | later would silently start treating "orders" as an item id.
      */
     Route::get('/selling/orders', [SellerOrderController::class, 'index'])->name('selling.orders.index');
     Route::get('/selling/orders/{order}', [SellerOrderController::class, 'show'])->name('selling.orders.show');
@@ -149,10 +142,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/selling/orders/{order}/payment/verify', [SellerPaymentController::class, 'verify'])->name('selling.payments.verify');
     Route::post('/selling/orders/{order}/payment/reject', [SellerPaymentController::class, 'reject'])->name('selling.payments.reject');
 
-    Route::get('/selling/{listing}/edit', [SellerListingController::class, 'edit'])->name('selling.edit');
-    Route::post('/selling/{listing}', [SellerListingController::class, 'update'])->name('selling.update');
-    Route::post('/selling/{listing}/toggle', [SellerListingController::class, 'toggle'])->name('selling.toggle');
-    Route::post('/selling/{listing}/delete', [SellerListingController::class, 'destroy'])->name('selling.destroy');
+    Route::get('/selling/{item}/edit', [SellerItemController::class, 'edit'])->name('selling.edit');
+    Route::post('/selling/{item}', [SellerItemController::class, 'update'])->name('selling.update');
+    Route::post('/selling/{item}/toggle', [SellerItemController::class, 'toggle'])->name('selling.toggle');
+    Route::post('/selling/{item}/delete', [SellerItemController::class, 'destroy'])->name('selling.destroy');
 
     /*
      | UC11 View Order.
@@ -192,14 +185,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'admin'])-
     Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
     Route::post('/users/{user}/verify', [AdminUserController::class, 'verify'])->name('users.verify');
     Route::post('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
-    Route::post('/users/{user}/reinstate', [AdminUserController::class, 'reinstate'])->name('users.reinstate');
+    Route::post('/users/{user}/reactivate', [AdminUserController::class, 'reactivate'])->name('users.reactivate');
 
     // UC09 View Product and Service (index/show, the Admin side) and
     // UC28 Update Product and Service Status (remove/restore).
-    Route::get('/listings', [AdminListingController::class, 'index'])->name('listings.index');
-    Route::get('/listings/{listing}', [AdminListingController::class, 'show'])->name('listings.show');
-    Route::post('/listings/{listing}/remove', [AdminListingController::class, 'remove'])->name('listings.remove');
-    Route::post('/listings/{listing}/restore', [AdminListingController::class, 'restore'])->name('listings.restore');
+    Route::get('/items', [AdminItemController::class, 'index'])->name('items.index');
+    Route::get('/items/{item}', [AdminItemController::class, 'show'])->name('items.show');
+    Route::post('/items/{item}/remove', [AdminItemController::class, 'remove'])->name('items.remove');
+    Route::post('/items/{item}/restore', [AdminItemController::class, 'restore'])->name('items.restore');
 
     // UC30 View Reviews and UC31 Update Review Status.
     Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');

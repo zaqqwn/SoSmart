@@ -18,21 +18,21 @@ class ReviewController extends Controller
 
         $validated = $request->validate(
             [
-                'rating'      => ['required', 'integer', 'between:1,5'],
-                'review_text' => ['nullable', 'string', 'max:1000'],
+                'reviewRating' => ['required', 'integer', 'between:1,5'],
+                'reviewDesc' => ['nullable', 'string', 'max:1000'],
             ],
             [
-                'rating.required'     => 'Choose a rating from 1 to 5 stars.',
-                'rating.integer'      => 'Choose a whole-star rating.',
-                'rating.between'      => 'Choose a rating from 1 to 5 stars.',
-                'review_text.max'     => 'Keep your review under 1,000 characters.',
+                'reviewRating.required' => 'Choose a rating from 1 to 5 stars.',
+                'reviewRating.integer'  => 'Choose a whole-star rating.',
+                'reviewRating.between'  => 'Choose a rating from 1 to 5 stars.',
+                'reviewDesc.max'     => 'Keep your review under 1,000 characters.',
             ]
         );
 
         try {
             $order->leaveReview(
-                (int) $validated['rating'],
-                $validated['review_text'] ?? null
+                (int) $validated['reviewRating'],
+                $validated['reviewDesc'] ?? null
             );
         } catch (RuntimeException $exception) {
             return redirect()

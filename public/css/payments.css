@@ -68,12 +68,16 @@
     background: var(--card);
 }
 
-/* Fixed frame, so a QR photographed at any resolution shows the same size.
-   main.css already stops an image exceeding its box. */
+/* Big enough to scan from a laptop screen with a phone (15 Dec 2026: was a
+   220px square, which shrank a portrait QR card to a ~130px code). The width
+   is fixed so a QR photographed at any resolution shows the same size; the
+   height follows the image, capped so a tall photo cannot push the page. */
 .qr-holder img {
-    width: 220px;
-    height: 220px;
+    width: min(100%, 340px);
+    height: auto;
+    max-height: 440px;
     object-fit: contain;
+    border-radius: var(--radius);
 }
 
 .qr-caption {

@@ -1,6 +1,6 @@
 /* ==========================================================================
    SoSmart - selling.css
-   Manage Product and Service — the seller's own listings.
+   Manage Product and Service — the seller's own items.
    ========================================================================== */
 
 /* --- HEADING WITH AN ACTION BESIDE IT --- */
@@ -12,7 +12,7 @@
     padding: 36px 0 22px;
 }
 
-/* --- LISTING STATE --- */
+/* --- ITEM STATE --- */
 /* The .status-badge shape comes from components.css. */
 .status-live {
     background: var(--pri);
@@ -27,8 +27,8 @@
 }
 
 /* --- AVAILABILITY PANEL (edit page) --- */
-.listing-availability,
-.listing-delete {
+.item-availability,
+.item-delete {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -36,7 +36,7 @@
     flex-wrap: wrap;
 }
 
-.listing-availability-text p {
+.item-availability-text p {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -70,7 +70,7 @@
     box-shadow: var(--shadow-card-hover);
 }
 
-/* A paused listing is dimmed, so a glance down the list shows what is live. */
+/* A paused item is dimmed, so a glance down the list shows what is live. */
 .selling-row.is-paused .selling-thumb,
 .selling-row.is-paused .selling-main {
     opacity: 0.55;
@@ -189,9 +189,9 @@
     }
 }
 
-/* --- PHOTO, FIRST IN THE LISTING FORM --- */
-/* The frame shows the listing's photo, or the file just chosen
-   (listing-photo.js), at the shape a listing card crops it to. */
+/* --- PHOTO, FIRST IN THE ITEM FORM --- */
+/* The frame shows the item's photo, or the file just chosen
+   (item-photo.js), at the shape an item card crops it to. */
 .photo-frame {
     display: grid;
     place-items: center;
@@ -312,26 +312,26 @@ select.input-field {
         gap: 10px;
     }
 }
-/* --- LISTING PRICE CHOICES --- */
-.listing-pricing-mode {
+/* --- ITEM PRICE CHOICES --- */
+.item-pricing-mode {
     margin: 0 0 22px;
     padding: 0;
     border: 0;
 }
 
-.listing-pricing-mode legend {
+.item-pricing-mode legend {
     margin-bottom: 5px;
     font-weight: 600;
 }
 
-.listing-pricing-choices {
+.item-pricing-choices {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     margin-top: 12px;
 }
 
-.listing-pricing-choices label {
+.item-pricing-choices label {
     display: flex;
     align-items: flex-start;
     gap: 10px;
@@ -342,33 +342,33 @@ select.input-field {
     cursor: pointer;
 }
 
-.listing-pricing-choices label:has(input:checked) {
+.item-pricing-choices label:has(input:checked) {
     border-color: var(--forest);
     background: var(--forest-light);
 }
 
-.listing-pricing-choices input {
+.item-pricing-choices input {
     margin-top: 3px;
     accent-color: var(--forest);
 }
 
 /* A rejected pricing choice outlines both cards until one is picked. */
-.listing-pricing-mode.has-error:not(:has(input:checked)) .listing-pricing-choices label {
+.item-pricing-mode.has-error:not(:has(input:checked)) .item-pricing-choices label {
     border-color: var(--danger);
     box-shadow: inset 0 0 0 1px var(--danger);
 }
 
-.listing-pricing-choices span {
+.item-pricing-choices span {
     display: grid;
     gap: 3px;
 }
 
-.listing-pricing-choices small {
+.item-pricing-choices small {
     color: var(--ink-muted);
     line-height: 1.45;
 }
 
-.listing-option-editor {
+.item-option-editor {
     margin-bottom: 22px;
     padding: 18px;
     border: 1px solid var(--border);
@@ -376,7 +376,7 @@ select.input-field {
     background: var(--card);
 }
 
-.listing-option-heading {
+.item-option-heading {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -384,28 +384,28 @@ select.input-field {
     margin-bottom: 14px;
 }
 
-.listing-option-heading h2 {
+.item-option-heading h2 {
     margin: 0 0 3px;
     font-size: 1rem;
 }
 
-.listing-option-list {
+.item-option-list {
     display: grid;
     gap: 10px;
 }
 
-.listing-option-row {
+.item-option-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 160px 36px;
     align-items: start;
     gap: 10px;
 }
 
-.listing-option-row .form-group {
+.item-option-row .form-group {
     margin: 0;
 }
 
-.listing-option-remove {
+.item-option-remove {
     width: 36px;
     height: 40px;
     margin-top: 25px;
@@ -417,18 +417,18 @@ select.input-field {
     cursor: pointer;
 }
 
-.listing-option-remove:disabled {
+.item-option-remove:disabled {
     opacity: 0.35;
     cursor: not-allowed;
 }
 
 @media (max-width: 620px) {
-    .listing-pricing-choices,
-    .listing-option-row {
+    .item-pricing-choices,
+    .item-option-row {
         grid-template-columns: 1fr;
     }
 
-    .listing-option-remove {
+    .item-option-remove {
         margin-top: 0;
     }
 }

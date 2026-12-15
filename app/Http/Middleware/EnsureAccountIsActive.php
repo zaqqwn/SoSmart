@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\BrowserPushSubscription;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -11,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Keeps a signed-in session honest.
  *
- * LoginController checks account_status once, at the door. That is not enough:
+ * LoginController checks accountStatus once, at the door. That is not enough:
  * a session can outlive the check. If an administrator suspends a student who
  * is already logged in, that student keeps browsing until they choose to log
  * out. This middleware re-reads the status on every request, so a suspension
@@ -48,7 +47,6 @@ class EnsureAccountIsActive
     // --- END THE SESSION AND SEND THEM BACK TO THE LOGIN PAGE ---
     private function eject(Request $request, string $reason): Response
     {
-        BrowserPushSubscription::detach($request);
         Auth::logout();
 
         // The same three steps as logging out by hand. invalidate() throws the
@@ -57,6 +55,6 @@ class EnsureAccountIsActive
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->withErrors(['email' => $reason]);
+        return redirect()->route('login')->withErrors(['userEmail' => $reason]);
     }
 }

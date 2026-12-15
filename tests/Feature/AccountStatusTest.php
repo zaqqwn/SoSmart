@@ -20,16 +20,16 @@ class AccountStatusTest extends TestCase
     private function student(string $status = 'verified'): User
     {
         $user = User::create([
-            'name'     => 'Aina Sofea',
-            'email'    => 'aina@student.uitm.edu.my',
-            'password' => 'secret1234',
+            'userName'     => 'Aina Sofea',
+            'userEmail'    => 'aina@student.uitm.edu.my',
+            'userPass' => 'secret1234',
         ]);
 
-        $user->account_status   = $status;
-        $user->email_verified_at = $status === 'verified' ? now() : null;
+        $user->accountStatus   = $status;
+        $user->userVerifiedAt = $status === 'verified' ? now() : null;
         $user->save();
 
-        $user->student()->create(['matric_no' => '2021456789'])->buyer()->create([]);
+        $user->student()->create(['matricNo' => '2021456789'])->buyer()->create([]);
 
         return $user;
     }
@@ -55,13 +55,13 @@ class AccountStatusTest extends TestCase
         $this->actingAs($user)->get('/browse')->assertOk();
 
         // An administrator suspends them. Nothing touches their session.
-        $user->account_status = 'suspended';
+        $user->accountStatus = 'suspended';
         $user->save();
 
         // Their very next click ends it.
         $this->get('/browse')
             ->assertRedirect('/login')
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors('userEmail');
 
         $this->assertGuest();
     }
@@ -80,7 +80,7 @@ class AccountStatusTest extends TestCase
         $user = $this->student();
         $this->actingAs($user);
 
-        $user->account_status = 'suspended';
+        $user->accountStatus = 'suspended';
         $user->save();
 
         // /logout carries `auth` but not `active`, so ending your own session

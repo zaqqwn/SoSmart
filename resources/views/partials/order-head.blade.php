@@ -2,7 +2,7 @@
     The top of an order page, shared by the buyer's and the seller's copy.
 
     Expects:
-        $order  - with listing.category / urgent request.category and payment loaded
+        $order  - with item.category / urgent request.category and payment loaded
         $viewer - 'buyer' or 'seller'
 
     Reads like the mock-up: one big word that says where the order is right
@@ -14,17 +14,17 @@
 @php
     // Order::step() decides where the order is; lang/en/order-steps.php
     // holds what each viewer reads about it.
-    $buyerName  = $order->buyer->user->name;
-    $sellerName = $order->seller->user->name;
+    $buyerName  = $order->buyer->user->userName;
+    $sellerName = $order->seller->user->userName;
     $step       = $order->step();
     $words      = $order->stepWords($viewer);
     $yours      = $words['yours'];
 
-    $sourceCategory = $order->listing?->category ?? $order->urgentRequest?->category;
+    $sourceCategory = $order->item?->category ?? $order->urgentRequest?->category;
 @endphp
 
 <header class="order-top @if ($yours) is-yours @endif @if ($step === \App\Enums\OrderStep::Cancelled) is-cancelled @endif">
-    <p class="order-top-id">Order #{{ $order->id }}</p>
+    <p class="order-top-id">Order #{{ $order->orderID }}</p>
     <h1 class="order-word">{{ $words['word'] }}</h1>
 
     {{-- The string of lights (partials/order-lights): lit up to where the
@@ -39,18 +39,18 @@
     @endif
 
     <div class="order-item">
-        <div class="order-thumb @if (! $order->listing?->image_path) order-thumb-fallback cat-{{ $sourceCategory?->icon }} @endif">
-            @if ($order->listing?->image_path)
-                <img src="{{ asset('storage/'.$order->listing->image_path) }}" alt="{{ $order->sourceLabel() }}">
+        <div class="order-thumb @if (! $order->item?->itemImage) order-thumb-fallback cat-{{ $sourceCategory?->categoryIcon }} @endif">
+            @if ($order->item?->itemImage)
+                <img src="{{ asset('storage/'.$order->item->itemImage) }}" alt="{{ $order->sourceLabel() }}">
             @else
-                @include('partials.category-icon', ['icon' => $sourceCategory?->icon])
+                @include('partials.category-icon', ['icon' => $sourceCategory?->categoryIcon])
             @endif
         </div>
         <div class="order-item-text">
             <strong>{{ $order->sourceLabel() }}</strong>
             <span>
-                @if ($order->selected_option){{ $order->selected_option }} &middot; @endif
-                @if ($order->quantity > 1){{ $order->quantity }} &times; RM{{ $order->agreed_price }} &middot; @endif
+                @if ($order->selectedOption){{ $order->selectedOption }} &middot; @endif
+                @if ($order->orderQuantity > 1){{ $order->orderQuantity }} &times; RM{{ $order->agreedPrice }} &middot; @endif
                 {{ $viewer === 'buyer' ? $sellerName : $buyerName }}
             </span>
         </div>

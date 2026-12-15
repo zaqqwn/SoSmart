@@ -10,18 +10,18 @@
 
     @if ($review->isRemovedByAdmin())
         <p class="review-copy">This review was removed by an administrator for marketplace moderation.</p>
-        <time datetime="{{ $review->review_date?->toIso8601String() }}">
-            Originally submitted {{ $review->review_date?->format('j M Y, g:ia') }}
+        <time datetime="{{ $review->reviewDate?->toIso8601String() }}">
+            Originally submitted {{ $review->reviewDate?->format('j M Y, g:ia') }}
         </time>
     @else
-    <p class="review-stars" aria-label="{{ $review->rating }} out of 5 stars">
+    <p class="review-stars" aria-label="{{ $review->reviewRating }} out of 5 stars">
         <span aria-hidden="true">{{ $review->stars() }}</span>
-        <strong>{{ $review->rating }}/5</strong>
+        <strong>{{ $review->reviewRating }}/5</strong>
     </p>
 
-    <p class="review-copy">{{ $review->review_text ?: 'No written comment was added.' }}</p>
-    <time datetime="{{ $review->review_date?->toIso8601String() }}">
-        Submitted {{ $review->review_date?->format('j M Y, g:ia') }}
+    <p class="review-copy">{{ $review->reviewDesc ?: 'No written comment was added.' }}</p>
+    <time datetime="{{ $review->reviewDate?->toIso8601String() }}">
+        Submitted {{ $review->reviewDate?->format('j M Y, g:ia') }}
     </time>
     @endif
 </section>

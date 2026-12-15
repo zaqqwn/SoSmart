@@ -32,53 +32,53 @@
         <form method="POST" action="{{ route('register.store') }}" style="margin-top: 28px;">
             @csrf
 
-            @include('partials.error-summary', ['fields' => ['name', 'matric_no', 'email', 'password', 'password_confirmation']])
+            @include('partials.error-summary', ['fields' => ['userName', 'matricNo', 'userEmail', 'userPass', 'userPass_confirmation']])
 
             {{-- --- FULL NAME --- --}}
             <div class="form-group">
-                <label for="name">Full name</label>
-                <input type="text" id="name" name="name" class="input-field @error('name') input-error @enderror"
-                       value="{{ old('name') }}" autocomplete="name" data-autofocus required>
-                <span class="error-msg @error('name') show @enderror" id="nameError">
-                    @error('name'){{ $message }}@enderror
+                <label for="userName">Full name</label>
+                <input type="text" id="userName" name="userName" class="input-field @error('userName') input-error @enderror"
+                       value="{{ old('userName') }}" autocomplete="name" data-autofocus required>
+                <span class="error-msg @error('userName') show @enderror" id="userNameError">
+                    @error('userName'){{ $message }}@enderror
                 </span>
             </div>
 
             {{-- --- MATRIC NUMBER --- --}}
             <div class="form-group">
-                <label for="matric_no">
+                <label for="matricNo">
                     Matric number <span class="label-hint">(10 digits)</span>
                 </label>
-                <input type="text" id="matric_no" name="matric_no"
-                       class="input-field @error('matric_no') input-error @enderror"
-                       value="{{ old('matric_no') }}" inputmode="numeric" maxlength="10"
+                <input type="text" id="matricNo" name="matricNo"
+                       class="input-field @error('matricNo') input-error @enderror"
+                       value="{{ old('matricNo') }}" inputmode="numeric" maxlength="10"
                        placeholder="2021456789" required>
-                <span class="error-msg @error('matric_no') show @enderror" id="matric_noError">
-                    @error('matric_no'){{ $message }}@enderror
+                <span class="error-msg @error('matricNo') show @enderror" id="matric_noError">
+                    @error('matricNo'){{ $message }}@enderror
                 </span>
             </div>
 
             {{-- --- EMAIL --- --}}
             <div class="form-group">
-                <label for="email">UiTM student email</label>
-                <input type="email" id="email" name="email"
-                       class="input-field @error('email') input-error @enderror"
-                       value="{{ old('email') }}" autocomplete="email"
+                <label for="userEmail">UiTM student email</label>
+                <input type="email" id="userEmail" name="userEmail"
+                       class="input-field @error('userEmail') input-error @enderror"
+                       value="{{ old('userEmail') }}" autocomplete="email"
                        placeholder="name@student.uitm.edu.my" required>
-                <span class="error-msg @error('email') show @enderror" id="emailError">
-                    @error('email'){{ $message }}@enderror
+                <span class="error-msg @error('userEmail') show @enderror" id="userEmailError">
+                    @error('userEmail'){{ $message }}@enderror
                 </span>
             </div>
 
             {{-- --- PASSWORD AND CONFIRMATION --- --}}
             @include('partials.password-field', [
-                'id'    => 'password',
+                'id'    => 'userPass',
                 'label' => 'Password',
                 'hint'  => 'At least 8 characters, with letters and numbers.',
             ])
 
             @include('partials.password-field', [
-                'id'    => 'password_confirmation',
+                'id'    => 'userPass_confirmation',
                 'label' => 'Confirm password',
             ])
 
@@ -86,7 +86,7 @@
 
         </form>
 
-        <p class="auth-live">{{ $listingCount }} {{ Str::plural('listing', $listingCount) }} from {{ $sellerCount }} {{ Str::plural('seller', $sellerCount) }}, open now.</p>
+        <p class="auth-live">{{ $itemCount }} {{ Str::plural('item', $itemCount) }} from {{ $sellerCount }} {{ Str::plural('seller', $sellerCount) }}, open now.</p>
 
     </section>
 

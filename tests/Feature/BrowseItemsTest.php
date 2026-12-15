@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Seller;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * UC09 View Product and Service (list, search and category filter).
  */
-class BrowseListingsTest extends TestCase
+class BrowseItemsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -25,8 +25,8 @@ class BrowseListingsTest extends TestCase
     {
         parent::setUp();
 
-        $this->printing  = Category::create(['name' => 'Printing',  'slug' => 'printing',  'icon' => 'print', 'type' => 'service']);
-        $this->transport = Category::create(['name' => 'Transport', 'slug' => 'transport', 'icon' => 'car',   'type' => 'service']);
+        $this->printing  = Category::create(['categoryName' => 'Printing',  'categorySlug' => 'printing',  'categoryIcon' => 'print', 'categoryType' => 'service']);
+        $this->transport = Category::create(['categoryName' => 'Transport', 'categorySlug' => 'transport', 'categoryIcon' => 'car',   'categoryType' => 'service']);
     }
 
     /*
@@ -37,12 +37,12 @@ class BrowseListingsTest extends TestCase
 
     private function student(string $name, string $email, string $matric): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'secret1234']);
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $student = $user->student()->create(['matric_no' => $matric]);
+        $student = $user->student()->create(['matricNo' => $matric]);
         $student->buyer()->create([]);
 
         return $user;
@@ -53,14 +53,14 @@ class BrowseListingsTest extends TestCase
         return $this->student($name, $email, $matric)->student->seller()->create([]);
     }
 
-    private function listing(Seller $seller, Category $category, string $title, string $description = 'Something useful.'): Listing
+    private function item(Seller $seller, Category $category, string $title, string $description = 'Something useful.'): Item
     {
-        return $seller->listings()->create([
-            'category_id' => $category->id,
-            'title'       => $title,
-            'description' => $description,
-            'price'       => '5.00',
-            'price_unit'  => 'per job',
+        return $seller->items()->create([
+            'categoryID' => $category->categoryID,
+            'itemTitle'       => $title,
+            'itemDesc' => $description,
+            'itemPrice'       => '5.00',
+            'itemPriceUnit'  => 'per job',
         ]);
     }
 
@@ -81,9 +81,9 @@ class BrowseListingsTest extends TestCase
     |--------------------------------------------------------------------------
     */
 
-    public function test_available_listings_are_shown(): void
+    public function test_available_items_are_shown(): void
     {
-        $this->listing($this->danish(), $this->printing, 'Cheap Printing');
+        $this->item($this->danish(), $this->printing, 'Cheap Printing');
 
         $this->actingAs($this->buyer())
             ->get('/browse')
@@ -91,7 +91,7 @@ class BrowseListingsTest extends TestCase
             ->assertSee('Available now')
             ->assertSee('Hi, Arif')
             ->assertSee('Categories')
-            ->assertSee('All listings')
+            ->assertSee('All items')
             ->assertSee('href="'.route('home').'" class="site-logo"', false)
             ->assertSee('src="'.asset('images/sosmart-logo-small.png'), false)
             ->assertSee('<span class="site-logo-text">SoSmart</span>', false)
@@ -102,16 +102,16 @@ class BrowseListingsTest extends TestCase
             ->assertSee('Danish Haikal');
     }
 
-    public function test_a_card_picture_and_its_listing_page_share_one_transition_name(): void
+    public function test_a_card_picture_and_its_item_page_share_one_transition_name(): void
     {
-        $listing = $this->listing($this->danish(), $this->printing, 'Cheap Printing');
+        $item = $this->item($this->danish(), $this->printing, 'Cheap Printing');
         $buyer   = $this->buyer();
-        $name    = 'view-transition-name: listing-'.$listing->id;
+        $name    = 'view-transition-name: item-'.$item->itemID;
 
-        // The browser grows the card picture into the listing page picture
+        // The browser grows the card picture into the item page picture
         // only when both carry the same name (main.css, PAGE TRANSITIONS).
         $this->actingAs($buyer)->get('/browse')->assertOk()->assertSee($name, false);
-        $this->actingAs($buyer)->get(route('listings.show', $listing))->assertOk()->assertSee($name, false);
+        $this->actingAs($buyer)->get(route('items.show', $item))->assertOk()->assertSee($name, false);
     }
 
     public function test_every_layout_loads_the_double_submit_guard(): void
@@ -122,19 +122,19 @@ class BrowseListingsTest extends TestCase
         $this->get('/login')->assertOk()->assertSee($script, false);
         $this->actingAs($this->buyer())->get('/browse')->assertOk()->assertSee($script, false);
 
-        $admin = User::create(['name' => 'Rahman Admin', 'email' => 'rahman@uitm.edu.my', 'password' => 'secret1234']);
+        $admin = User::create(['userName' => 'Rahman Admin', 'userEmail' => 'rahman@uitm.edu.my', 'userPass' => 'secret1234']);
         $admin->role              = 'admin';
-        $admin->account_status    = 'verified';
-        $admin->email_verified_at = now();
+        $admin->accountStatus    = 'verified';
+        $admin->userVerifiedAt = now();
         $admin->save();
-        $admin->admin()->create(['staff_id' => 'STAFF001']);
+        $admin->admin()->create(['staffID' => 'STAFF001']);
 
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee($script, false);
     }
 
-    public function test_a_withdrawn_listing_is_hidden(): void
+    public function test_a_withdrawn_item_is_hidden(): void
     {
-        $this->listing($this->danish(), $this->printing, 'Poster Printing A2')->markUnavailable();
+        $this->item($this->danish(), $this->printing, 'Poster Printing A2')->markUnavailable();
 
         $this->actingAs($this->buyer())
             ->get('/browse')
@@ -146,8 +146,8 @@ class BrowseListingsTest extends TestCase
     {
         $mei = $this->seller('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
 
-        $this->listing($this->danish(), $this->printing, 'Cheap Printing');
-        $this->listing($mei, $this->transport, 'Campus Ride');
+        $this->item($this->danish(), $this->printing, 'Cheap Printing');
+        $this->item($mei, $this->transport, 'Campus Ride');
 
         $this->actingAs($this->buyer())
             ->get('/browse?category=printing')
@@ -160,8 +160,8 @@ class BrowseListingsTest extends TestCase
     {
         $mei = $this->seller('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
 
-        $this->listing($this->danish(), $this->printing, 'Report Binding', 'Comb binding with a clear cover.');
-        $this->listing($mei, $this->transport, 'Campus Ride', 'Motorcycle pillion within campus.');
+        $this->item($this->danish(), $this->printing, 'Report Binding', 'Comb binding with a clear cover.');
+        $this->item($mei, $this->transport, 'Campus Ride', 'Motorcycle pillion within campus.');
 
         $this->actingAs($this->buyer())
             ->get('/browse?q=Binding')
@@ -174,8 +174,8 @@ class BrowseListingsTest extends TestCase
     {
         $mei = $this->seller('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
 
-        $this->listing($this->danish(), $this->printing, 'Report Binding', 'Comb binding with a clear cover.');
-        $this->listing($mei, $this->transport, 'Campus Ride', 'Motorcycle pillion within campus.');
+        $this->item($this->danish(), $this->printing, 'Report Binding', 'Comb binding with a clear cover.');
+        $this->item($mei, $this->transport, 'Campus Ride', 'Motorcycle pillion within campus.');
 
         // The word appears only in the description, never in a title.
         $this->actingAs($this->buyer())
@@ -189,8 +189,8 @@ class BrowseListingsTest extends TestCase
     {
         $mei = $this->seller('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
 
-        $this->listing($this->danish(), $this->printing, 'Report Binding', 'Comb binding with a clear cover.');
-        $this->listing($mei, $this->transport, 'Campus Ride', 'Motorcycle pillion within campus.');
+        $this->item($this->danish(), $this->printing, 'Report Binding', 'Comb binding with a clear cover.');
+        $this->item($mei, $this->transport, 'Campus Ride', 'Motorcycle pillion within campus.');
 
         // "Danish" appears in neither title nor description - only on the
         // users row two levels up the hierarchy.
@@ -205,8 +205,8 @@ class BrowseListingsTest extends TestCase
     {
         $danish = $this->danish();
 
-        $this->listing($danish, $this->printing, 'Report Binding');
-        $this->listing($danish, $this->transport, 'Late Night Ride');
+        $this->item($danish, $this->printing, 'Report Binding');
+        $this->item($danish, $this->transport, 'Late Night Ride');
 
         $this->actingAs($this->buyer())
             ->get('/browse?q=Danish&category=printing')
@@ -216,16 +216,16 @@ class BrowseListingsTest extends TestCase
     }
 
     /**
-     * Guards the grouping closure in Listing::scopeSearch. If the OR branches
+     * Guards the grouping closure in Item::scopeSearch. If the OR branches
      * were not wrapped, available() would bind to the last branch only and a
-     * withdrawn listing would come back from a seller name search.
+     * withdrawn item would come back from a seller name search.
      */
-    public function test_a_seller_name_search_does_not_surface_withdrawn_listings(): void
+    public function test_a_seller_name_search_does_not_surface_withdrawn_items(): void
     {
         $danish = $this->danish();
 
-        $this->listing($danish, $this->printing, 'Report Binding');
-        $this->listing($danish, $this->printing, 'Poster Printing A2')->markUnavailable();
+        $this->item($danish, $this->printing, 'Report Binding');
+        $this->item($danish, $this->printing, 'Poster Printing A2')->markUnavailable();
 
         $this->actingAs($this->buyer())
             ->get('/browse?q=Danish')
@@ -235,16 +235,16 @@ class BrowseListingsTest extends TestCase
     }
 
     /**
-     * sellers.is_available governs urgent request targeting only. A
+     * sellers.isAvailable governs urgent request targeting only. A
      * seller who has opted out of urgent requests is still open for normal trade,
-     * so their listings must stay in the marketplace.
+     * so their items must stay in the marketplace.
      */
     public function test_a_seller_who_declines_urgent_requests_still_appears_in_the_marketplace(): void
     {
         $farah = $this->seller('Farah Nadia', 'farah@student.uitm.edu.my', '2021778899');
-        $farah->update(['is_available' => false]);
+        $farah->update(['isAvailable' => false]);
 
-        $this->listing($farah, $this->transport, 'Weekend Airport Run');
+        $this->item($farah, $this->transport, 'Weekend Airport Run');
 
         $this->actingAs($this->buyer())
             ->get('/browse')
@@ -254,7 +254,7 @@ class BrowseListingsTest extends TestCase
 
     public function test_a_search_with_no_matches_shows_the_empty_state(): void
     {
-        $this->listing($this->danish(), $this->printing, 'Cheap Printing');
+        $this->item($this->danish(), $this->printing, 'Cheap Printing');
 
         $this->actingAs($this->buyer())
             ->get('/browse?q=helicopter')
@@ -269,14 +269,14 @@ class BrowseListingsTest extends TestCase
         $this->actingAs($this->buyer())
             ->get('/browse')
             ->assertOk()
-            ->assertSee('There are no available listings')
+            ->assertSee('There are no available items')
             ->assertSee('right now.')
-            ->assertDontSee('listings in right now');
+            ->assertDontSee('items in right now');
     }
 
     public function test_an_unknown_category_slug_shows_everything_rather_than_a_404(): void
     {
-        $this->listing($this->danish(), $this->printing, 'Cheap Printing');
+        $this->item($this->danish(), $this->printing, 'Cheap Printing');
 
         $this->actingAs($this->buyer())
             ->get('/browse?category=does-not-exist')
@@ -288,9 +288,9 @@ class BrowseListingsTest extends TestCase
     {
         $danish = $this->danish();
 
-        // Seven listings against a page size of six, so there is a page two.
-        for ($i = 1; $i <= 7; $i++) {
-            $this->listing($danish, $this->printing, "Printing Job {$i}");
+        // 21 items against a page size of 20, so there is a page two.
+        for ($i = 1; $i <= 21; $i++) {
+            $this->item($danish, $this->printing, "Printing Job {$i}");
         }
 
         $this->actingAs($this->buyer())
@@ -303,7 +303,7 @@ class BrowseListingsTest extends TestCase
 
     public function test_a_seller_with_no_reviews_shows_no_rating(): void
     {
-        $this->listing($this->danish(), $this->printing, 'Cheap Printing');
+        $this->item($this->danish(), $this->printing, 'Cheap Printing');
 
         $this->actingAs($this->buyer())
             ->get('/browse')
@@ -312,7 +312,7 @@ class BrowseListingsTest extends TestCase
     }
 
     /**
-     * Guards the eager loading in ListingController.
+     * Guards the eager loading in ItemController.
      *
      * Without with(), each card would run roughly three extra queries for its
      * category, seller and seller's user. This ceiling is loose enough not to
@@ -323,7 +323,7 @@ class BrowseListingsTest extends TestCase
         $danish = $this->danish();
 
         for ($i = 1; $i <= 6; $i++) {
-            $this->listing($danish, $this->printing, "Printing Job {$i}");
+            $this->item($danish, $this->printing, "Printing Job {$i}");
         }
 
         $buyer = $this->buyer();

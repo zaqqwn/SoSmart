@@ -13,18 +13,24 @@ implementation changes. Preserve unrelated worktree changes.
   (was SMEB/SMEBS, Student Marketplace with Emergency Broadcast System). The feature is the
   Urgent Request; see `SystemContext.md` (top and §12) for what was renamed and what kept
   its historical name.
+- ERD names adopted on 14 December 2026: listings are **items** (`items`, `item_options`,
+  model `Item`, `/items/...`, "item" on screen) and every column uses the ERD's camelCase name
+  (`userID`, `userEmail`, `userPass`, `itemTitle`, `orderStatus`, `urgentReqID`, ...). Form
+  fields match the columns. See `SystemContext.md` (top and §5) before writing any query.
 
 - CSP650 development: the use-case inventory is 33 use cases (UC01–UC33, with Manage split into
-  UC18a–d and UC29a–d), one activity each, since 8 December 2026; see `SystemContext.md` §9. The latest recorded full MySQL run passed 359 tests and 1,962
-  assertions; 69 routes (`route:list --except-vendor`). These are documented results, not a
+  UC18a–d and UC29a–d), one activity each, since 8 December 2026; see `SystemContext.md` §9. The latest recorded full MySQL run (15 December 2026) passed 348 tests and 1,994
+  assertions; 67 routes (`route:list --except-vendor`). These are documented results, not a
   claim that a later session reran them.
 - The marketplace, buyer and seller flows and the custom Admin workspace are implemented. The
   in-app notification inbox and urgent request offers were removed: a buyer posts a request with a
-  price, the first matching seller accepts it, and the order is created. Seller listing Delete is
+  price, the first matching seller accepts it, and the order is created. Seller item Delete is
   a soft delete.
-  New urgent requests queue best-effort Web Push (set up on the Profile page) for eligible
-  subscribed devices. Immediate background delivery on the test phone remains
-  unverified; scheduled order-completion and urgent-request-expiry jobs are not built.
+  Phone notifications (Web Push) were removed on 15 December 2026; sellers see new requests in
+  Available work. Scheduled order-completion and urgent-request-expiry jobs are not built.
+- Before a demo: `php artisan sosmart:reset-demo` reseeds the marketplace (18 Melaka-flavoured items, 17 on Home; 14 completed
+  orders) and `php artisan sosmart:free-account <matric>` frees an email for a live registration.
+  Upload files for the demo are in `samples/`.
 - The next planned work is the Buyer 06 Confirm Order flow decision, continued prototype visual
   alignment, and the two scheduled jobs. See `SystemContext.md` §9 and §14 before starting.
 

@@ -20,18 +20,18 @@ class Student extends Model
      * The primary key is also the foreign key to users. It is not generated
      * here — it is copied from the parent row — so auto-incrementing is off.
      */
-    protected $primaryKey = 'student_id';
+    protected $primaryKey = 'studentID';
 
     public $incrementing = false;
 
     /**
-     * `student_id` is deliberately not fillable. Rows are created through the
+     * `studentID` is deliberately not fillable. Rows are created through the
      * parent relation ($user->student()->create([...])), which sets the key
      * from the User itself and removes any chance of attaching a student
      * record to somebody else's account.
      */
     protected $fillable = [
-        'matric_no',
+        'matricNo',
     ];
 
     /*
@@ -42,22 +42,22 @@ class Student extends Model
 
     /**
      * The superclass row. Both keys are stated: the local key on this model is
-     * `student_id`, and it points at `users.id`.
+     * `studentID`, and it points at `users.id`.
      */
     public function user(): BelongsTo
     {
         //                              related      foreign key    owner key
-        return $this->belongsTo(User::class, 'student_id', 'id');
+        return $this->belongsTo(User::class, 'studentID', 'userID');
     }
 
     public function buyer(): HasOne
     {
-        return $this->hasOne(Buyer::class, 'buyer_id', 'student_id');
+        return $this->hasOne(Buyer::class, 'buyerID', 'studentID');
     }
 
     public function seller(): HasOne
     {
-        return $this->hasOne(Seller::class, 'seller_id', 'student_id');
+        return $this->hasOne(Seller::class, 'sellerID', 'studentID');
     }
 
     /*
@@ -99,12 +99,12 @@ class Student extends Model
      * This student acting as a Seller, creating the role row if it is missing.
      *
      * The row appears on the FIRST seller action, whichever that is. In
-     * practice it is uploading a DuitNow QR (UC06 Upload DuitNow QR), because a listing cannot
-     * be published until the seller can be paid — and qr_code_path is a column
+     * practice it is uploading a DuitNow QR (UC06 Upload DuitNow QR), because an item cannot
+     * be published until the seller can be paid — and qrCodePath is a column
      * on sellers, so the row has to exist before the QR can be stored.
      * Any later seller action would create it just the same.
      *
-     * is_available defaults to true at the database level, so a new seller
+     * isAvailable defaults to true at the database level, so a new seller
      * starts out accepting urgent requests.
      */
     public function asSeller(): Seller

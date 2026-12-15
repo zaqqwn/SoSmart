@@ -54,16 +54,16 @@ class OrderController extends Controller
         }
 
         $orders = $seller->orders()
-            // sourceLabel() reads the listing or the urgent request's category, and
+            // sourceLabel() reads the item or the urgent request's category, and
             // the row shows the buyer's name, so all three load up front.
-            ->with(['listing', 'urgentRequest.category', 'buyer.user', 'payment'])
+            ->with(['item', 'urgentRequest.category', 'buyer.user', 'payment'])
             ->when($filter === 'action', fn ($query) => $query->needsSellerAction())
             ->when($filter === 'open', fn ($query) => $query->open())
             ->when(
                 in_array($filter, ['completed', 'cancelled'], true),
                 fn ($query) => $query->withStatus($filter)
             )
-            ->orderByDesc('id')
+            ->orderByDesc('orderID')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
@@ -85,7 +85,7 @@ class OrderController extends Controller
     {
         $order = $this->ownOrder($request, $order);
 
-        $order->load(['listing.category', 'urgentRequest.category', 'buyer.user', 'payment', 'review']);
+        $order->load(['item.category', 'urgentRequest.category', 'buyer.user', 'payment', 'review']);
 
         return view('selling.orders.show', ['order' => $order]);
     }
@@ -109,7 +109,7 @@ class OrderController extends Controller
         }
 
         return back()->with('status',
-            'Accepted. '.$order->buyer->user->name.' can now pay you '.$order->displayTotal().'.');
+            'Accepted. '.$order->buyer->user->userName.' can now pay you '.$order->displayTotal().'.');
     }
 
     public function decline(Request $request, int $order): RedirectResponse
@@ -137,7 +137,7 @@ class OrderController extends Controller
         }
 
         return back()->with('status',
-            'Marked as delivered. '.$order->buyer->user->name.' has '
+            'Marked as delivered. '.$order->buyer->user->userName.' has '
             .Order::AUTO_COMPLETE_AFTER_MINUTES.' minutes to confirm before it closes automatically.');
     }
 

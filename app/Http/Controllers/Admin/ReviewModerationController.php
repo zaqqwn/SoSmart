@@ -38,27 +38,27 @@ class ReviewModerationController extends Controller
             ->with([
                 'order.buyer.user',
                 'order.seller.user',
-                'order.listing',
+                'order.item',
                 'order.urgentRequest.category',
             ])
             ->when($status !== 'all', fn (Builder $query) => $query
-                ->where('moderation_status', $status))
-            ->when($rating !== null, fn (Builder $query) => $query->where('rating', $rating))
+                ->where('reviewStatus', $status))
+            ->when($rating !== null, fn (Builder $query) => $query->where('reviewRating', $rating))
             ->when($term !== '', function (Builder $query) use ($term) {
                 $query->where(function (Builder $match) use ($term) {
-                    $match->where('review_text', 'like', "%{$term}%")
-                        ->orWhere('order_id', 'like', "%{$term}%")
+                    $match->where('reviewDesc', 'like', "%{$term}%")
+                        ->orWhere('orderID', 'like', "%{$term}%")
                         ->orWhereHas('order.buyer.user', fn (Builder $user) => $user
-                            ->where('name', 'like', "%{$term}%"))
+                            ->where('userName', 'like', "%{$term}%"))
                         ->orWhereHas('order.seller.user', fn (Builder $user) => $user
-                            ->where('name', 'like', "%{$term}%"));
+                            ->where('userName', 'like', "%{$term}%"));
                 });
             })
-            ->orderByDesc('review_date')
+            ->orderByDesc('reviewDate')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
-        $visible = Review::query()->where('moderation_status', 'visible');
+        $visible = Review::query()->where('reviewStatus', 'visible');
 
         return view('admin.reviews.index', [
             'reviews' => $reviews,
@@ -67,8 +67,8 @@ class ReviewModerationController extends Controller
             'term' => $term,
             'summary' => [
                 'visible' => (clone $visible)->count(),
-                'removed' => Review::where('moderation_status', 'removed')->count(),
-                'average' => (clone $visible)->avg('rating'),
+                'removed' => Review::where('reviewStatus', 'removed')->count(),
+                'average' => (clone $visible)->avg('reviewRating'),
             ],
         ]);
     }
@@ -89,9 +89,9 @@ class ReviewModerationController extends Controller
         string $next
     ): RedirectResponse {
         $changed = DB::transaction(function () use ($review, $expected, $next) {
-            $locked = Review::query()->lockForUpdate()->findOrFail($review->id);
+            $locked = Review::query()->lockForUpdate()->findOrFail($review->reviewID);
 
-            if ($locked->moderation_status !== $expected) {
+            if ($locked->reviewStatus !== $expected) {
                 return false;
             }
 

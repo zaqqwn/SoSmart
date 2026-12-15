@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\UrgentRequest;
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
@@ -21,15 +21,15 @@ class MonitorTransactionsTest extends TestCase
     private function admin(): User
     {
         $user = User::create([
-            'name' => 'Encik Rahman',
-            'email' => 'rahman@uitm.edu.my',
-            'password' => 'password123',
+            'userName' => 'Encik Rahman',
+            'userEmail' => 'rahman@uitm.edu.my',
+            'userPass' => 'password123',
         ]);
         $user->role = 'admin';
-        $user->account_status = 'verified';
-        $user->email_verified_at = now();
+        $user->accountStatus = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
-        $user->admin()->create(['staff_id' => 'STAFF001']);
+        $user->admin()->create(['staffID' => 'STAFF001']);
 
         return $user->refresh();
     }
@@ -37,18 +37,18 @@ class MonitorTransactionsTest extends TestCase
     private function student(string $name, string $matric, bool $seller = false): User
     {
         $user = User::create([
-            'name' => $name,
-            'email' => $matric.'@student.uitm.edu.my',
-            'password' => 'password123',
+            'userName' => $name,
+            'userEmail' => $matric.'@student.uitm.edu.my',
+            'userPass' => 'password123',
         ]);
-        $user->account_status = 'verified';
-        $user->email_verified_at = now();
+        $user->accountStatus = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $student = $user->student()->create(['matric_no' => $matric]);
+        $student = $user->student()->create(['matricNo' => $matric]);
         $student->buyer()->create([]);
         if ($seller) {
-            $student->seller()->create(['is_available' => true]);
+            $student->seller()->create(['isAvailable' => true]);
         }
 
         return $user->refresh();
@@ -57,40 +57,40 @@ class MonitorTransactionsTest extends TestCase
     private function category(string $name = 'Printing', string $slug = 'printing'): Category
     {
         return Category::create([
-            'name' => $name,
-            'slug' => $slug,
-            'icon' => $slug === 'transport' ? 'car' : 'print',
-            'type' => 'service',
+            'categoryName' => $name,
+            'categorySlug' => $slug,
+            'categoryIcon' => $slug === 'transport' ? 'car' : 'print',
+            'categoryType' => 'service',
         ]);
     }
 
-    private function listing(
+    private function item(
         User $seller,
         Category $category,
         string $title = 'Fast printing',
         string $price = '2.50'
-    ): Listing {
-        return $seller->student->seller->listings()->create([
-            'category_id' => $category->id,
-            'title' => $title,
-            'description' => 'Reliable campus service.',
-            'price' => $price,
-            'price_unit' => 'per job',
-            'availability_status' => 'available',
+    ): Item {
+        return $seller->student->seller->items()->create([
+            'categoryID' => $category->categoryID,
+            'itemTitle' => $title,
+            'itemDesc' => 'Reliable campus service.',
+            'itemPrice' => $price,
+            'itemPriceUnit' => 'per job',
+            'availabilityStatus' => 'available',
         ])->refresh();
     }
 
-    private function listingOrder(
+    private function itemOrder(
         User $buyer,
-        Listing $listing,
+        Item $item,
         string $status = 'pending',
         int $quantity = 1,
         ?string $notes = null
     ): Order {
-        $order = Order::fromListing($buyer->student->buyer, $listing, $quantity, $notes);
-        $order->status = $status;
+        $order = Order::fromItem($buyer->student->buyer, $item, $quantity, $notes);
+        $order->orderStatus = $status;
         if (in_array($status, ['delivered', 'completed'], true)) {
-            $order->delivered_at = now();
+            $order->orderDeliveredAt = now();
         }
         $order->save();
 
@@ -99,9 +99,9 @@ class MonitorTransactionsTest extends TestCase
 
     private function payment(Order $order, string $status): Payment
     {
-        $payment = $order->payment()->create(['receipt_path' => "receipts/order-{$order->id}.jpg"]);
-        $payment->status = $status;
-        $payment->verified_at = $status === 'verified' ? now() : null;
+        $payment = $order->payment()->create(['receiptPath' => "receipts/order-{$order->orderID}.jpg"]);
+        $payment->paymentStatus = $status;
+        $payment->paymentVerifiedAt = $status === 'verified' ? now() : null;
         $payment->save();
 
         return $payment->refresh();
@@ -113,10 +113,10 @@ class MonitorTransactionsTest extends TestCase
         $student = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', true);
         $category = $this->category();
-        $order = $this->listingOrder($student, $this->listing($seller, $category));
-        $urgentRequest = UrgentRequest::raise($student->student->buyer, $category->id, '5.00');
+        $order = $this->itemOrder($student, $this->item($seller, $category));
+        $urgentRequest = UrgentRequest::raise($student->student->buyer, $category->categoryID, '5.00');
 
-        foreach (['/admin', '/admin/orders', "/admin/orders/{$order->id}", '/admin/urgent-requests', "/admin/urgent-requests/{$urgentRequest->id}"] as $uri) {
+        foreach (['/admin', '/admin/orders', "/admin/orders/{$order->orderID}", '/admin/urgent-requests', "/admin/urgent-requests/{$urgentRequest->urgentReqID}"] as $uri) {
             $this->get($uri)->assertRedirect('/login');
             $this->actingAs($student)->get($uri)->assertForbidden();
             $this->post('/logout');
@@ -129,26 +129,36 @@ class MonitorTransactionsTest extends TestCase
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', true);
         $category = $this->category();
-        $listing = $this->listing($seller, $category);
+        $item = $this->item($seller, $category);
 
-        $open = $this->listingOrder($buyer, $listing, 'pending', 2);       // RM5.00
-        $paid = $this->listingOrder($buyer, $listing, 'in_progress', 1);  // RM2.50
+        $open = $this->itemOrder($buyer, $item, 'pending', 2);       // RM5.00
+        $paid = $this->itemOrder($buyer, $item, 'in_progress', 1);  // RM2.50
         $this->payment($paid, 'verified');
-        $this->listingOrder($buyer, $listing, 'cancelled', 4);            // excluded RM10.00
-        $urgentRequest = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00', 'Urgent printing');
+        $this->itemOrder($buyer, $item, 'cancelled', 4);            // excluded RM10.00
+        $done = $this->itemOrder($buyer, $item, 'completed', 2);    // the only transaction, RM5.00
+        $done->review()->create(['reviewRating' => 4, 'reviewDesc' => 'Good service.']);
+        $urgentRequest = UrgentRequest::raise($buyer->student->buyer, $category->categoryID, '5.00', 'Urgent printing');
 
         $before = [Order::count(), Payment::count(), UrgentRequest::count()];
 
         $this->actingAs($admin)->get('/admin')
             ->assertOk()
             ->assertSee('Dashboard')
-            ->assertSee('Non-cancelled order value')
-            ->assertSee('RM7.50')
-            ->assertSee('Not platform revenue')
-            ->assertSee('Verified payments')
-            ->assertSee('Live urgent requests')
-            ->assertSee("#{$open->id}")
-            ->assertSee("#{$urgentRequest->id}")
+            ->assertSee('Total users')
+            ->assertSee('Total products and services')
+            ->assertSee('Total orders')
+            ->assertSee('2 still in progress')
+            ->assertSee('Total transactions')
+            ->assertSee('Completed orders worth RM5.00')
+            ->assertSee('4.0 <small>(1 review)</small>', false)
+            ->assertSee('Sold by Aina Sofea')
+            ->assertSee('Top 3 sellers')
+            ->assertSee('Top 3 products and services')
+            ->assertSee('Orders in the last 14 days')
+            ->assertSee('Orders by status')
+            ->assertSee('1 live')
+            ->assertSee("#{$open->orderID}")
+            ->assertSee("#{$urgentRequest->urgentReqID}")
             ->assertSee('Monitoring only')
             ->assertSee('Orders &amp; payments', false);
 
@@ -164,19 +174,19 @@ class MonitorTransactionsTest extends TestCase
         $aina = $this->student('Aina Sofea', '2021000003', true);
         $danish = $this->student('Danish Haikal', '2021000004', true);
         $category = $this->category();
-        $printing = $this->listing($aina, $category, 'Thesis printing');
-        $binding = $this->listing($danish, $category, 'Report binding');
-        $first = $this->listingOrder($arif, $printing);
-        $second = $this->listingOrder($mei, $binding);
+        $printing = $this->item($aina, $category, 'Thesis printing');
+        $binding = $this->item($danish, $category, 'Report binding');
+        $first = $this->itemOrder($arif, $printing);
+        $second = $this->itemOrder($mei, $binding);
 
-        foreach (["#{$first->id}", 'Arif', '2021000001', 'Aina', 'Thesis'] as $term) {
+        foreach (["#{$first->orderID}", 'Arif', '2021000001', 'Aina', 'Thesis'] as $term) {
             $this->actingAs($admin)->get('/admin/orders?q='.urlencode($term))
                 ->assertOk()->assertSee('Thesis printing')->assertDontSee('Report binding');
         }
 
         $this->actingAs($admin)->get('/admin/orders?q=Report')
             ->assertSee('Report binding')->assertDontSee('Thesis printing');
-        $this->assertNotSame($first->id, $second->id);
+        $this->assertNotSame($first->orderID, $second->orderID);
     }
 
     public function test_order_status_payment_and_source_filters_work_together(): void
@@ -185,27 +195,27 @@ class MonitorTransactionsTest extends TestCase
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', true);
         $category = $this->category();
-        $listing = $this->listing($seller, $category, 'Listing source');
+        $item = $this->item($seller, $category, 'Item source');
 
-        $none = $this->listingOrder($buyer, $listing, 'pending');
-        $pending = $this->listingOrder($buyer, $listing, 'accepted');
+        $none = $this->itemOrder($buyer, $item, 'pending');
+        $pending = $this->itemOrder($buyer, $item, 'accepted');
         $this->payment($pending, 'pending');
-        $verified = $this->listingOrder($buyer, $listing, 'in_progress');
+        $verified = $this->itemOrder($buyer, $item, 'in_progress');
         $this->payment($verified, 'verified');
-        $rejected = $this->listingOrder($buyer, $listing, 'accepted');
+        $rejected = $this->itemOrder($buyer, $item, 'accepted');
         $this->payment($rejected, 'rejected');
 
-        $urgentRequest = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00', 'Urgent report');
+        $urgentRequest = UrgentRequest::raise($buyer->student->buyer, $category->categoryID, '5.00', 'Urgent report');
         $urgentRequestOrder = $urgentRequest->acceptBy($seller->student->seller);
 
-        $this->actingAs($admin)->get('/admin/orders?status=in_progress&payment=verified&source=listing')
-            ->assertOk()->assertSee("#{$verified->id}")->assertDontSee("#{$none->id}");
+        $this->actingAs($admin)->get('/admin/orders?status=in_progress&payment=verified&source=item')
+            ->assertOk()->assertSee("#{$verified->orderID}")->assertDontSee("#{$none->orderID}");
         $this->actingAs($admin)->get('/admin/orders?payment=rejected')
-            ->assertSee("#{$rejected->id}")->assertDontSee("#{$pending->id}");
+            ->assertSee("#{$rejected->orderID}")->assertDontSee("#{$pending->orderID}");
         $this->actingAs($admin)->get('/admin/orders?payment=none&source=urgent-request')
-            ->assertSee("#{$urgentRequestOrder->id}")->assertDontSee("#{$none->id}");
+            ->assertSee("#{$urgentRequestOrder->orderID}")->assertDontSee("#{$none->orderID}");
 
-        $this->actingAs($admin)->get('/admin/orders?status[]=pending&payment[]=verified&source[]=listing&q[]=bad')
+        $this->actingAs($admin)->get('/admin/orders?status[]=pending&payment[]=verified&source[]=item&q[]=bad')
             ->assertOk();
     }
 
@@ -215,13 +225,13 @@ class MonitorTransactionsTest extends TestCase
         $admin = $this->admin();
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', true);
-        $listing = $this->listing($seller, $this->category(), 'Thesis printing', '2.50');
-        $order = $this->listingOrder($buyer, $listing, 'completed', 3, '<script>alert("note")</script> Print both sides.');
+        $item = $this->item($seller, $this->category(), 'Thesis printing', '2.50');
+        $order = $this->itemOrder($buyer, $item, 'completed', 3, '<script>alert("note")</script> Print both sides.');
         $payment = $this->payment($order, 'verified');
-        Storage::disk('local')->put($payment->receipt_path, 'fake receipt bytes');
-        $order->review()->create(['rating' => 4, 'review_text' => 'Good service.']);
+        Storage::disk('local')->put($payment->receiptPath, 'fake receipt bytes');
+        $order->review()->create(['reviewRating' => 4, 'reviewDesc' => 'Good service.']);
 
-        $this->actingAs($admin)->get("/admin/orders/{$order->id}")
+        $this->actingAs($admin)->get("/admin/orders/{$order->orderID}")
             ->assertOk()
             ->assertSee('Arif Iskandar')->assertSee('2021000001')
             ->assertSee('Aina Sofea')->assertSee('2021000002')
@@ -233,7 +243,7 @@ class MonitorTransactionsTest extends TestCase
             ->assertSee('This page is read-only.')
             ->assertDontSee('UC23');
 
-        $this->actingAs($admin)->get("/orders/{$order->id}/receipt")->assertOk();
+        $this->actingAs($admin)->get("/orders/{$order->orderID}/receipt")->assertOk();
     }
 
     public function test_order_without_payment_has_a_clear_empty_state(): void
@@ -241,9 +251,9 @@ class MonitorTransactionsTest extends TestCase
         $admin = $this->admin();
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $seller = $this->student('Aina Sofea', '2021000002', true);
-        $order = $this->listingOrder($buyer, $this->listing($seller, $this->category()));
+        $order = $this->itemOrder($buyer, $this->item($seller, $this->category()));
 
-        $this->actingAs($admin)->get("/admin/orders/{$order->id}")
+        $this->actingAs($admin)->get("/admin/orders/{$order->orderID}")
             ->assertOk()->assertSee('No receipt submitted')->assertDontSee('Open private receipt');
     }
 
@@ -253,13 +263,13 @@ class MonitorTransactionsTest extends TestCase
         $admin = $this->admin();
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $category = $this->category();
-        $live = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00', 'Live request');
-        $lapsed = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00', 'Lapsed active request');
-        $lapsed->forceFill(['expires_at' => now()->subMinute()])->save();
-        $expired = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00', 'Marked expired request');
-        $expired->forceFill(['status' => 'expired', 'expires_at' => now()->subMinutes(2)])->save();
-        $closed = UrgentRequest::raise($buyer->student->buyer, $category->id, '5.00', 'Closed request');
-        $closed->forceFill(['status' => 'closed'])->save();
+        $live = UrgentRequest::raise($buyer->student->buyer, $category->categoryID, '5.00', 'Live request');
+        $lapsed = UrgentRequest::raise($buyer->student->buyer, $category->categoryID, '5.00', 'Lapsed active request');
+        $lapsed->forceFill(['urgentReqExpiresAt' => now()->subMinute()])->save();
+        $expired = UrgentRequest::raise($buyer->student->buyer, $category->categoryID, '5.00', 'Marked expired request');
+        $expired->forceFill(['urgentReqStatus' => 'expired', 'urgentReqExpiresAt' => now()->subMinutes(2)])->save();
+        $closed = UrgentRequest::raise($buyer->student->buyer, $category->categoryID, '5.00', 'Closed request');
+        $closed->forceFill(['urgentReqStatus' => 'closed'])->save();
 
         $this->actingAs($admin)->get('/admin/urgent-requests?status=active')
             ->assertOk()->assertSee('Live request')->assertDontSee('Lapsed active request');
@@ -268,9 +278,9 @@ class MonitorTransactionsTest extends TestCase
         $this->actingAs($admin)->get('/admin/urgent-requests?status=closed')
             ->assertSee('Closed request')->assertDontSee('Live request');
 
-        $this->assertSame('active', $lapsed->fresh()->status);
+        $this->assertSame('active', $lapsed->fresh()->urgentReqStatus);
         $this->assertSame('expired', $lapsed->effectiveStatus());
-        $this->assertNotSame($live->id, $expired->id);
+        $this->assertNotSame($live->urgentReqID, $expired->urgentReqID);
     }
 
     public function test_admin_can_search_urgent_request_by_id_buyer_category_and_description(): void
@@ -280,10 +290,10 @@ class MonitorTransactionsTest extends TestCase
         $mei = $this->student('Mei Ling', '2021000002');
         $printing = $this->category();
         $transport = $this->category('Transport', 'transport');
-        $first = UrgentRequest::raise($arif->student->buyer, $printing->id, '5.00', 'Print my thesis urgently');
-        UrgentRequest::raise($mei->student->buyer, $transport->id, '5.00', 'Ride to KTM station');
+        $first = UrgentRequest::raise($arif->student->buyer, $printing->categoryID, '5.00', 'Print my thesis urgently');
+        UrgentRequest::raise($mei->student->buyer, $transport->categoryID, '5.00', 'Ride to KTM station');
 
-        foreach (["#{$first->id}", 'Arif', 'Printing', 'thesis'] as $term) {
+        foreach (["#{$first->urgentReqID}", 'Arif', 'Printing', 'thesis'] as $term) {
             $this->actingAs($admin)->get('/admin/urgent-requests?q='.urlencode($term))
                 ->assertOk()->assertSee('Print my thesis urgently')->assertDontSee('Ride to KTM station');
         }
@@ -297,18 +307,18 @@ class MonitorTransactionsTest extends TestCase
         $buyer = $this->student('Arif Iskandar', '2021000001');
         $danish = $this->student('Danish Haikal', '2021000003', true);
         $category = $this->category();
-        $this->listing($danish, $category, 'Danish printing');
+        $this->item($danish, $category, 'Danish printing');
         $urgentRequest = UrgentRequest::raise(
             $buyer->student->buyer,
-            $category->id,
+            $category->categoryID,
             '7.00',
             '<script>alert("request")</script> Need 30 pages.'
         );
         $order = $urgentRequest->acceptBy($danish->student->seller);
 
-        $this->actingAs($admin)->get("/admin/urgent-requests/{$urgentRequest->id}")
+        $this->actingAs($admin)->get("/admin/urgent-requests/{$urgentRequest->urgentReqID}")
             ->assertOk()
-            ->assertSee("Accepted by Danish Haikal (2021000003) as Order #{$order->id}")
+            ->assertSee("Accepted by Danish Haikal (2021000003) as Order #{$order->orderID}")
             ->assertSee('RM7.00')
             ->assertSee('Inspect order')
             ->assertSee('&lt;script&gt;alert(&quot;request&quot;)&lt;/script&gt; Need 30 pages.', false)
@@ -321,9 +331,9 @@ class MonitorTransactionsTest extends TestCase
     {
         $admin = $this->admin();
         $buyer = $this->student('Arif Iskandar', '2021000001');
-        $urgentRequest = UrgentRequest::raise($buyer->student->buyer, $this->category()->id, '5.00');
+        $urgentRequest = UrgentRequest::raise($buyer->student->buyer, $this->category()->categoryID, '5.00');
 
-        $this->actingAs($admin)->get("/admin/urgent-requests/{$urgentRequest->id}")
+        $this->actingAs($admin)->get("/admin/urgent-requests/{$urgentRequest->urgentReqID}")
             ->assertOk()->assertSee('No seller accepted')
             ->assertSee('The request is still open to matching sellers.')
             ->assertSee('The buyer did not add a description.');

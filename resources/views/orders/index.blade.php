@@ -61,17 +61,17 @@
             @foreach ($orders as $order)
                 <article class="order-row @if ($order->needsBuyerAction()) needs-action @endif">
 
-                    {{-- Listing photo where one exists; urgent requests and
-                         photo-less listings use their category symbol. --}}
+                    {{-- Item photo where one exists; urgent requests and
+                         photo-less items use their category symbol. --}}
                     @php
-                        $sourceCategory = $order->listing?->category ?? $order->urgentRequest?->category;
+                        $sourceCategory = $order->item?->category ?? $order->urgentRequest?->category;
                     @endphp
-                    <div class="order-thumb @if (! $order->listing?->image_path) order-thumb-fallback cat-{{ $sourceCategory?->icon }} @endif">
-                        @if ($order->listing?->image_path)
-                            <img src="{{ asset('storage/'.$order->listing->image_path) }}"
+                    <div class="order-thumb @if (! $order->item?->itemImage) order-thumb-fallback cat-{{ $sourceCategory?->categoryIcon }} @endif">
+                        @if ($order->item?->itemImage)
+                            <img src="{{ asset('storage/'.$order->item->itemImage) }}"
                                  alt="{{ $order->sourceLabel() }}">
                         @else
-                            @include('partials.category-icon', ['icon' => $sourceCategory?->icon])
+                            @include('partials.category-icon', ['icon' => $sourceCategory?->categoryIcon])
                         @endif
                     </div>
 
@@ -81,17 +81,17 @@
                         </h2>
                         {{-- Only the date here. The order number and seller are
                              on the order page, one tap away; the list stays scannable. --}}
-                        <p class="order-meta">{{ $order->order_date?->format('j M, g:ia') }}</p>
+                        <p class="order-meta">{{ $order->orderDate?->format('j M, g:ia') }}</p>
                         @include('partials.order-turn', ['order' => $order, 'viewer' => 'buyer'])
                     </div>
 
                     <div class="order-side">
-                        @include('partials.order-status', ['status' => $order->status])
+                        @include('partials.order-status', ['status' => $order->orderStatus])
                         @include('partials.order-lights', ['order' => $order, 'mini' => true, 'yours' => $order->needsBuyerAction()])
                         <p class="order-amount">
                             {{ $order->displayTotal() }}
-                            @if ($order->quantity > 1)
-                                <span class="order-qty">&times;{{ $order->quantity }}</span>
+                            @if ($order->orderQuantity > 1)
+                                <span class="order-qty">&times;{{ $order->orderQuantity }}</span>
                             @endif
                         </p>
                     </div>

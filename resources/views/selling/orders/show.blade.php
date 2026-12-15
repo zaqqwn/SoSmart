@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Order #'.$order->id)
+@section('title', 'Order #'.$order->orderID)
 
 @section('styles')
     <link rel="stylesheet" href="{{ asset('css/orders.css') }}?v={{ filemtime(public_path('css/orders.css')) }}">
@@ -22,7 +22,7 @@
 
             @include('partials.order-head', ['order' => $order, 'viewer' => 'seller'])
 
-            <p class="visually-hidden">Status: @include('partials.order-status', ['status' => $order->status, 'viewer' => 'seller'])</p>
+            <p class="visually-hidden">Status: @include('partials.order-status', ['status' => $order->orderStatus, 'viewer' => 'seller'])</p>
 
             {{-- --- WHOSE MOVE IT IS --- --}}
             {{--
@@ -36,10 +36,10 @@
             </div>
 
             {{-- --- WHAT THE BUYER ASKED FOR --- --}}
-            @if ($order->notes)
+            @if ($order->orderNotes)
                 <div class="order-notes buyer-note">
-                    <h2>Note from {{ $order->buyer->user->name }}</h2>
-                    <p>{{ $order->notes }}</p>
+                    <h2>Note from {{ $order->buyer->user->userName }}</h2>
+                    <p>{{ $order->orderNotes }}</p>
                 </div>
             @endif
 
@@ -47,12 +47,12 @@
                 @include('partials.order-review', ['review' => $order->review, 'heading' => 'Buyer review'])
             @endif
 
-            @if (in_array($order->status, ['accepted', 'in_progress', 'delivered'], true) && $order->buyer->default_delivery_location)
+            @if (in_array($order->orderStatus, ['accepted', 'in_progress', 'delivered'], true) && $order->buyer->defaultLocation)
                 <div class="order-notes buyer-note">
                     <h2>@include('partials.ui-icon', ['name' => 'pin']) Buyer's meeting point</h2>
-                    <p>{{ $order->buyer->default_delivery_location }}</p>
-                    @if ($order->buyer->delivery_notes)
-                        <p>{{ $order->buyer->delivery_notes }}</p>
+                    <p>{{ $order->buyer->defaultLocation }}</p>
+                    @if ($order->buyer->deliveryNotes)
+                        <p>{{ $order->buyer->deliveryNotes }}</p>
                     @endif
                     <p class="field-hint">Current profile preference. Check the order note for a different arrangement.</p>
                 </div>
@@ -67,7 +67,7 @@
                     <p class="review-instructions">Check your banking app for <strong>{{ $order->displayTotal() }}</strong>
                         from this buyer. A screenshot alone does not confirm that the money arrived.</p>
                     <a class="receipt-preview" href="{{ route('payments.receipt', $order) }}" target="_blank" rel="noopener">
-                        <img src="{{ route('payments.receipt', $order) }}" alt="Payment receipt uploaded by {{ $order->buyer->user->name }}">
+                        <img src="{{ route('payments.receipt', $order) }}" alt="Payment receipt uploaded by {{ $order->buyer->user->userName }}">
                         <span>Open full-size receipt @include('partials.ui-icon', ['name' => 'arrow'])</span>
                     </a>
                     @error('receipt_version')<p class="error-msg show">Check the receipt above, then verify or reject it again.</p>@enderror
@@ -136,11 +136,11 @@
                 <dl class="summary-list">
                     <div>
                         <dt>Buyer</dt>
-                        <dd>{{ $order->buyer->user->name }}</dd>
+                        <dd>{{ $order->buyer->user->userName }}</dd>
                     </div>
                     <div>
                         <dt>Placed</dt>
-                        <dd>{{ $order->order_date?->format('j M, g:ia') }}</dd>
+                        <dd>{{ $order->orderDate?->format('j M, g:ia') }}</dd>
                     </div>
                     <div class="summary-total">
                         <dt>You receive</dt>

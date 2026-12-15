@@ -38,7 +38,7 @@ class PaymentController extends Controller
             'receipt_version' => ['required', 'string', 'size:64'],
         ]);
 
-        if (! Storage::disk('local')->exists($order->payment->receipt_path)) {
+        if (! Storage::disk('local')->exists($order->payment->receiptPath)) {
             return back()->with('problem', 'The receipt file is unavailable. Ask the buyer to contact you before confirming payment.');
         }
 

@@ -1,38 +1,52 @@
 /* ==========================================================================
-   SoSmart - listings.css
-   UC09 View Product and Service: the marketplace list and the listing detail page.
+   SoSmart - items.css
+   UC09 View Product and Service: the marketplace list and the item detail page.
 
    Shared page furniture - headings, filter tabs, empty state, the two column
    detail layout, sidebar panels and pagination - lives in components.css.
-   Only what is genuinely about a listing is here.
+   Only what is genuinely about an item is here.
    ========================================================================== */
 
 /* --- BUYER HOME: DESKTOP RAIL + SERVICE FEED --- */
+/* As wide as the header bar (.wrapper-wide, 1400px), so the feed lines up
+   with the logo and fits five cards a row on a 1400px+ screen and four on a
+   common 1366px laptop (15 December 2026: the old 1200px left wide margins). */
 .marketplace-shell {
     display: flex;
     align-items: flex-start;
     gap: 28px;
     width: 100%;
-    max-width: 1200px;
+    max-width: 1400px;
     margin: 0 auto;
-    padding: var(--page-top) 32px 56px;
+    padding: var(--page-top) 24px 56px;
 }
 
+/* The rail is a white stall board on the lilac page, so it no longer sinks
+   into the background. It stays in view while the feed scrolls. */
 .category-rail {
-    width: 220px;
-    flex: 0 0 220px;
+    position: sticky;
+    top: 24px;
+    width: 236px;
+    flex: 0 0 254px;
+    padding: 18px 14px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--card);
+    box-shadow: var(--shadow-card);
 }
 
 .category-rail > h2 {
-    margin-bottom: 12px;
-    font-size: 0.95rem;
+    margin: 0 4px 12px;
+    padding-bottom: 10px;
+    border-bottom: 2px dashed var(--line);
+    font-size: 1rem;
     font-weight: 700;
 }
 
 .category-list {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 5px;
 }
 
 .category-rail-link {
@@ -47,7 +61,7 @@
 }
 
 .category-rail-link:hover {
-    background: rgba(255, 255, 255, 0.72);
+    background: var(--tint);
     color: var(--forest);
     text-decoration: none;
 }
@@ -227,15 +241,15 @@
 }
 
 /* --- THE GRID --- */
-.listing-grid {
+.item-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 18px;
     padding: 0 0 28px;
 }
 
 /* --- ONE CARD --- */
-.listing-card {
+.item-card {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -247,7 +261,7 @@
     transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s, scale 0.1s ease-out;
 }
 
-.listing-card:hover {
+.item-card:hover {
     border-color: var(--pri);
     box-shadow: var(--shadow-card-hover);
     transform: translateY(-2px);
@@ -255,13 +269,13 @@
 
 /* Pressed: the card gives a little under the finger (off for reduced motion). */
 @media (prefers-reduced-motion: no-preference) {
-    .listing-card:active {
+    .item-card:active {
         scale: 0.985;
     }
 }
 
 /* --- THUMBNAIL --- */
-.listing-thumb {
+.item-thumb {
     display: grid;
     place-items: center;
     position: relative;
@@ -273,19 +287,19 @@
     overflow: hidden;
 }
 
-.listing-thumb svg {
+.item-thumb svg {
     width: 44px;
     height: 44px;
     opacity: 0.9;
 }
 
-.listing-thumb img {
+.item-thumb img {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-.listing-category {
+.item-category {
     position: absolute;
     top: 10px;
     left: 10px;
@@ -299,38 +313,38 @@
 }
 
 /* --- CARD TEXT --- */
-.listing-body {
+.item-body {
     display: flex;
     flex-direction: column;
     flex: 1;
     padding: 15px 17px 17px;
 }
 
-.listing-title {
+.item-title {
     margin-top: 5px;
     font-size: 0.98rem;
     font-weight: 600;
     line-height: 1.35;
 }
 
-.listing-title a {
+.item-title a {
     color: inherit;
 }
 
-.listing-title a:hover {
+.item-title a:hover {
     color: var(--forest);
     text-decoration: none;
 }
 
 /* Stretches the title link across the whole card, so clicking anywhere on the
-   card follows it. .listing-card is position:relative for this to anchor to. */
-.listing-title a::after {
+   card follows it. .item-card is position:relative for this to anchor to. */
+.item-title a::after {
     content: '';
     position: absolute;
     inset: 0;
 }
 
-.listing-description {
+.item-description {
     margin-top: 6px;
     font-size: 0.83rem;
     color: var(--ink-soft);
@@ -346,7 +360,7 @@
 }
 
 /* --- SELLER AND RATING --- */
-.listing-review-row {
+.item-review-row {
     display: flex;
     align-items: center;
     min-height: 21px;
@@ -355,7 +369,7 @@
     font-size: 0.78rem;
 }
 
-.listing-seller {
+.item-seller {
     display: flex;
     align-items: center;
     gap: 7px;
@@ -365,7 +379,7 @@
     font-weight: 500;
 }
 
-.listing-seller > span:last-child {
+.item-seller > span:last-child {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -384,62 +398,66 @@
     font-weight: 700;
 }
 
-.listing-rating {
+.item-rating {
     flex-shrink: 0;
     color: var(--gold-dark);
     font-weight: 600;
 }
 
-.listing-rating .rating-count {
+.item-rating .rating-count {
     color: var(--ink-muted);
     font-weight: 400;
 }
 
-.listing-rating.rating-none {
+.item-rating.rating-none {
     color: var(--ink-muted);
     font-weight: 400;
 }
 
 /* --- PRICE ON A CARD --- */
-.listing-price {
+.item-price {
     min-width: 0;
 }
 
-.listing-price strong {
-    display: block;
+.item-price strong {
     font-size: 1.02rem;
     color: var(--forest);
 }
 
-.listing-price .price-unit {
+/* The unit follows the price on the same line ("RM3.00 per delivery"). */
+.item-price .price-unit {
+    margin-left: 3px;
     font-size: 0.78rem;
     color: var(--ink-muted);
 }
 
-.listing-footer {
+/* Price on top, seller underneath: five cards a row leaves each card about
+   200px wide, too narrow to set them side by side without cutting the
+   seller's name (15 December 2026). */
+.item-footer {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     margin-top: 10px;
     padding-top: 11px;
     border-top: 1px solid var(--cream-dark);
 }
 
 /* Keep the seller visible, but let the price take priority on narrow cards. */
-.listing-footer .listing-seller {
-    max-width: 54%;
+.item-footer .item-seller {
+    max-width: 100%;
 }
 
 /* ==========================================================================
-   BUYER 05 - LISTING DETAIL + UC10 PLACE ORDER
+   BUYER 05 - ITEM DETAIL + UC10 PLACE ORDER
    ========================================================================== */
 
-.listing-detail-shell {
+.item-detail-shell {
     max-width: 1200px;
 }
 
-.listing-breadcrumb {
+.item-breadcrumb {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -449,16 +467,16 @@
     font-size: 0.76rem;
 }
 
-.listing-breadcrumb a {
+.item-breadcrumb a {
     flex-shrink: 0;
     color: var(--ink-muted);
 }
 
-.listing-breadcrumb a:hover {
+.item-breadcrumb a:hover {
     color: var(--forest);
 }
 
-.listing-breadcrumb [aria-current='page'] {
+.item-breadcrumb [aria-current='page'] {
     min-width: 0;
     overflow: hidden;
     color: var(--ink);
@@ -467,7 +485,7 @@
     white-space: nowrap;
 }
 
-.listing-detail-layout {
+.item-detail-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 330px;
     gap: 28px;
@@ -475,12 +493,12 @@
     padding-bottom: 58px;
 }
 
-.listing-detail-content {
+.item-detail-content {
     min-width: 0;
 }
 
 /* --- MEDIA --- */
-.listing-detail-media {
+.item-detail-media {
     position: relative;
     display: grid;
     place-items: center;
@@ -492,23 +510,23 @@
 }
 
 /* No photo: a short band in the category colour, not a 290px empty box. */
-.listing-detail-media.is-placeholder {
+.item-detail-media.is-placeholder {
     height: 150px;
 }
 
-.listing-detail-media > svg {
+.item-detail-media > svg {
     width: 76px;
     height: 76px;
     opacity: 0.92;
 }
 
-.listing-detail-media img {
+.item-detail-media img {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-.listing-detail-category {
+.item-detail-category {
     position: absolute;
     top: 15px;
     left: 15px;
@@ -523,16 +541,16 @@
 }
 
 /* --- TITLE, AVAILABILITY AND DESCRIPTION --- */
-.listing-detail-heading {
+.item-detail-heading {
     padding: 22px 0 2px;
 }
 
-.listing-detail-heading h1 {
+.item-detail-heading h1 {
     font-size: 1.82rem;
     font-weight: 800;
 }
 
-.listing-detail-facts {
+.item-detail-facts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -540,8 +558,8 @@
     margin-top: 11px;
 }
 
-.listing-state,
-.listing-detail-rating {
+.item-state,
+.item-detail-rating {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -555,44 +573,44 @@
     font-weight: 600;
 }
 
-.listing-state-available {
+.item-state-available {
     border-color: var(--forest-border);
     background: var(--forest-light);
     color: var(--forest-dark);
 }
 
-.listing-state-available > span {
+.item-state-available > span {
     width: 6px;
     height: 6px;
     border-radius: 50%;
     background: var(--forest);
 }
 
-.listing-state-paused {
+.item-state-paused {
     border-color: var(--gold-border);
     background: var(--gold-light);
     color: var(--gold-dark);
 }
 
-.listing-detail-rating {
+.item-detail-rating {
     color: var(--gold-dark);
 }
 
-.listing-detail-rating-empty {
+.item-detail-rating-empty {
     color: var(--ink-muted);
 }
 
-.listing-detail-section {
+.item-detail-section {
     margin-top: 27px;
 }
 
-.listing-detail-section > h2,
-.listing-section-heading h2 {
+.item-detail-section > h2,
+.item-section-heading h2 {
     font-size: 1rem;
     font-weight: 700;
 }
 
-.listing-detail-description {
+.item-detail-description {
     margin-top: 10px;
     color: var(--ink-soft);
     font-size: 0.9rem;
@@ -600,13 +618,13 @@
     overflow-wrap: anywhere;
 }
 
-/* --- SELLER REVIEWS --- */
-.listing-review-section {
+/* --- REVIEWS OF THIS ITEM --- */
+.item-review-section {
     padding-top: 25px;
     border-top: 1px solid var(--border);
 }
 
-.listing-section-heading {
+.item-section-heading {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
@@ -614,20 +632,20 @@
     margin-bottom: 13px;
 }
 
-.listing-section-heading p,
-.listing-section-heading > span {
+.item-section-heading p,
+.item-section-heading > span {
     margin-top: 4px;
     color: var(--ink-muted);
     font-size: 0.75rem;
 }
 
-.listing-review-list {
+.item-review-list {
     display: grid;
     gap: 10px;
 }
 
 /* Star-only ratings, summed up in one line above the written reviews. */
-.listing-review-summary {
+.item-review-summary {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
@@ -637,12 +655,12 @@
     color: var(--ink-soft);
 }
 
-.listing-review-summary strong {
+.item-review-summary strong {
     color: var(--ink);
     font-variant-numeric: tabular-nums;
 }
 
-.listing-review-card {
+.item-review-card {
     display: grid;
     grid-template-columns: 42px minmax(0, 1fr);
     gap: 13px;
@@ -653,8 +671,8 @@
     box-shadow: 0 3px 13px rgba(22, 33, 15, 0.025);
 }
 
-.listing-review-avatar,
-.listing-seller-avatar {
+.item-review-avatar,
+.item-seller-avatar {
     display: grid;
     place-items: center;
     border-radius: 50%;
@@ -663,47 +681,47 @@
     font-weight: 700;
 }
 
-.listing-review-avatar {
+.item-review-avatar {
     width: 42px;
     height: 42px;
     font-size: 0.72rem;
 }
 
-.listing-review-content {
+.item-review-content {
     min-width: 0;
 }
 
-.listing-review-content header {
+.item-review-content header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 14px;
 }
 
-.listing-review-content header > div {
+.item-review-content header > div {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 9px;
 }
 
-.listing-review-content strong {
+.item-review-content strong {
     font-size: 0.83rem;
 }
 
-.listing-review-stars {
+.item-review-stars {
     color: var(--gold-dark);
     font-size: 0.78rem;
     letter-spacing: 0.025em;
 }
 
-.listing-review-content time {
+.item-review-content time {
     flex-shrink: 0;
     color: var(--ink-muted);
     font-size: 0.69rem;
 }
 
-.listing-review-content > p {
+.item-review-content > p {
     margin-top: 7px;
     color: var(--ink-soft);
     font-size: 0.8rem;
@@ -711,7 +729,7 @@
     overflow-wrap: anywhere;
 }
 
-.listing-reviews-empty {
+.item-reviews-empty {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -721,7 +739,7 @@
     background: rgba(255, 255, 255, 0.6);
 }
 
-.listing-reviews-empty > span {
+.item-reviews-empty > span {
     display: grid;
     place-items: center;
     width: 38px;
@@ -732,35 +750,35 @@
     color: var(--gold-dark);
 }
 
-.listing-reviews-empty .ui-icon {
+.item-reviews-empty .ui-icon {
     width: 18px;
     height: 18px;
 }
 
-.listing-reviews-empty strong {
+.item-reviews-empty strong {
     font-size: 0.82rem;
 }
 
-.listing-reviews-empty p {
+.item-reviews-empty p {
     margin-top: 3px;
     color: var(--ink-muted);
     font-size: 0.75rem;
 }
 
 /* --- STICKY ORDER PANEL --- */
-.listing-order-column {
+.item-order-column {
     position: sticky;
     top: 88px;
 }
 
-.listing-order-panel {
+.item-order-panel {
     padding: 23px;
     border: 1px solid var(--line);
     border-radius: var(--r);
     background: var(--card);
 }
 
-.listing-order-price {
+.item-order-price {
     color: var(--pri);
     font-family: 'Baloo 2', sans-serif;
     font-size: 2rem;
@@ -768,13 +786,13 @@
     line-height: 1.1;
 }
 
-.listing-order-unit {
+.item-order-unit {
     margin-top: 3px;
     color: var(--ink-muted);
     font-size: 0.73rem;
 }
 
-.listing-seller-summary {
+.item-seller-summary {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -784,18 +802,18 @@
     border-bottom: 1px solid var(--cream-dark);
 }
 
-.listing-seller-avatar {
+.item-seller-avatar {
     width: 43px;
     height: 43px;
     flex: 0 0 43px;
     font-size: 0.75rem;
 }
 
-.listing-seller-summary > div {
+.item-seller-summary > div {
     min-width: 0;
 }
 
-.listing-seller-summary strong {
+.item-seller-summary strong {
     display: block;
     overflow: hidden;
     font-size: 0.86rem;
@@ -803,7 +821,7 @@
     white-space: nowrap;
 }
 
-.listing-seller-summary p {
+.item-seller-summary p {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -813,7 +831,7 @@
     font-size: 0.7rem;
 }
 
-.listing-seller-summary .ui-icon {
+.item-seller-summary .ui-icon {
     width: 14px;
     height: 14px;
     color: var(--forest);
@@ -862,12 +880,12 @@
     font-size: 1.15rem;
 }
 
-.listing-order-panel .form-footnote {
+.item-order-panel .form-footnote {
     margin: 11px 4px 0;
     line-height: 1.5;
 }
 
-.listing-order-notice {
+.item-order-notice {
     display: flex;
     align-items: flex-start;
     gap: 10px;
@@ -877,7 +895,7 @@
     background: var(--forest-light);
 }
 
-.listing-order-notice > span {
+.item-order-notice > span {
     display: grid;
     place-items: center;
     flex: 0 0 28px;
@@ -888,36 +906,36 @@
     color: var(--forest);
 }
 
-.listing-order-notice .ui-icon {
+.item-order-notice .ui-icon {
     width: 16px;
     height: 16px;
 }
 
-.listing-order-notice strong {
+.item-order-notice strong {
     font-size: 0.8rem;
 }
 
-.listing-order-notice p {
+.item-order-notice p {
     margin-top: 3px;
     color: var(--ink-soft);
     font-size: 0.72rem;
     line-height: 1.5;
 }
 
-.listing-order-notice-warning {
+.item-order-notice-warning {
     border-color: var(--warm-border);
     background: var(--warm);
 }
 
-.listing-order-notice-warning > span {
+.item-order-notice-warning > span {
     color: var(--warm-dark);
 }
 
-.listing-order-panel > .btn {
+.item-order-panel > .btn {
     margin-top: 12px;
 }
 
-.listing-card:focus-within {
+.item-card:focus-within {
     outline: 3px solid var(--pri);
     outline-offset: 3px;
 }
@@ -926,30 +944,30 @@
     /* One column: picture and title, then the price and order form right
        under them, then description and reviews. Nobody scrolls past two
        reviews to find the price. */
-    .listing-detail-layout {
+    .item-detail-layout {
         display: flex;
         flex-direction: column;
         gap: 0;
     }
 
-    .listing-detail-content {
+    .item-detail-content {
         display: contents;
     }
 
-    .listing-detail-media { order: 1; }
-    .listing-detail-heading { order: 2; }
-    .listing-order-column { order: 3; position: static; margin-top: 18px; }
-    .listing-detail-section { order: 4; }
+    .item-detail-media { order: 1; }
+    .item-detail-heading { order: 2; }
+    .item-order-column { order: 3; position: static; margin-top: 18px; }
+    .item-detail-section { order: 4; }
 
     /* With the content column dissolved, each child must fill the width. */
-    .listing-detail-media,
-    .listing-detail-heading,
-    .listing-order-column,
-    .listing-detail-section {
+    .item-detail-media,
+    .item-detail-heading,
+    .item-order-column,
+    .item-detail-section {
         width: 100%;
     }
 
-    .listing-order-panel {
+    .item-order-panel {
         max-width: none;
     }
 
@@ -977,8 +995,13 @@
     /* The rail becomes one scrolling row of chips under the search bar.
        The "Categories" heading stays for screen readers only. */
     .category-rail {
+        position: static;
         width: auto;
         margin-bottom: 18px;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
     }
 
     .category-rail-heading {
@@ -1045,50 +1068,50 @@
        in this column, so it is reset. */
     .category-rail { order: 3; flex: 0 0 auto; min-width: 0; max-width: 100%; margin-bottom: 0; }
     .feed-heading { order: 4; margin-top: 18px; }
-    .search-summary, .listing-grid, .empty-state, .pagination { order: 5; }
+    .search-summary, .item-grid, .empty-state, .pagination { order: 5; }
 
     /* With the feed dissolved, each child must fill the column itself. */
-    .feed-greeting, .feed-heading, .search-summary, .listing-grid, .empty-state, .pagination {
+    .feed-greeting, .feed-heading, .search-summary, .item-grid, .empty-state, .pagination {
         width: 100%;
     }
 }
 
 @media (max-width: 560px) {
-    .listing-breadcrumb {
+    .item-breadcrumb {
         padding-top: 20px;
     }
 
-    .listing-detail-layout {
+    .item-detail-layout {
         gap: 22px;
         padding-bottom: 42px;
     }
 
-    .listing-detail-media {
+    .item-detail-media {
         height: 220px;
         border-radius: var(--radius);
     }
 
-    .listing-detail-heading h1 {
+    .item-detail-heading h1 {
         font-size: 1.5rem;
     }
 
-    .listing-review-card {
+    .item-review-card {
         grid-template-columns: 36px minmax(0, 1fr);
         padding: 14px;
     }
 
-    .listing-review-avatar {
+    .item-review-avatar {
         width: 36px;
         height: 36px;
     }
 
-    .listing-review-content header {
+    .item-review-content header {
         align-items: flex-start;
         flex-direction: column;
         gap: 4px;
     }
 
-    .listing-order-panel {
+    .item-order-panel {
         padding: 19px;
     }
 
@@ -1103,58 +1126,58 @@
     /* Two cards per row on a phone, like the mock-up: a shop shelf, not a
        list. The card loses its description and seller name at this width so
        the picture, name and price are what you scan. */
-    .listing-grid {
+    .item-grid {
         grid-template-columns: 1fr 1fr;
         gap: 12px;
     }
 
-    .listing-thumb {
+    .item-thumb {
         height: auto;
         aspect-ratio: 1 / 0.9;
     }
 
-    .listing-body {
+    .item-body {
         padding: 10px 12px 12px;
     }
 
-    .listing-title {
+    .item-title {
         font-size: 0.9rem;
     }
 
-    .listing-description,
-    .listing-footer .listing-seller {
+    .item-description,
+    .item-footer .item-seller {
         display: none;
     }
 
-    .listing-footer {
+    .item-footer {
         margin-top: 6px;
         padding-top: 8px;
     }
 
-    .listing-price strong {
+    .item-price strong {
         font-size: 0.95rem;
     }
 
-    .listing-category {
+    .item-category {
         font-size: 0.6rem;
         padding: 3px 7px;
     }
 }
 
-/* --- PICTURE TRANSITION (card -> listing page) --- */
+/* --- PICTURE TRANSITION (card -> item page) --- */
 /*
- | The card picture and the listing page picture share a
+ | The card picture and the item page picture share a
  | view-transition-name (main.css, PAGE TRANSITIONS), so the browser grows one
  | into the other. They are different shapes, so the moving picture is
  | cropped to fit (cover) instead of being squashed on the way.
  */
-.listing-thumb,
-.listing-detail-media {
-    view-transition-class: listing-picture;
+.item-thumb,
+.item-detail-media {
+    view-transition-class: item-picture;
 }
 
-::view-transition-old(*.listing-picture),
-::view-transition-new(*.listing-picture) {
+::view-transition-old(*.item-picture),
+::view-transition-new(*.item-picture) {
     height: 100%;
     object-fit: cover;
 }

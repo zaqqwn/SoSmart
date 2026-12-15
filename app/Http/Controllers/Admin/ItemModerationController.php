@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,13 +15,13 @@ use Illuminate\View\View;
  * UC09 View Product and Service (Admin side) — index(), show().
  * UC28 Update Product and Service Status — remove(), restore().
  */
-class ListingModerationController extends Controller
+class ItemModerationController extends Controller
 {
     private const PER_PAGE = 10;
 
     private const MAX_SEARCH_LENGTH = 100;
 
-    // --- SEARCHABLE LISTING DIRECTORY ---
+    // --- SEARCHABLE ITEM DIRECTORY ---
     public function index(Request $request): View
     {
         $statusInput = $request->query('status', 'all');
@@ -42,97 +42,113 @@ class ListingModerationController extends Controller
             ? mb_substr(trim($searchInput), 0, self::MAX_SEARCH_LENGTH)
             : '';
 
-        $listings = Listing::query()
+        $items = Item::query()
             ->with(['category', 'seller.user'])
             ->withCount(['orders', 'options'])
             ->when($status === 'available', fn (Builder $query) => $query
-                ->where('moderation_status', 'visible')
-                ->where('availability_status', 'available'))
+                ->where('moderationStatus', 'visible')
+                ->where('availabilityStatus', 'available'))
             ->when($status === 'unavailable', fn (Builder $query) => $query
-                ->where('moderation_status', 'visible')
-                ->where('availability_status', 'unavailable'))
+                ->where('moderationStatus', 'visible')
+                ->where('availabilityStatus', 'unavailable'))
             ->when($status === 'removed', fn (Builder $query) => $query
-                ->where('moderation_status', 'removed'))
+                ->where('moderationStatus', 'removed'))
             ->when($categoryId !== null, fn (Builder $query) => $query
-                ->where('category_id', $categoryId))
+                ->where('categoryID', $categoryId))
             ->when($term !== '', function (Builder $query) use ($term) {
                 $query->where(function (Builder $match) use ($term) {
-                    $match->where('title', 'like', "%{$term}%")
-                        ->orWhere('description', 'like', "%{$term}%")
+                    $match->where('itemTitle', 'like', "%{$term}%")
+                        ->orWhere('itemDesc', 'like', "%{$term}%")
                         ->orWhereHas('seller.user', fn (Builder $user) => $user
-                            ->where('name', 'like', "%{$term}%"));
+                            ->where('userName', 'like', "%{$term}%"));
                 });
             })
-            ->orderByDesc('id')
+            ->orderByDesc('itemID')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
-        return view('admin.listings.index', [
-            'listings' => $listings,
-            'categories' => Category::orderBy('name')->get(),
+        return view('admin.items.index', [
+            'items' => $items,
+            'categories' => Category::orderBy('categoryName')->get(),
             'statusFilter' => $status,
             'categoryFilter' => $categoryId,
             'term' => $term,
             'counts' => [
-                'all' => Listing::count(),
-                'available' => Listing::where('moderation_status', 'visible')
-                    ->where('availability_status', 'available')->count(),
-                'unavailable' => Listing::where('moderation_status', 'visible')
-                    ->where('availability_status', 'unavailable')->count(),
-                'removed' => Listing::where('moderation_status', 'removed')->count(),
+                'all' => Item::count(),
+                'available' => Item::where('moderationStatus', 'visible')
+                    ->where('availabilityStatus', 'available')->count(),
+                'unavailable' => Item::where('moderationStatus', 'visible')
+                    ->where('availabilityStatus', 'unavailable')->count(),
+                'removed' => Item::where('moderationStatus', 'removed')->count(),
             ],
         ]);
     }
 
-    // --- ONE LISTING WITH ITS OWNER AND ORDER HISTORY ---
-    public function show(Listing $listing): View
+    // --- ONE ITEM WITH ITS OWNER AND ORDER HISTORY ---
+    public function show(Item $item): View
     {
-        $listing->load(['category', 'seller.user', 'options'])->loadCount('orders');
+        $item->load(['category', 'seller.user', 'options'])->loadCount('orders');
 
-        return view('admin.listings.show', ['listing' => $listing]);
+        return view('admin.items.show', [
+            'item' => $item,
+            // Same rule remove() enforces; here it decides button or notice.
+            'removalBlock' => $item->isRemovedByAdmin() ? null : $item->removalBlockReason(),
+        ]);
     }
 
     // --- HIDE CONTENT WHILE PRESERVING TRANSACTION HISTORY ---
-    public function remove(Listing $listing): RedirectResponse
+    public function remove(Item $item): RedirectResponse
     {
-        return $this->changeModerationStatus($listing, 'visible', 'removed');
+        return $this->changeModerationStatus($item, 'visible', 'removed');
     }
 
     // --- UNDO A MODERATION MISTAKE ---
-    public function restore(Listing $listing): RedirectResponse
+    public function restore(Item $item): RedirectResponse
     {
-        return $this->changeModerationStatus($listing, 'removed', 'visible');
+        return $this->changeModerationStatus($item, 'removed', 'visible');
     }
 
     private function changeModerationStatus(
-        Listing $listing,
+        Item $item,
         string $expected,
         string $next
     ): RedirectResponse {
-        $changed = DB::transaction(function () use ($listing, $expected, $next) {
-            $locked = Listing::query()->lockForUpdate()->findOrFail($listing->id);
+        // Returns the reason the change was refused, or null once it is saved.
+        $problem = DB::transaction(function () use ($item, $expected, $next) {
+            $locked = Item::query()->lockForUpdate()->findOrFail($item->itemID);
 
-            if ($locked->moderation_status !== $expected) {
-                return false;
+            if ($locked->moderationStatus !== $expected) {
+                return $next === 'removed'
+                    ? 'This item has already been removed.'
+                    : 'This item is already visible.';
             }
 
-            $next === 'removed' ? $locked->removeByAdmin() : $locked->restoreByAdmin();
+            if ($next === 'visible') {
+                $locked->restoreByAdmin();
 
-            return true;
+                return null;
+            }
+
+            // Asked again here, under the row lock, because an order may have
+            // been placed after the page hid or showed the Remove button.
+            $blocked = $locked->removalBlockReason();
+            if ($blocked !== null) {
+                return $blocked;
+            }
+
+            $locked->removeByAdmin();
+
+            return null;
         });
 
-        if (! $changed) {
-            $message = $next === 'removed'
-                ? 'This listing has already been removed.'
-                : 'This listing is already visible.';
-
-            return redirect()->route('admin.listings.show', $listing)->with('problem', $message);
+        if ($problem !== null) {
+            return redirect()->route('admin.items.show', $item)->with('problem', $problem);
         }
 
         $message = $next === 'removed'
-            ? 'Listing removed from the marketplace. Its order history was preserved.'
-            : 'Listing restored. The seller\'s own availability setting was preserved.';
+            ? 'Item removed from the marketplace. Its order history was preserved.'
+            : 'Item restored. The seller\'s own availability setting was preserved.';
 
-        return redirect()->route('admin.listings.show', $listing)->with('status', $message);
+        return redirect()->route('admin.items.show', $item)->with('status', $message);
     }
 }

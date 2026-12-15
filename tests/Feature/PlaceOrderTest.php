@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Exceptions\ListingNotOrderable;
+use App\Exceptions\ItemNotOrderable;
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\Seller;
 use App\Models\User;
@@ -12,14 +12,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * UC10 Place Order, listing path.
+ * UC10 Place Order, item path.
  */
 class PlaceOrderTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const OWN_MESSAGE = 'This is your own listing, so you cannot order it.';
-    private const WITHDRAWN_MESSAGE = 'That listing was withdrawn while you were ordering. Nothing has been charged.';
+    private const OWN_MESSAGE = 'This is your own item, so you cannot order it.';
+    private const WITHDRAWN_MESSAGE = 'That item was withdrawn while you were ordering. Nothing has been charged.';
     private const SELLER_UNAVAILABLE_MESSAGE = 'This seller is not currently accepting orders.';
 
     private Category $printing;
@@ -29,7 +29,7 @@ class PlaceOrderTest extends TestCase
         parent::setUp();
 
         $this->printing = Category::create([
-            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
         ]);
     }
 
@@ -41,12 +41,12 @@ class PlaceOrderTest extends TestCase
 
     private function student(string $name, string $email, string $matric): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'secret1234']);
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $student = $user->student()->create(['matric_no' => $matric]);
+        $student = $user->student()->create(['matricNo' => $matric]);
         $student->buyer()->create([]);
 
         return $user;
@@ -65,14 +65,14 @@ class PlaceOrderTest extends TestCase
         return $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
     }
 
-    private function listing(Seller $seller, string $price = '0.10'): Listing
+    private function item(Seller $seller, string $price = '0.10'): Item
     {
-        return $seller->listings()->create([
-            'category_id' => $this->printing->id,
-            'title'       => 'Cheap Printing',
-            'description' => 'Black and white A4.',
-            'price'       => $price,
-            'price_unit'  => 'per page',
+        return $seller->items()->create([
+            'categoryID' => $this->printing->categoryID,
+            'itemTitle'       => 'Cheap Printing',
+            'itemDesc' => 'Black and white A4.',
+            'itemPrice'       => $price,
+            'itemPriceUnit'  => 'per page',
         ]);
     }
 
@@ -82,12 +82,12 @@ class PlaceOrderTest extends TestCase
     |--------------------------------------------------------------------------
     */
 
-    public function test_the_detail_page_shows_the_listing_and_its_seller(): void
+    public function test_the_detail_page_shows_the_item_and_its_seller(): void
     {
-        $listing = $this->listing($this->sellerUser()->student->seller);
+        $item = $this->item($this->sellerUser()->student->seller);
 
         $this->actingAs($this->buyer())
-            ->get("/listings/{$listing->id}")
+            ->get("/items/{$item->itemID}")
             ->assertOk()
             ->assertSee('Cheap Printing')
             ->assertSee('Black and white A4.')
@@ -97,25 +97,25 @@ class PlaceOrderTest extends TestCase
 
     public function test_the_detail_page_shows_named_options_and_from_price(): void
     {
-        $listing = $this->listing($this->sellerUser()->student->seller, '10.00');
-        $listing->options()->createMany([
-            ['name' => 'UiTM to Merlimau', 'price' => '10.00'],
-            ['name' => 'UiTM to Melaka Sentral', 'price' => '40.00'],
+        $item = $this->item($this->sellerUser()->student->seller, '10.00');
+        $item->options()->createMany([
+            ['optionName' => 'UiTM to Merlimau', 'optionPrice' => '10.00'],
+            ['optionName' => 'UiTM to Melaka Sentral', 'optionPrice' => '40.00'],
         ]);
 
         $this->actingAs($this->buyer())
-            ->get("/listings/{$listing->id}")
+            ->get("/items/{$item->itemID}")
             ->assertOk()
             ->assertSee('From')
             ->assertSee('UiTM to Merlimau')
             ->assertSee('UiTM to Melaka Sentral')
-            ->assertSee('name="listing_option_id"', false);
+            ->assertSee('name="itemOptionID"', false);
     }
 
     public function test_the_detail_page_shows_only_visible_seller_reviews(): void
     {
         $seller = $this->sellerUser();
-        $listing = $this->listing($seller->student->seller);
+        $item = $this->item($seller->student->seller);
         $visibleBuyer = $this->buyer();
         $hiddenBuyer = $this->student(
             'Mei Ling',
@@ -123,27 +123,27 @@ class PlaceOrderTest extends TestCase
             '2022556677'
         );
 
-        $visibleOrder = Order::fromListing($visibleBuyer->student->buyer, $listing);
-        $visibleOrder->status = 'completed';
+        $visibleOrder = Order::fromItem($visibleBuyer->student->buyer, $item);
+        $visibleOrder->orderStatus = 'completed';
         $visibleOrder->save();
         $visibleOrder->review()->create([
-            'rating' => 5,
-            'review_text' => '<script>alert("review")</script> Clear printing and ready on time.',
+            'reviewRating' => 5,
+            'reviewDesc' => '<script>alert("review")</script> Clear printing and ready on time.',
         ]);
 
-        $hiddenOrder = Order::fromListing($hiddenBuyer->student->buyer, $listing);
-        $hiddenOrder->status = 'completed';
+        $hiddenOrder = Order::fromItem($hiddenBuyer->student->buyer, $item);
+        $hiddenOrder->orderStatus = 'completed';
         $hiddenOrder->save();
         $hiddenReview = $hiddenOrder->review()->create([
-            'rating' => 1,
-            'review_text' => 'This moderated text must stay hidden.',
+            'reviewRating' => 1,
+            'reviewDesc' => 'This moderated text must stay hidden.',
         ]);
         $hiddenReview->removeByAdmin();
 
         $this->actingAs($visibleBuyer)
-            ->get("/listings/{$listing->id}")
+            ->get("/items/{$item->itemID}")
             ->assertOk()
-            ->assertSee('Seller reviews (1)')
+            ->assertSee('Reviews of this item (1)')
             ->assertSee('Arif Iskandar')
             ->assertSee('Clear printing and ready on time.')
             ->assertSee('&lt;script&gt;alert(&quot;review&quot;)&lt;/script&gt;', false)
@@ -156,23 +156,23 @@ class PlaceOrderTest extends TestCase
     public function test_star_only_ratings_are_summed_up_in_one_line_not_one_card_each(): void
     {
         $seller  = $this->sellerUser();
-        $listing = $this->listing($seller->student->seller);
+        $item = $this->item($seller->student->seller);
         $buyer   = $this->buyer();
 
         foreach ([5, 4, 3] as $rating) {
-            $order = Order::fromListing($buyer->student->buyer, $listing);
-            $order->status = 'completed';
+            $order = Order::fromItem($buyer->student->buyer, $item);
+            $order->orderStatus = 'completed';
             $order->save();
             $order->review()->create([
-                'rating'      => $rating,
-                'review_text' => $rating === 3 ? 'Ready, but ten minutes late.' : null,
+                'reviewRating'      => $rating,
+                'reviewDesc' => $rating === 3 ? 'Ready, but ten minutes late.' : null,
             ]);
         }
 
         $this->actingAs($buyer)
-            ->get("/listings/{$listing->id}")
+            ->get("/items/{$item->itemID}")
             ->assertOk()
-            ->assertSee('Seller reviews (3)')
+            ->assertSee('Reviews of this item (3)')
             // 5 and 4 have no text: one line, averaging 4.5.
             ->assertSee('<strong>4.5</strong>', false)
             ->assertSee('from 2 ratings')
@@ -183,39 +183,73 @@ class PlaceOrderTest extends TestCase
             ->assertDontSee('5 out of 5 stars');
     }
 
-    public function test_a_listing_that_does_not_exist_is_a_404(): void
+    /**
+     * 15 Dec 2026: an item page shows only that item's reviews. A review of
+     * the same seller's other item never appears under it.
+     */
+    public function test_an_item_page_shows_only_reviews_of_that_item(): void
+    {
+        $seller  = $this->sellerUser();
+        $ride    = $this->item($seller->student->seller, '90.00');
+        $ride->update(['itemTitle' => 'Weekend Airport Run']);
+        $nasi    = $this->item($seller->student->seller, '3.50');
+        $nasi->update(['itemTitle' => 'Nasi Lemak Bungkus']);
+        $buyer   = $this->buyer();
+
+        $order = Order::fromItem($buyer->student->buyer, $nasi);
+        $order->orderStatus = 'completed';
+        $order->save();
+        $order->review()->create(['reviewRating' => 5, 'reviewDesc' => 'Best breakfast in Jasin.']);
+
+        $this->actingAs($buyer)
+            ->get("/items/{$ride->itemID}")
+            ->assertOk()
+            ->assertSee('Reviews of this item (0)')
+            // The badge under the title is the item's own, not the seller's.
+            ->assertSee('No reviews yet')
+            ->assertSee('No reviews for this item yet')
+            ->assertDontSee('Best breakfast in Jasin.');
+
+        $this->actingAs($buyer)
+            ->get("/items/{$nasi->itemID}")
+            ->assertOk()
+            ->assertSee('Reviews of this item (1)')
+            ->assertSee('Best breakfast in Jasin.');
+    }
+
+    public function test_a_item_that_does_not_exist_is_a_404(): void
     {
         $this->actingAs($this->buyer())
-            ->get('/listings/999999')
+            ->get('/items/999999')
             ->assertNotFound();
     }
 
     /**
-     * A withdrawn listing is deliberately NOT a 404. The row still exists, and
+     * A withdrawn item is deliberately NOT a 404. The row still exists, and
      * a shared link should explain that the seller paused it.
      */
-    public function test_a_withdrawn_listing_still_renders_but_offers_no_order_form(): void
+    public function test_a_withdrawn_item_still_renders_but_offers_no_order_form(): void
     {
-        $listing = $this->listing($this->sellerUser()->student->seller);
-        $listing->markUnavailable();
+        $item = $this->item($this->sellerUser()->student->seller);
+        $item->markUnavailable();
 
         $this->actingAs($this->buyer())
-            ->get("/listings/{$listing->id}")
+            ->get("/items/{$item->itemID}")
             ->assertOk()
             ->assertSee('Cheap Printing')
-            ->assertSee('paused this listing')
+            ->assertSee('paused this item')
             ->assertDontSee('Place order');
     }
 
-    public function test_a_seller_viewing_their_own_listing_gets_no_order_form(): void
+    public function test_a_seller_viewing_their_own_item_gets_no_order_form(): void
     {
         $seller  = $this->sellerUser();
-        $listing = $this->listing($seller->student->seller);
+        $item = $this->item($seller->student->seller);
 
         $this->actingAs($seller)
-            ->get("/listings/{$listing->id}")
+            ->get("/items/{$item->itemID}")
             ->assertOk()
-            ->assertSee('This is your own listing')
+            ->assertSee('This is your own item')
             ->assertDontSee('Place order');
     }
 
@@ -228,131 +262,131 @@ class PlaceOrderTest extends TestCase
     public function test_a_buyer_can_place_an_order(): void
     {
         $seller  = $this->sellerUser();
-        $listing = $this->listing($seller->student->seller);
+        $item = $this->item($seller->student->seller);
         $buyer   = $this->buyer();
 
         $response = $this->actingAs($buyer)
-            ->post("/listings/{$listing->id}/order", [
-                'quantity' => 20,
-                'notes'    => 'Collect at Blok B after 4pm.',
+            ->post("/items/{$item->itemID}/order", [
+                'orderQuantity' => 20,
+                'orderNotes'    => 'Collect at Blok B after 4pm.',
             ]);
 
         $order = Order::firstOrFail();
 
         // A new order lands on its own order page, which UC11 View Order owns.
-        $response->assertRedirect("/orders/{$order->id}")
+        $response->assertRedirect("/orders/{$order->orderID}")
                  ->assertSessionHas('status');
 
-        $this->assertSame($buyer->id, (int) $order->buyer_id);
-        $this->assertSame($seller->id, (int) $order->seller_id);
-        $this->assertSame($listing->id, (int) $order->listing_id);
-        $this->assertNull($order->urgent_request_id);
-        $this->assertSame(20, (int) $order->quantity);
-        $this->assertSame('pending', $order->status);
-        $this->assertSame('Collect at Blok B after 4pm.', $order->notes);
+        $this->assertSame($buyer->userID, (int) $order->buyerID);
+        $this->assertSame($seller->userID, (int) $order->sellerID);
+        $this->assertSame($item->itemID, (int) $order->itemID);
+        $this->assertNull($order->urgentReqID);
+        $this->assertSame(20, (int) $order->orderQuantity);
+        $this->assertSame('pending', $order->orderStatus);
+        $this->assertSame('Collect at Blok B after 4pm.', $order->orderNotes);
     }
 
     public function test_a_buyer_option_is_validated_and_snapshotted_with_its_database_price(): void
     {
         $seller = $this->sellerUser();
-        $listing = $this->listing($seller->student->seller, '10.00');
-        $options = $listing->options()->createMany([
-            ['name' => 'UiTM to Merlimau', 'price' => '10.00'],
-            ['name' => 'UiTM to Melaka Sentral', 'price' => '40.00'],
+        $item = $this->item($seller->student->seller, '10.00');
+        $options = $item->options()->createMany([
+            ['optionName' => 'UiTM to Merlimau', 'optionPrice' => '10.00'],
+            ['optionName' => 'UiTM to Melaka Sentral', 'optionPrice' => '40.00'],
         ]);
         $buyer = $this->buyer();
 
-        $this->actingAs($buyer)->post("/listings/{$listing->id}/order", [
-            'listing_option_id' => $options[1]->id,
-            'quantity' => 2,
-            'agreed_price' => '1.00',
+        $this->actingAs($buyer)->post("/items/{$item->itemID}/order", [
+            'itemOptionID' => $options[1]->itemOptionID,
+            'orderQuantity' => 2,
+            'agreedPrice' => '1.00',
         ])->assertRedirect();
 
         $order = Order::firstOrFail();
-        $this->assertSame('UiTM to Melaka Sentral', $order->selected_option);
-        $this->assertSame('40.00', $order->agreed_price);
+        $this->assertSame('UiTM to Melaka Sentral', $order->selectedOption);
+        $this->assertSame('40.00', $order->agreedPrice);
         $this->assertSame('80.00', $order->total());
 
-        $options[1]->update(['name' => 'Renamed later', 'price' => '99.00']);
+        $options[1]->update(['optionName' => 'Renamed later', 'optionPrice' => '99.00']);
         $order->refresh();
-        $this->assertSame('UiTM to Melaka Sentral', $order->selected_option);
-        $this->assertSame('40.00', $order->agreed_price);
+        $this->assertSame('UiTM to Melaka Sentral', $order->selectedOption);
+        $this->assertSame('40.00', $order->agreedPrice);
 
-        $this->actingAs($buyer)->get("/orders/{$order->id}")
+        $this->actingAs($buyer)->get("/orders/{$order->orderID}")
             ->assertOk()
             // The snapshotted choice, not the renamed option, is what the page shows.
             ->assertSee('UiTM to Melaka Sentral')
             ->assertDontSee('Renamed later');
     }
 
-    public function test_an_option_is_required_and_must_belong_to_the_ordered_listing(): void
+    public function test_an_option_is_required_and_must_belong_to_the_ordered_item(): void
     {
         $seller = $this->sellerUser();
-        $listing = $this->listing($seller->student->seller, '10.00');
-        $listing->options()->createMany([
-            ['name' => 'Route A', 'price' => '10.00'],
-            ['name' => 'Route B', 'price' => '20.00'],
+        $item = $this->item($seller->student->seller, '10.00');
+        $item->options()->createMany([
+            ['optionName' => 'Route A', 'optionPrice' => '10.00'],
+            ['optionName' => 'Route B', 'optionPrice' => '20.00'],
         ]);
-        $otherListing = $this->listing($seller->student->seller, '5.00');
-        $otherOption = $otherListing->options()->create(['name' => 'Other route', 'price' => '5.00']);
+        $otherItem = $this->item($seller->student->seller, '5.00');
+        $otherOption = $otherItem->options()->create(['optionName' => 'Other route', 'optionPrice' => '5.00']);
         $buyer = $this->buyer();
 
         $this->actingAs($buyer)
-            ->post("/listings/{$listing->id}/order", ['quantity' => 1])
-            ->assertSessionHasErrors('listing_option_id');
+            ->post("/items/{$item->itemID}/order", ['orderQuantity' => 1])
+            ->assertSessionHasErrors('itemOptionID');
 
-        $this->actingAs($buyer)->post("/listings/{$listing->id}/order", [
-            'quantity' => 1,
-            'listing_option_id' => $otherOption->id,
-        ])->assertSessionHasErrors('listing_option_id');
+        $this->actingAs($buyer)->post("/items/{$item->itemID}/order", [
+            'orderQuantity' => 1,
+            'itemOptionID' => $otherOption->itemOptionID,
+        ])->assertSessionHasErrors('itemOptionID');
 
         $this->assertDatabaseCount('orders', 0);
     }
 
     /**
-     * The single most important test here. agreed_price is never accepted from
+     * The single most important test here. agreedPrice is never accepted from
      * the request, so a tampered form cannot set its own price.
      */
     public function test_a_price_posted_in_the_request_is_ignored(): void
     {
         $seller  = $this->sellerUser();
-        $listing = $this->listing($seller->student->seller, '65.00');
+        $item = $this->item($seller->student->seller, '65.00');
 
         $this->actingAs($this->buyer())
-            ->post("/listings/{$listing->id}/order", [
-                'quantity'     => 1,
-                'agreed_price' => '1.00',   // a hand-edited form
-                'seller_id'    => 999,      // and a hand-edited seller
+            ->post("/items/{$item->itemID}/order", [
+                'orderQuantity'     => 1,
+                'agreedPrice' => '1.00',   // a hand-edited form
+                'sellerID'    => 999,      // and a hand-edited seller
             ])
             ->assertRedirect();
 
         $order = Order::firstOrFail();
 
-        $this->assertSame('65.00', $order->agreed_price);
-        $this->assertSame($seller->id, (int) $order->seller_id);
+        $this->assertSame('65.00', $order->agreedPrice);
+        $this->assertSame($seller->userID, (int) $order->sellerID);
     }
 
     public function test_the_quantity_must_be_a_whole_number_of_at_least_one(): void
     {
-        $listing = $this->listing($this->sellerUser()->student->seller);
+        $item = $this->item($this->sellerUser()->student->seller);
         $buyer   = $this->buyer();
 
         foreach ([0, -3, 1000] as $bad) {
             $this->actingAs($buyer)
-                ->post("/listings/{$listing->id}/order", ['quantity' => $bad])
-                ->assertSessionHasErrors('quantity');
+                ->post("/items/{$item->itemID}/order", ['orderQuantity' => $bad])
+                ->assertSessionHasErrors('orderQuantity');
         }
 
         $this->assertSame(0, Order::count());
     }
 
-    public function test_a_seller_cannot_order_their_own_listing(): void
+    public function test_a_seller_cannot_order_their_own_item(): void
     {
         $seller  = $this->sellerUser();
-        $listing = $this->listing($seller->student->seller);
+        $item = $this->item($seller->student->seller);
 
         $this->actingAs($seller)
-            ->post("/listings/{$listing->id}/order", ['quantity' => 1])
+            ->post("/items/{$item->itemID}/order", ['orderQuantity' => 1])
             ->assertRedirect()
             ->assertSessionHas('problem', self::OWN_MESSAGE);
 
@@ -361,32 +395,32 @@ class PlaceOrderTest extends TestCase
 
     /**
      * Covers the gap between rendering the form and submitting it: the seller
-     * may withdraw the listing in between.
+     * may withdraw the item in between.
      */
-    public function test_a_listing_withdrawn_after_the_page_loaded_cannot_be_ordered(): void
+    public function test_a_item_withdrawn_after_the_page_loaded_cannot_be_ordered(): void
     {
-        $listing = $this->listing($this->sellerUser()->student->seller);
+        $item = $this->item($this->sellerUser()->student->seller);
         $buyer   = $this->buyer();
 
-        // The buyer has the form open, then the seller pauses the listing.
-        $listing->markUnavailable();
+        // The buyer has the form open, then the seller pauses the item.
+        $item->markUnavailable();
 
         $this->actingAs($buyer)
-            ->post("/listings/{$listing->id}/order", ['quantity' => 1])
+            ->post("/items/{$item->itemID}/order", ['orderQuantity' => 1])
             ->assertRedirect()
             ->assertSessionHas('problem', self::WITHDRAWN_MESSAGE);
 
         $this->assertSame(0, Order::count());
     }
 
-    /** Admin removal is the listing's problem, so it must not blame the seller. */
-    public function test_a_listing_removed_by_an_admin_is_reported_as_withdrawn(): void
+    /** Admin removal is the item's problem, so it must not blame the seller. */
+    public function test_a_item_removed_by_an_admin_is_reported_as_withdrawn(): void
     {
-        $listing = $this->listing($this->sellerUser()->student->seller);
-        $listing->removeByAdmin();
+        $item = $this->item($this->sellerUser()->student->seller);
+        $item->removeByAdmin();
 
         $this->actingAs($this->buyer())
-            ->post("/listings/{$listing->id}/order", ['quantity' => 1])
+            ->post("/items/{$item->itemID}/order", ['orderQuantity' => 1])
             ->assertRedirect()
             ->assertSessionHas('problem', self::WITHDRAWN_MESSAGE);
 
@@ -394,13 +428,13 @@ class PlaceOrderTest extends TestCase
     }
 
     /** A seller's Delete while the form is open is explained, never a bare 404. */
-    public function test_a_listing_deleted_after_the_page_loaded_is_reported_as_withdrawn(): void
+    public function test_a_item_deleted_after_the_page_loaded_is_reported_as_withdrawn(): void
     {
-        $listing = $this->listing($this->sellerUser()->student->seller);
-        $listing->delete();
+        $item = $this->item($this->sellerUser()->student->seller);
+        $item->delete();
 
         $this->actingAs($this->buyer())
-            ->post("/listings/{$listing->id}/order", ['quantity' => 1])
+            ->post("/items/{$item->itemID}/order", ['orderQuantity' => 1])
             ->assertRedirect()
             ->assertSessionHas('problem', self::WITHDRAWN_MESSAGE);
 
@@ -410,12 +444,12 @@ class PlaceOrderTest extends TestCase
     public function test_a_suspended_seller_cannot_receive_an_order(): void
     {
         $seller  = $this->sellerUser();
-        $listing = $this->listing($seller->student->seller);
-        $seller->account_status = 'suspended';
+        $item = $this->item($seller->student->seller);
+        $seller->accountStatus = 'suspended';
         $seller->save();
 
         $this->actingAs($this->buyer())
-            ->post("/listings/{$listing->id}/order", ['quantity' => 1])
+            ->post("/items/{$item->itemID}/order", ['orderQuantity' => 1])
             ->assertRedirect()
             ->assertSessionHas('problem', self::SELLER_UNAVAILABLE_MESSAGE);
 
@@ -424,78 +458,94 @@ class PlaceOrderTest extends TestCase
 
     /*
     |--------------------------------------------------------------------------
-    | The lock step decides (Order::fromListing)
+    | The lock step decides (Order::fromItem)
     |--------------------------------------------------------------------------
-    | Each test hands fromListing() a listing object loaded while everything was
+    | Each test hands fromItem() an item object loaded while everything was
     | still fine, then changes the row through a separate copy, the way another
     | request would. The rules must be read from the locked row, not from the
     | stale object the caller is holding.
     */
 
-    public function test_the_lock_step_refuses_a_listing_paused_after_it_was_loaded(): void
+    public function test_the_lock_step_refuses_a_item_paused_after_it_was_loaded(): void
     {
-        $listing = $this->listing($this->sellerUser()->student->seller);
-        Listing::findOrFail($listing->id)->markUnavailable();
+        $item = $this->item($this->sellerUser()->student->seller);
+        Item::findOrFail($item->itemID)->markUnavailable();
 
-        $this->assertRefused(Listing::REFUSED_WITHDRAWN, fn () => Order::fromListing($this->buyer()->student->buyer, $listing));
+        $this->assertRefused(Item::REFUSED_WITHDRAWN, fn () => Order::fromItem($this->buyer()->student->buyer, $item));
     }
 
-    public function test_the_lock_step_refuses_a_listing_removed_by_an_admin_after_it_was_loaded(): void
+    public function test_the_lock_step_refuses_a_item_removed_by_an_admin_after_it_was_loaded(): void
     {
-        $listing = $this->listing($this->sellerUser()->student->seller);
-        Listing::findOrFail($listing->id)->removeByAdmin();
+        $item = $this->item($this->sellerUser()->student->seller);
+        Item::findOrFail($item->itemID)->removeByAdmin();
 
-        $this->assertRefused(Listing::REFUSED_WITHDRAWN, fn () => Order::fromListing($this->buyer()->student->buyer, $listing));
+        $this->assertRefused(Item::REFUSED_WITHDRAWN, fn () => Order::fromItem($this->buyer()->student->buyer, $item));
     }
 
-    public function test_the_lock_step_refuses_a_listing_deleted_after_it_was_loaded(): void
+    public function test_the_lock_step_refuses_a_item_deleted_after_it_was_loaded(): void
     {
-        $listing = $this->listing($this->sellerUser()->student->seller);
-        Listing::findOrFail($listing->id)->delete();
+        $item = $this->item($this->sellerUser()->student->seller);
+        Item::findOrFail($item->itemID)->delete();
 
-        $this->assertRefused(Listing::REFUSED_WITHDRAWN, fn () => Order::fromListing($this->buyer()->student->buyer, $listing));
+        $this->assertRefused(Item::REFUSED_WITHDRAWN, fn () => Order::fromItem($this->buyer()->student->buyer, $item));
     }
 
-    public function test_the_lock_step_refuses_a_seller_suspended_after_the_listing_was_loaded(): void
+    public function test_the_lock_step_refuses_a_seller_suspended_after_the_item_was_loaded(): void
     {
         $seller  = $this->sellerUser();
-        $listing = $this->listing($seller->student->seller);
-        $listing->load('seller.user');
-        User::findOrFail($seller->id)->forceFill(['account_status' => 'suspended'])->save();
+        $item = $this->item($seller->student->seller);
+        $item->load('seller.user');
+        User::findOrFail($seller->userID)->forceFill(['accountStatus' => 'suspended'])->save();
 
-        $this->assertRefused(Listing::REFUSED_SELLER_UNAVAILABLE, fn () => Order::fromListing($this->buyer()->student->buyer, $listing));
+        $this->assertRefused(Item::REFUSED_SELLER_UNAVAILABLE, fn () => Order::fromItem($this->buyer()->student->buyer, $item));
+    }
+
+    /**
+     * An administrator may suspend only a student with no open order, so an
+     * order must not appear for a buyer suspended while checkout was in
+     * flight. The locked account row is checked, not the caller's copy.
+     */
+    public function test_the_lock_step_refuses_a_buyer_suspended_while_ordering(): void
+    {
+        $item = $this->item($this->sellerUser()->student->seller);
+        $buyer   = $this->buyer();
+        $buyer->student->buyer->load('student.user');
+        User::findOrFail($buyer->userID)->forceFill(['accountStatus' => 'suspended'])->save();
+
+        $this->assertRefused(Item::REFUSED_BUYER_INACTIVE, fn () => Order::fromItem($buyer->student->buyer, $item));
+        $this->assertDatabaseCount('orders', 0);
     }
 
     /** Callers other than the controller (seeder, tests) cannot skip the rule either. */
-    public function test_the_lock_step_refuses_a_seller_buying_their_own_listing(): void
+    public function test_the_lock_step_refuses_a_seller_buying_their_own_item(): void
     {
         $seller  = $this->sellerUser();
-        $listing = $this->listing($seller->student->seller);
+        $item = $this->item($seller->student->seller);
 
-        $this->assertRefused(Listing::REFUSED_OWN, fn () => Order::fromListing($seller->student->buyer, $listing));
+        $this->assertRefused(Item::REFUSED_OWN, fn () => Order::fromItem($seller->student->buyer, $item));
     }
 
-    public function test_the_refusal_reason_is_shared_with_the_listing_page(): void
+    public function test_the_refusal_reason_is_shared_with_the_item_page(): void
     {
         $seller  = $this->sellerUser();
         // refresh(): availability and moderation status are database defaults.
-        $listing = $this->listing($seller->student->seller)->refresh();
+        $item = $this->item($seller->student->seller)->refresh();
         $buyer   = $this->buyer();
 
-        $this->assertNull($listing->orderRefusalFor($buyer->id));
-        $this->assertSame(Listing::REFUSED_OWN, $listing->orderRefusalFor($seller->id));
+        $this->assertNull($item->orderRefusalFor($buyer->userID));
+        $this->assertSame(Item::REFUSED_OWN, $item->orderRefusalFor($seller->userID));
 
-        $listing->markUnavailable();
-        $this->assertSame(Listing::REFUSED_WITHDRAWN, $listing->orderRefusalFor($buyer->id));
-        // A visitor who is not logged in gets the listing's own answer.
-        $this->assertSame(Listing::REFUSED_WITHDRAWN, $listing->orderRefusalFor(null));
+        $item->markUnavailable();
+        $this->assertSame(Item::REFUSED_WITHDRAWN, $item->orderRefusalFor($buyer->userID));
+        // A visitor who is not logged in gets the item's own answer.
+        $this->assertSame(Item::REFUSED_WITHDRAWN, $item->orderRefusalFor(null));
     }
 
     private function assertRefused(string $reason, callable $placeOrder): void
     {
         try {
             $placeOrder();
-        } catch (ListingNotOrderable $refusal) {
+        } catch (ItemNotOrderable $refusal) {
             $this->assertSame($reason, $refusal->reason);
             $this->assertSame(0, Order::count());
 
@@ -507,20 +557,20 @@ class PlaceOrderTest extends TestCase
 
     public function test_a_visitor_who_is_not_logged_in_cannot_order(): void
     {
-        $listing = $this->listing($this->sellerUser()->student->seller);
+        $item = $this->item($this->sellerUser()->student->seller);
 
-        $this->post("/listings/{$listing->id}/order", ['quantity' => 1])
+        $this->post("/items/{$item->itemID}/order", ['orderQuantity' => 1])
             ->assertRedirect('/login');
 
         $this->assertSame(0, Order::count());
     }
 
-    public function test_the_order_total_is_quantity_times_the_listing_price(): void
+    public function test_the_order_total_is_quantity_times_the_item_price(): void
     {
-        $listing = $this->listing($this->sellerUser()->student->seller, '0.10');
+        $item = $this->item($this->sellerUser()->student->seller, '0.10');
 
         $this->actingAs($this->buyer())
-            ->post("/listings/{$listing->id}/order", ['quantity' => 35]);
+            ->post("/items/{$item->itemID}/order", ['orderQuantity' => 35]);
 
         // bcmul, not floating point: 0.10 * 35 must be exactly 3.50.
         $this->assertSame('3.50', Order::firstOrFail()->total());

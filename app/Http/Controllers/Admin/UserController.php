@@ -12,7 +12,7 @@ use RuntimeException;
 
 /**
  *   UC26 View Users            - index(), show()
- *   UC27 Update Account Status - verify(), suspend(), reinstate()
+ *   UC27 Update Account Status - verify(), suspend(), reactivate()
  */
 class UserController extends Controller
 {
@@ -38,18 +38,18 @@ class UserController extends Controller
 
         $users = User::query()
             ->with(['student.buyer', 'student.seller', 'admin'])
-            ->when($filter !== 'all', fn (Builder $query) => $query->where('account_status', $filter))
+            ->when($filter !== 'all', fn (Builder $query) => $query->where('accountStatus', $filter))
             ->when($term !== '', function (Builder $query) use ($term) {
                 $query->where(function (Builder $match) use ($term) {
-                    $match->where('name', 'like', "%{$term}%")
-                        ->orWhere('email', 'like', "%{$term}%")
+                    $match->where('userName', 'like', "%{$term}%")
+                        ->orWhere('userEmail', 'like', "%{$term}%")
                         ->orWhereHas('student', fn (Builder $student) => $student
-                            ->where('matric_no', 'like', "%{$term}%"))
+                            ->where('matricNo', 'like', "%{$term}%"))
                         ->orWhereHas('admin', fn (Builder $admin) => $admin
-                            ->where('staff_id', 'like', "%{$term}%"));
+                            ->where('staffID', 'like', "%{$term}%"));
                 });
             })
-            ->orderBy('name')
+            ->orderBy('userName')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
@@ -59,9 +59,9 @@ class UserController extends Controller
             'term'   => $term,
             'counts' => [
                 'all'        => User::count(),
-                'verified'   => User::where('account_status', 'verified')->count(),
-                'unverified' => User::where('account_status', 'unverified')->count(),
-                'suspended'  => User::where('account_status', 'suspended')->count(),
+                'verified'   => User::where('accountStatus', 'verified')->count(),
+                'unverified' => User::where('accountStatus', 'unverified')->count(),
+                'suspended'  => User::where('accountStatus', 'suspended')->count(),
             ],
         ]);
     }
@@ -79,11 +79,15 @@ class UserController extends Controller
             'student'     => $user->student,
             'buyer'       => $buyer,
             'seller'      => $seller,
+            // Same rule suspend() enforces; here it decides button or notice.
+            'suspensionBlock' => $user->isStudent() && $user->isVerified()
+                ? $user->suspensionBlockReason()
+                : null,
             'stats'       => [
                 'orders_placed'   => $buyer?->orders()->count() ?? 0,
                 'urgentRequests'      => $buyer?->urgentRequests()->count() ?? 0,
                 'orders_received' => $seller?->orders()->count() ?? 0,
-                'listings'        => $seller?->listings()->count() ?? 0,
+                'items'        => $seller?->items()->count() ?? 0,
                 'reviews'         => $seller?->reviewCount() ?? 0,
                 'rating'          => $seller?->averageRating(),
             ],
@@ -111,12 +115,12 @@ class UserController extends Controller
     }
 
     // --- RESTORE A SUSPENDED STUDENT ---
-    public function reinstate(User $user): RedirectResponse
+    public function reactivate(User $user): RedirectResponse
     {
         return $this->changeStatus(
             $user,
-            fn () => $user->reinstateByAdmin(),
-            'Account reinstated. The student may log in again.'
+            fn () => $user->reactivateByAdmin(),
+            'Account reactivated. The student may log in again.'
         );
     }
 

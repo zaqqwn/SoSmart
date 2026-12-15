@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Seller;
@@ -21,7 +21,7 @@ class SystemRegressionTest extends TestCase
 
     private User $sellerUser;
     private User $buyerUser;
-    private Listing $listing;
+    private Item $item;
 
     protected function setUp(): void
     {
@@ -29,11 +29,11 @@ class SystemRegressionTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         foreach (['Seller', 'Buyer'] as $index => $name) {
-            $user = User::create(['name' => $name, 'email' => strtolower($name).'@student.uitm.edu.my', 'password' => 'password123']);
-            $user->account_status = 'verified';
-            $user->email_verified_at = now();
+            $user = User::create(['userName' => $name, 'userEmail' => strtolower($name).'@student.uitm.edu.my', 'userPass' => 'password123']);
+            $user->accountStatus = 'verified';
+            $user->userVerifiedAt = now();
             $user->save();
-            $user->student()->create(['matric_no' => '202100000'.($index + 1)])->buyer()->create([]);
+            $user->student()->create(['matricNo' => '202100000'.($index + 1)])->buyer()->create([]);
             if ($index === 0) {
                 $this->sellerUser = $user->refresh();
             } else {
@@ -41,12 +41,12 @@ class SystemRegressionTest extends TestCase
             }
         }
         Storage::disk('public')->put('qr/original.png', 'original QR');
-        Storage::disk('public')->put('listings/original.png', 'original photo');
-        $seller = $this->sellerUser->student->seller()->create(['qr_code_path' => 'qr/original.png']);
-        $category = Category::create(['name' => 'Goods', 'slug' => 'goods', 'icon' => 'box', 'type' => 'product']);
-        $this->listing = $seller->listings()->create([
-            'category_id' => $category->id, 'title' => "Student's calculator", 'description' => 'Works well',
-            'price' => '25.00', 'image_path' => 'listings/original.png',
+        Storage::disk('public')->put('items/original.png', 'original photo');
+        $seller = $this->sellerUser->student->seller()->create(['qrCodePath' => 'qr/original.png']);
+        $category = Category::create(['categoryName' => 'Goods', 'categorySlug' => 'goods', 'categoryIcon' => 'box', 'categoryType' => 'product']);
+        $this->item = $seller->items()->create([
+            'categoryID' => $category->categoryID, 'itemTitle' => "Student's calculator", 'itemDesc' => 'Works well',
+            'itemPrice' => '25.00', 'itemImage' => 'items/original.png',
         ])->refresh();
     }
 
@@ -59,28 +59,28 @@ class SystemRegressionTest extends TestCase
 
     public function test_non_numeric_identifiers_return_not_found(): void
     {
-        foreach (['/orders/not-a-number', '/orders/not-a-number/pay', '/selling/orders/not-a-number', '/selling/not-a-number/edit', '/listings/1abc'] as $url) {
+        foreach (['/orders/not-a-number', '/orders/not-a-number/pay', '/selling/orders/not-a-number', '/selling/not-a-number/edit', '/items/1abc'] as $url) {
             $this->actingAs($this->buyerUser)->get($url)->assertNotFound();
         }
     }
 
     public function test_suspended_sellers_cannot_receive_new_orders(): void
     {
-        $this->sellerUser->account_status = 'suspended';
+        $this->sellerUser->accountStatus = 'suspended';
         $this->sellerUser->save();
-        $this->actingAs($this->buyerUser)->get('/browse')->assertOk()->assertDontSee(e($this->listing->title), false);
-        $this->get('/listings/'.$this->listing->id)->assertOk()->assertDontSee('Place an order');
-        $this->post('/listings/'.$this->listing->id.'/order', ['quantity' => 1])->assertSessionHas('problem');
+        $this->actingAs($this->buyerUser)->get('/browse')->assertOk()->assertDontSee(e($this->item->itemTitle), false);
+        $this->get('/items/'.$this->item->itemID)->assertOk()->assertDontSee('Place an order');
+        $this->post('/items/'.$this->item->itemID.'/order', ['orderQuantity' => 1])->assertSessionHas('problem');
         $this->assertSame(0, Order::count());
     }
 
-    public function test_a_listing_title_is_not_inserted_into_javascript(): void
+    public function test_a_item_title_is_not_inserted_into_javascript(): void
     {
         // Delete now uses the themed <dialog> on the edit page, so there is no
         // inline script at all; the title only appears as Blade-escaped text in
         // the dialog heading.
-        $this->listing->update(['title' => "Student's calculator');alert(1);//"]);
-        $this->actingAs($this->sellerUser)->get('/selling/'.$this->listing->id.'/edit')->assertOk()
+        $this->item->update(['itemTitle' => "Student's calculator');alert(1);//"]);
+        $this->actingAs($this->sellerUser)->get('/selling/'.$this->item->itemID.'/edit')->assertOk()
             ->assertDontSee('confirm(', false)
             ->assertDontSee("calculator');alert(1)", false)
             ->assertSee(e("Delete Student's calculator');alert(1);//?"), false);
@@ -98,46 +98,46 @@ class SystemRegressionTest extends TestCase
         } catch (RuntimeException $e) {
             Storage::disk('public')->assertExists('qr/original.png');
             $this->assertCount(1, Storage::disk('public')->files('qr'));
-            $this->assertSame('qr/original.png', $this->sellerUser->student->seller->fresh()->qr_code_path);
+            $this->assertSame('qr/original.png', $this->sellerUser->student->seller->fresh()->qrCodePath);
         }
     }
 
-    public function test_a_failed_listing_photo_replacement_keeps_the_original_file(): void
+    public function test_a_failed_item_photo_replacement_keeps_the_original_file(): void
     {
-        Event::listen('eloquent.updating: '.Listing::class, function () {
+        Event::listen('eloquent.updating: '.Item::class, function () {
             throw new RuntimeException('Simulated database failure');
         });
         $this->withoutExceptionHandling();
         try {
-            $this->actingAs($this->sellerUser)->post('/selling/'.$this->listing->id, [
-                'title' => 'Updated calculator', 'description' => 'Works well', 'category_id' => $this->listing->category_id,
-                'price' => '25', 'image' => UploadedFile::fake()->image('new.png'),
+            $this->actingAs($this->sellerUser)->post('/selling/'.$this->item->itemID, [
+                'itemTitle' => 'Updated calculator', 'itemDesc' => 'Works well', 'categoryID' => $this->item->categoryID,
+                'itemPrice' => '25', 'image' => UploadedFile::fake()->image('new.png'),
             ]);
             $this->fail('The simulated failure should have been thrown.');
         } catch (RuntimeException $e) {
-            Storage::disk('public')->assertExists('listings/original.png');
-            $this->assertCount(1, Storage::disk('public')->files('listings'));
-            $this->assertSame('listings/original.png', $this->listing->fresh()->image_path);
+            Storage::disk('public')->assertExists('items/original.png');
+            $this->assertCount(1, Storage::disk('public')->files('items'));
+            $this->assertSame('items/original.png', $this->item->fresh()->itemImage);
         }
     }
 
     public function test_a_failed_receipt_replacement_keeps_the_old_evidence(): void
     {
-        $order = Order::fromListing($this->buyerUser->student->buyer, $this->listing);
+        $order = Order::fromItem($this->buyerUser->student->buyer, $this->item);
         $order->accept();
         Storage::disk('local')->put('receipts/original.png', 'original receipt');
-        $payment = $order->payment()->create(['receipt_path' => 'receipts/original.png']);
-        $payment->status = 'rejected';
+        $payment = $order->payment()->create(['receiptPath' => 'receipts/original.png']);
+        $payment->paymentStatus = 'rejected';
         $payment->save();
         Event::listen('eloquent.updating: '.Payment::class, function () {
             throw new RuntimeException('Simulated database failure');
         });
-        $this->actingAs($this->buyerUser)->post('/orders/'.$order->id.'/pay', [
+        $this->actingAs($this->buyerUser)->post('/orders/'.$order->orderID.'/pay', [
             'receipt' => UploadedFile::fake()->image('new.png'),
         ])->assertSessionHas('problem');
         Storage::disk('local')->assertExists('receipts/original.png');
         $this->assertCount(1, Storage::disk('local')->files('receipts'));
-        $this->assertSame('receipts/original.png', $payment->refresh()->receipt_path);
-        $this->assertSame('rejected', $payment->status);
+        $this->assertSame('receipts/original.png', $payment->refresh()->receiptPath);
+        $this->assertSame('rejected', $payment->paymentStatus);
     }
 }

@@ -33,29 +33,29 @@ class TransactionController extends Controller
         $payment = is_string($paymentInput) && in_array($paymentInput, self::PAYMENT_STATUSES, true)
             ? $paymentInput
             : 'all';
-        $source = is_string($sourceInput) && in_array($sourceInput, ['listing', 'urgent-request'], true)
+        $source = is_string($sourceInput) && in_array($sourceInput, ['item', 'urgent-request'], true)
             ? $sourceInput
             : 'all';
         $term = is_string($searchInput) ? mb_substr(trim($searchInput), 0, 100) : '';
 
         $orders = Order::query()
-            ->with(['buyer.user', 'seller.user', 'listing.category', 'urgentRequest.category', 'payment'])
-            ->when($status !== 'all', fn (Builder $query) => $query->where('status', $status))
+            ->with(['buyer.user', 'seller.user', 'item.category', 'urgentRequest.category', 'payment'])
+            ->when($status !== 'all', fn (Builder $query) => $query->where('orderStatus', $status))
             ->when($payment === 'none', fn (Builder $query) => $query->whereDoesntHave('payment'))
             ->when($payment !== 'all' && $payment !== 'none', fn (Builder $query) => $query
                 ->whereHas('payment', fn (Builder $paymentQuery) => $paymentQuery
-                    ->where('status', $payment)))
-            ->when($source === 'listing', fn (Builder $query) => $query->whereNotNull('listing_id'))
-            ->when($source === 'urgent-request', fn (Builder $query) => $query->whereNotNull('urgent_request_id'))
+                    ->where('paymentStatus', $payment)))
+            ->when($source === 'item', fn (Builder $query) => $query->whereNotNull('itemID'))
+            ->when($source === 'urgent-request', fn (Builder $query) => $query->whereNotNull('urgentReqID'))
             ->when($term !== '', fn (Builder $query) => $this->applySearch($query, $term))
-            ->orderByDesc('order_date')
-            ->orderByDesc('id')
+            ->orderByDesc('orderDate')
+            ->orderByDesc('orderID')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
         $statusCounts = array_fill_keys(self::ORDER_STATUSES, 0);
-        foreach (Order::query()->selectRaw('status, COUNT(*) AS aggregate')->groupBy('status')->get() as $row) {
-            $statusCounts[$row->status] = (int) $row->aggregate;
+        foreach (Order::query()->selectRaw('orderStatus, COUNT(*) AS aggregate')->groupBy('orderStatus')->get() as $row) {
+            $statusCounts[$row->orderStatus] = (int) $row->aggregate;
         }
 
         return view('admin.orders.index', [
@@ -67,9 +67,9 @@ class TransactionController extends Controller
             'summary' => [
                 'orders' => Order::count(),
                 'order_value' => $this->orderValue(),
-                'verified' => Payment::where('status', 'verified')->count(),
-                'pending' => Payment::where('status', 'pending')->count(),
-                'rejected' => Payment::where('status', 'rejected')->count(),
+                'verified' => Payment::where('paymentStatus', 'verified')->count(),
+                'pending' => Payment::where('paymentStatus', 'pending')->count(),
+                'rejected' => Payment::where('paymentStatus', 'rejected')->count(),
                 'status_counts' => $statusCounts,
             ],
         ]);
@@ -80,7 +80,7 @@ class TransactionController extends Controller
         $order->load([
             'buyer.user.student',
             'seller.user.student',
-            'listing.category',
+            'item.category',
             'urgentRequest.category',
             'payment',
             'review',
@@ -95,23 +95,23 @@ class TransactionController extends Controller
 
         $query->where(function (Builder $match) use ($term, $numericId) {
             if ($numericId !== '' && ctype_digit($numericId)) {
-                $match->orWhere('id', (int) $numericId);
+                $match->orWhere('orderID', (int) $numericId);
             }
 
             $match->orWhereHas('buyer.user', fn (Builder $user) => $user
-                ->where('name', 'like', "%{$term}%")
-                ->orWhere('email', 'like', "%{$term}%"))
+                ->where('userName', 'like', "%{$term}%")
+                ->orWhere('userEmail', 'like', "%{$term}%"))
                 ->orWhereHas('buyer.student', fn (Builder $student) => $student
-                    ->where('matric_no', 'like', "%{$term}%"))
+                    ->where('matricNo', 'like', "%{$term}%"))
                 ->orWhereHas('seller.user', fn (Builder $user) => $user
-                    ->where('name', 'like', "%{$term}%")
-                    ->orWhere('email', 'like', "%{$term}%"))
+                    ->where('userName', 'like', "%{$term}%")
+                    ->orWhere('userEmail', 'like', "%{$term}%"))
                 ->orWhereHas('seller.student', fn (Builder $student) => $student
-                    ->where('matric_no', 'like', "%{$term}%"))
-                ->orWhereHas('listing', fn (Builder $listing) => $listing
-                    ->where('title', 'like', "%{$term}%"))
+                    ->where('matricNo', 'like', "%{$term}%"))
+                ->orWhereHas('item', fn (Builder $item) => $item
+                    ->where('itemTitle', 'like', "%{$term}%"))
                 ->orWhereHas('urgentRequest.category', fn (Builder $category) => $category
-                    ->where('name', 'like', "%{$term}%"));
+                    ->where('categoryName', 'like', "%{$term}%"));
         });
     }
 
@@ -119,8 +119,8 @@ class TransactionController extends Controller
     private function orderValue(): string
     {
         $value = Order::query()
-            ->where('status', '!=', 'cancelled')
-            ->selectRaw('COALESCE(SUM(quantity * agreed_price), 0) AS total_value')
+            ->where('orderStatus', '!=', 'cancelled')
+            ->selectRaw('COALESCE(SUM(orderQuantity * agreedPrice), 0) AS total_value')
             ->value('total_value');
 
         return bcadd((string) $value, '0', 2);

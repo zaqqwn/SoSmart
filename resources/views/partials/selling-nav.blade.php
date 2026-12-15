@@ -1,7 +1,7 @@
 {{--
     Sub-navigation for the two seller screens.
 
-    A second top-level nav item would put "Listings" and "Orders" beside
+    A second top-level nav item would put "Items" and "Orders" beside
     "Marketplace" and "My orders", which reads as four unrelated places. They
     are two views of one job, so they sit together under Selling instead.
 
@@ -14,7 +14,7 @@
     <a href="{{ route('selling.index') }}"
        class="subnav-link @if (request()->routeIs('selling.index')) is-active @endif"
        @if (request()->routeIs('selling.index')) aria-current="page" @endif>
-        @include('partials.ui-icon', ['name' => 'store']) My listings
+        @include('partials.ui-icon', ['name' => 'store']) My items
     </a>
 
     <a href="{{ route('selling.orders.index') }}"

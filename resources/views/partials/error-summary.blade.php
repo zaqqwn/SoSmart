@@ -9,7 +9,7 @@
     a password mistake must not appear in the summary of the details form.
 
     Each link points at the field's id (dots become underscores, so
-    options.0.name links to #options_0_name). form-errors.js scrolls the
+    options.0.optionName links to #options_0_optionName). form-errors.js scrolls the
     field into view and focuses it; without JavaScript the link still jumps.
 --}}
 @php

@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Buyer;
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\Seller;
 use App\Models\User;
@@ -30,7 +30,7 @@ class ManageIncomingOrderTest extends TestCase
         parent::setUp();
 
         $this->printing = Category::create([
-            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
         ]);
 
         $this->danish = $this->sellerUser();
@@ -45,12 +45,12 @@ class ManageIncomingOrderTest extends TestCase
 
     private function student(string $name, string $email, string $matric): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'secret1234']);
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $user->student()->create(['matric_no' => $matric])->buyer()->create([]);
+        $user->student()->create(['matricNo' => $matric])->buyer()->create([]);
 
         return $user->refresh();
     }
@@ -58,19 +58,19 @@ class ManageIncomingOrderTest extends TestCase
     private function sellerUser(string $name = 'Danish Haikal', string $email = 'danish@student.uitm.edu.my', string $matric = '2021334455'): User
     {
         $user = $this->student($name, $email, $matric);
-        $user->student->seller()->create(['qr_code_path' => 'qr/danish.png']);
+        $user->student->seller()->create(['qrCodePath' => 'qr/danish.png']);
 
         return $user->refresh();
     }
 
-    private function listing(Seller $seller): Listing
+    private function item(Seller $seller): Item
     {
-        return $seller->listings()->create([
-            'category_id' => $this->printing->id,
-            'title'       => 'Cheap Printing',
-            'description' => 'Black and white A4.',
-            'price'       => '0.10',
-            'price_unit'  => 'per page',
+        return $seller->items()->create([
+            'categoryID' => $this->printing->categoryID,
+            'itemTitle'       => 'Cheap Printing',
+            'itemDesc' => 'Black and white A4.',
+            'itemPrice'       => '0.10',
+            'itemPriceUnit'  => 'per page',
         ]);
     }
 
@@ -79,10 +79,10 @@ class ManageIncomingOrderTest extends TestCase
         $seller ??= $this->danish->student->seller;
         $buyer  ??= $this->arif->student->buyer;
 
-        $order = Order::fromListing($buyer, $this->listing($seller), 20);
+        $order = Order::fromItem($buyer, $this->item($seller), 20);
 
         if ($status !== 'pending') {
-            $order->status = $status;
+            $order->orderStatus = $status;
             $order->save();
         }
 
@@ -105,8 +105,8 @@ class ManageIncomingOrderTest extends TestCase
         $this->actingAs($this->danish)
             ->get('/selling/orders')
             ->assertOk()
-            ->assertSee("/selling/orders/{$mine->id}\"", false)
-            ->assertDontSee("/selling/orders/{$theirs->id}\"", false);
+            ->assertSee("/selling/orders/{$mine->orderID}\"", false)
+            ->assertDontSee("/selling/orders/{$theirs->orderID}\"", false);
     }
 
     public function test_the_heading_counts_orders_waiting_on_the_seller(): void
@@ -141,11 +141,11 @@ class ManageIncomingOrderTest extends TestCase
         $order = $this->order('pending');
 
         $this->actingAs($this->danish)
-            ->post("/selling/orders/{$order->id}/accept")
+            ->post("/selling/orders/{$order->orderID}/accept")
             ->assertRedirect()
             ->assertSessionHas('status');
 
-        $this->assertSame('accepted', $order->refresh()->status);
+        $this->assertSame('accepted', $order->refresh()->orderStatus);
     }
 
     public function test_a_pending_order_can_be_declined(): void
@@ -153,10 +153,10 @@ class ManageIncomingOrderTest extends TestCase
         $order = $this->order('pending');
 
         $this->actingAs($this->danish)
-            ->post("/selling/orders/{$order->id}/decline")
+            ->post("/selling/orders/{$order->orderID}/decline")
             ->assertSessionHas('status');
 
-        $this->assertSame('cancelled', $order->refresh()->status);
+        $this->assertSame('cancelled', $order->refresh()->orderStatus);
     }
 
     /**
@@ -169,10 +169,10 @@ class ManageIncomingOrderTest extends TestCase
         $order = $this->order('accepted');
 
         $this->actingAs($this->danish)
-            ->post("/selling/orders/{$order->id}/decline")
+            ->post("/selling/orders/{$order->orderID}/decline")
             ->assertSessionHas('problem');
 
-        $this->assertSame('accepted', $order->refresh()->status);
+        $this->assertSame('accepted', $order->refresh()->orderStatus);
     }
 
     public function test_an_order_cannot_be_accepted_twice(): void
@@ -180,10 +180,10 @@ class ManageIncomingOrderTest extends TestCase
         $order = $this->order('accepted');
 
         $this->actingAs($this->danish)
-            ->post("/selling/orders/{$order->id}/accept")
+            ->post("/selling/orders/{$order->orderID}/accept")
             ->assertSessionHas('problem');
 
-        $this->assertSame('accepted', $order->refresh()->status);
+        $this->assertSame('accepted', $order->refresh()->orderStatus);
     }
 
     /*
@@ -197,14 +197,14 @@ class ManageIncomingOrderTest extends TestCase
         $order = $this->order('in_progress');
 
         $this->actingAs($this->danish)
-            ->post("/selling/orders/{$order->id}/delivered")
+            ->post("/selling/orders/{$order->orderID}/delivered")
             ->assertSessionHas('status');
 
         $order->refresh();
 
-        $this->assertSame('delivered', $order->status);
+        $this->assertSame('delivered', $order->orderStatus);
         // transitionTo() stamps this, which is what the 60 minute job measures.
-        $this->assertNotNull($order->delivered_at);
+        $this->assertNotNull($order->orderDeliveredAt);
     }
 
     /**
@@ -216,10 +216,10 @@ class ManageIncomingOrderTest extends TestCase
         $order = $this->order('accepted');
 
         $this->actingAs($this->danish)
-            ->post("/selling/orders/{$order->id}/delivered")
+            ->post("/selling/orders/{$order->orderID}/delivered")
             ->assertSessionHas('problem');
 
-        $this->assertSame('accepted', $order->refresh()->status);
+        $this->assertSame('accepted', $order->refresh()->orderStatus);
     }
 
     /*
@@ -241,7 +241,7 @@ class ManageIncomingOrderTest extends TestCase
             $order = $this->order($status);
 
             $response = $this->actingAs($this->danish)
-                ->get("/selling/orders/{$order->id}")
+                ->get("/selling/orders/{$order->orderID}")
                 ->assertOk();
 
             if ($shown !== null) {
@@ -264,7 +264,7 @@ class ManageIncomingOrderTest extends TestCase
         $theirs = $this->order('pending', $mei->student->seller);
 
         $this->actingAs($this->danish)
-            ->get("/selling/orders/{$theirs->id}")
+            ->get("/selling/orders/{$theirs->orderID}")
             ->assertNotFound();
     }
 
@@ -273,10 +273,10 @@ class ManageIncomingOrderTest extends TestCase
         $mei    = $this->sellerUser('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
         $theirs = $this->order('pending', $mei->student->seller);
 
-        $this->actingAs($this->danish)->post("/selling/orders/{$theirs->id}/accept")->assertNotFound();
-        $this->actingAs($this->danish)->post("/selling/orders/{$theirs->id}/decline")->assertNotFound();
+        $this->actingAs($this->danish)->post("/selling/orders/{$theirs->orderID}/accept")->assertNotFound();
+        $this->actingAs($this->danish)->post("/selling/orders/{$theirs->orderID}/decline")->assertNotFound();
 
-        $this->assertSame('pending', $theirs->refresh()->status);
+        $this->assertSame('pending', $theirs->refresh()->orderStatus);
     }
 
     /** The buyer must not be able to accept their own order on the seller's behalf. */
@@ -285,10 +285,10 @@ class ManageIncomingOrderTest extends TestCase
         $order = $this->order('pending');
 
         $this->actingAs($this->arif)
-            ->post("/selling/orders/{$order->id}/accept")
+            ->post("/selling/orders/{$order->orderID}/accept")
             ->assertNotFound();
 
-        $this->assertSame('pending', $order->refresh()->status);
+        $this->assertSame('pending', $order->refresh()->orderStatus);
     }
 
     public function test_a_visitor_who_is_not_logged_in_is_sent_to_login(): void
@@ -307,11 +307,11 @@ class ManageIncomingOrderTest extends TestCase
         $order = $this->order('pending');
 
         $this->actingAs($this->danish)
-            ->get("/selling/orders/{$order->id}")
+            ->get("/selling/orders/{$order->orderID}")
             ->assertSee('Your move.', false);
 
         $this->actingAs($this->arif)
-            ->get("/orders/{$order->id}")
+            ->get("/orders/{$order->orderID}")
             ->assertSee('Waiting for Danish Haikal to accept');
     }
 }

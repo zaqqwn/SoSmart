@@ -2,7 +2,7 @@
    SoSmart - urgent-request-price.js
    The RM3 / RM5 / RM10 / Other chips on the Create Urgent Request form.
 
-   The chips are a shortcut for the required `compensation` (price) field: a
+   The chips are a shortcut for the required `urgentReqCompensation` (price) field: a
    quick pick writes its amount into the (hidden) number box, and "Other"
    reveals the box so the student can type their own. Without JavaScript the
    box is simply shown and typed into, so nothing is lost. The box has no

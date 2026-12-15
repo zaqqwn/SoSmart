@@ -17,11 +17,11 @@ class VerifyOtpTest extends TestCase
     use RefreshDatabase;
 
     private array $valid = [
-        'name'                  => 'Aina Sofea',
-        'matric_no'             => '2021456789',
-        'email'                 => 'aina@student.uitm.edu.my',
-        'password'              => 'secret1234',
-        'password_confirmation' => 'secret1234',
+        'userName'                => 'Aina Sofea',
+        'matricNo'             => '2021456789',
+        'userEmail'                => 'aina@student.uitm.edu.my',
+        'userPass'              => 'secret1234',
+        'userPass_confirmation' => 'secret1234',
     ];
 
     /** Register, and return the code that was emailed. */
@@ -55,10 +55,10 @@ class VerifyOtpTest extends TestCase
             ->assertRedirect('/login')
             ->assertSessionHas('status', 'Account verified. You may log in.');
 
-        $user = User::where('email', 'aina@student.uitm.edu.my')->first();
+        $user = User::where('userEmail', 'aina@student.uitm.edu.my')->first();
 
-        $this->assertSame('verified', $user->account_status);
-        $this->assertNotNull($user->email_verified_at);
+        $this->assertSame('verified', $user->accountStatus);
+        $this->assertNotNull($user->userVerifiedAt);
 
         // Verification proves control of the mailbox; logging in is a separate
         // act that proves knowledge of the password.
@@ -71,8 +71,8 @@ class VerifyOtpTest extends TestCase
         $this->post('/verify', ['code' => $code]);
 
         $this->post('/login', [
-            'email'    => 'aina@student.uitm.edu.my',
-            'password' => 'secret1234',
+            'userEmail'    => 'aina@student.uitm.edu.my',
+            'userPass' => 'secret1234',
         ])->assertRedirect('/browse');
 
         $this->assertAuthenticated();
@@ -85,7 +85,7 @@ class VerifyOtpTest extends TestCase
 
         $this->post('/verify', ['code' => $wrong])->assertSessionHasErrors('code');
 
-        $this->assertSame('unverified', User::first()->account_status);
+        $this->assertSame('unverified', User::first()->accountStatus);
         $this->assertGuest();
     }
 
@@ -112,7 +112,7 @@ class VerifyOtpTest extends TestCase
 
         // Even the right code no longer works — the guesser burned it.
         $this->post('/verify', ['code' => $code])->assertSessionHasErrors('code');
-        $this->assertSame('unverified', User::first()->account_status);
+        $this->assertSame('unverified', User::first()->accountStatus);
     }
 
     public function test_resending_issues_a_different_code_and_invalidates_the_old_one(): void

@@ -10,8 +10,8 @@
     <div class="admin-account">
         <span class="admin-account-icon">@include('partials.ui-icon', ['name' => 'shield'])</span>
         <span>
-            <strong>{{ auth()->user()->name }}</strong>
-            <small>{{ auth()->user()->admin?->staff_id ?? 'Administrator' }}</small>
+            <strong>{{ auth()->user()->userName }}</strong>
+            <small>{{ auth()->user()->admin?->staffID ?? 'Administrator' }}</small>
         </span>
         <form method="POST" action="{{ route('logout') }}">
             @csrf

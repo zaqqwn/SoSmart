@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Buyer;
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\Seller;
 use App\Models\User;
@@ -27,7 +27,7 @@ class TrackOrderTest extends TestCase
         parent::setUp();
 
         $this->printing = Category::create([
-            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
         ]);
 
         $danish = $this->student('Danish Haikal', 'danish@student.uitm.edu.my', '2021334455');
@@ -42,12 +42,12 @@ class TrackOrderTest extends TestCase
 
     private function student(string $name, string $email, string $matric): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'secret1234']);
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $student = $user->student()->create(['matric_no' => $matric]);
+        $student = $user->student()->create(['matricNo' => $matric]);
         $student->buyer()->create([]);
 
         return $user->refresh();
@@ -58,23 +58,23 @@ class TrackOrderTest extends TestCase
         return $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
     }
 
-    private function listing(string $title = 'Cheap Printing', string $price = '0.10'): Listing
+    private function item(string $title = 'Cheap Printing', string $price = '0.10'): Item
     {
-        return $this->seller->listings()->create([
-            'category_id' => $this->printing->id,
-            'title'       => $title,
-            'description' => 'Black and white A4.',
-            'price'       => $price,
-            'price_unit'  => 'per page',
+        return $this->seller->items()->create([
+            'categoryID' => $this->printing->categoryID,
+            'itemTitle'       => $title,
+            'itemDesc' => 'Black and white A4.',
+            'itemPrice'       => $price,
+            'itemPriceUnit'  => 'per page',
         ]);
     }
 
     private function orderFor(Buyer $buyer, string $status = 'pending', int $quantity = 10): Order
     {
-        $order = Order::fromListing($buyer, $this->listing(), $quantity);
+        $order = Order::fromItem($buyer, $this->item(), $quantity);
 
         if ($status !== 'pending') {
-            $order->status = $status;
+            $order->orderStatus = $status;
             $order->save();
         }
 
@@ -98,8 +98,8 @@ class TrackOrderTest extends TestCase
         $this->actingAs($arif)
             ->get('/orders')
             ->assertOk()
-            ->assertSee("/orders/{$mine->id}\"", false)
-            ->assertDontSee("/orders/{$theirs->id}\"", false);
+            ->assertSee("/orders/{$mine->orderID}\"", false)
+            ->assertDontSee("/orders/{$theirs->orderID}\"", false);
     }
 
     public function test_the_default_view_hides_finished_orders(): void
@@ -111,32 +111,32 @@ class TrackOrderTest extends TestCase
 
         // Default filter is 'open'.
         $this->actingAs($arif)->get('/orders')
-            ->assertSee("/orders/{$open->id}\"", false)
-            ->assertDontSee("/orders/{$done->id}\"", false);
+            ->assertSee("/orders/{$open->orderID}\"", false)
+            ->assertDontSee("/orders/{$done->orderID}\"", false);
 
         // ...but they are one click away.
         $this->actingAs($arif)->get('/orders?filter=completed')
-            ->assertSee("/orders/{$done->id}\"", false)
-            ->assertDontSee("/orders/{$open->id}\"", false);
+            ->assertSee("/orders/{$done->orderID}\"", false)
+            ->assertDontSee("/orders/{$open->orderID}\"", false);
     }
 
-    public function test_order_rows_show_the_listing_photo_or_category_fallback(): void
+    public function test_order_rows_show_the_item_photo_or_category_fallback(): void
     {
         $arif = $this->arif();
 
-        $withPhoto = $this->listing('Photo Printing');
-        $withPhoto->image_path = 'listings/printing-service.jpg';
+        $withPhoto = $this->item('Photo Printing');
+        $withPhoto->itemImage = 'items/printing-service.jpg';
         $withPhoto->save();
-        Order::fromListing($arif->student->buyer, $withPhoto, 1);
+        Order::fromItem($arif->student->buyer, $withPhoto, 1);
 
         // This second order has no uploaded image, so its category icon fills
         // the same thumbnail position rather than leaving a blank row.
-        Order::fromListing($arif->student->buyer, $this->listing('Plain Printing'), 1);
+        Order::fromItem($arif->student->buyer, $this->item('Plain Printing'), 1);
 
         $this->actingAs($arif)->get('/orders?filter=all')
             ->assertOk()
             ->assertSee('class="order-thumb', false)
-            ->assertSee('storage/listings/printing-service.jpg', false)
+            ->assertSee('storage/items/printing-service.jpg', false)
             ->assertSee('order-thumb-fallback', false);
     }
 
@@ -186,7 +186,7 @@ class TrackOrderTest extends TestCase
 
     /**
      * ...but placing an order DOES make them a buyer. This is the same rule
-     * that will make a student a seller when they publish a first listing.
+     * that will make a student a seller when they publish a first item.
      */
     public function test_placing_a_first_order_creates_the_buyer_role(): void
     {
@@ -196,10 +196,10 @@ class TrackOrderTest extends TestCase
 
         $this->assertFalse($farah->student->isBuyer());
 
-        $listing = $this->listing();
+        $item = $this->item();
 
         $this->actingAs($farah)
-            ->post("/listings/{$listing->id}/order", ['quantity' => 3])
+            ->post("/items/{$item->itemID}/order", ['orderQuantity' => 3])
             ->assertSessionHas('status');
 
         $this->assertTrue($farah->student->refresh()->isBuyer());
@@ -218,7 +218,7 @@ class TrackOrderTest extends TestCase
         $order = $this->orderFor($arif->student->buyer, 'pending', 35);
 
         $this->actingAs($arif)
-            ->get("/orders/{$order->id}")
+            ->get("/orders/{$order->orderID}")
             ->assertOk()
             ->assertSee('Cheap Printing')
             ->assertSee('Danish Haikal')
@@ -240,7 +240,7 @@ class TrackOrderTest extends TestCase
         $theirs = $this->orderFor($mei->student->buyer);
 
         $this->actingAs($arif)
-            ->get("/orders/{$theirs->id}")
+            ->get("/orders/{$theirs->orderID}")
             ->assertNotFound();
     }
 
@@ -252,10 +252,10 @@ class TrackOrderTest extends TestCase
         $theirs = $this->orderFor($mei->student->buyer);
 
         $this->actingAs($arif)
-            ->post("/orders/{$theirs->id}/cancel")
+            ->post("/orders/{$theirs->orderID}/cancel")
             ->assertNotFound();
 
-        $this->assertSame('pending', $theirs->refresh()->status);
+        $this->assertSame('pending', $theirs->refresh()->orderStatus);
     }
 
     public function test_a_visitor_who_is_not_logged_in_is_sent_to_login(): void
@@ -275,11 +275,11 @@ class TrackOrderTest extends TestCase
         $order = $this->orderFor($arif->student->buyer, 'pending');
 
         $this->actingAs($arif)
-            ->post("/orders/{$order->id}/cancel")
+            ->post("/orders/{$order->orderID}/cancel")
             ->assertRedirect()
             ->assertSessionHas('status');
 
-        $this->assertSame('cancelled', $order->refresh()->status);
+        $this->assertSame('cancelled', $order->refresh()->orderStatus);
     }
 
     public function test_an_order_already_in_progress_cannot_be_cancelled(): void
@@ -288,11 +288,11 @@ class TrackOrderTest extends TestCase
         $order = $this->orderFor($arif->student->buyer, 'in_progress');
 
         $this->actingAs($arif)
-            ->post("/orders/{$order->id}/cancel")
+            ->post("/orders/{$order->orderID}/cancel")
             ->assertRedirect()
             ->assertSessionHas('problem');
 
-        $this->assertSame('in_progress', $order->refresh()->status);
+        $this->assertSame('in_progress', $order->refresh()->orderStatus);
     }
 
     public function test_the_cancel_button_is_hidden_once_the_order_is_in_progress(): void
@@ -302,10 +302,10 @@ class TrackOrderTest extends TestCase
         $pending = $this->orderFor($arif->student->buyer, 'pending');
         $working = $this->orderFor($arif->student->buyer, 'in_progress');
 
-        $this->actingAs($arif)->get("/orders/{$pending->id}")
+        $this->actingAs($arif)->get("/orders/{$pending->orderID}")
             ->assertSee('Cancel this order');
 
-        $this->actingAs($arif)->get("/orders/{$working->id}")
+        $this->actingAs($arif)->get("/orders/{$working->orderID}")
             ->assertDontSee('Cancel this order');
     }
 
@@ -319,17 +319,17 @@ class TrackOrderTest extends TestCase
         $arif  = $this->arif();
         $order = $this->orderFor($arif->student->buyer, 'accepted');
 
-        $payment = $order->payment()->create(['receipt_path' => 'receipts/proof.png']);
-        $payment->status = 'verified';
+        $payment = $order->payment()->create(['receiptPath' => 'receipts/proof.png']);
+        $payment->paymentStatus = 'verified';
         $payment->save();
 
         $this->assertFalse($order->refresh()->canBeCancelled());
 
         $this->actingAs($arif)
-            ->post("/orders/{$order->id}/cancel")
+            ->post("/orders/{$order->orderID}/cancel")
             ->assertSessionHas('problem');
 
-        $this->assertSame('accepted', $order->refresh()->status);
+        $this->assertSame('accepted', $order->refresh()->orderStatus);
     }
 
     /*
@@ -344,11 +344,11 @@ class TrackOrderTest extends TestCase
         $order = $this->orderFor($arif->student->buyer, 'delivered');
 
         $this->actingAs($arif)
-            ->post("/orders/{$order->id}/received")
+            ->post("/orders/{$order->orderID}/received")
             ->assertRedirect()
             ->assertSessionHas('status');
 
-        $this->assertSame('completed', $order->refresh()->status);
+        $this->assertSame('completed', $order->refresh()->orderStatus);
     }
 
     public function test_an_order_that_is_not_delivered_cannot_be_confirmed(): void
@@ -357,10 +357,10 @@ class TrackOrderTest extends TestCase
         $order = $this->orderFor($arif->student->buyer, 'pending');
 
         $this->actingAs($arif)
-            ->post("/orders/{$order->id}/received")
+            ->post("/orders/{$order->orderID}/received")
             ->assertSessionHas('problem');
 
-        $this->assertSame('pending', $order->refresh()->status);
+        $this->assertSame('pending', $order->refresh()->orderStatus);
     }
 
     /*
@@ -372,13 +372,13 @@ class TrackOrderTest extends TestCase
     public function test_placing_an_order_redirects_to_its_tracking_page(): void
     {
         $arif    = $this->arif();
-        $listing = $this->listing();
+        $item = $this->item();
 
         $response = $this->actingAs($arif)
-            ->post("/listings/{$listing->id}/order", ['quantity' => 2]);
+            ->post("/items/{$item->itemID}/order", ['orderQuantity' => 2]);
 
         $order = Order::firstOrFail();
 
-        $response->assertRedirect("/orders/{$order->id}");
+        $response->assertRedirect("/orders/{$order->orderID}");
     }
 }

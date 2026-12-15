@@ -37,8 +37,8 @@
             --}}
             <nav class="main-nav" aria-label="Main navigation">
                 <a href="{{ route('browse') }}"
-                   class="main-nav-link @if (request()->routeIs('browse', 'listings.*')) is-active @endif"
-                   @if (request()->routeIs('browse', 'listings.*')) aria-current="page" @endif>
+                   class="main-nav-link @if (request()->routeIs('browse', 'items.*')) is-active @endif"
+                   @if (request()->routeIs('browse', 'items.*')) aria-current="page" @endif>
                     @include('partials.ui-icon', ['name' => 'home'])
                     Home
                 </a>
@@ -96,7 +96,7 @@
                class="user-name @if (request()->routeIs('profile.*')) is-active @endif"
                @if (request()->routeIs('profile.*')) aria-current="page" @endif>
                 @include('partials.ui-icon', ['name' => 'user'])
-                {{ auth()->user()->name }}
+                {{ auth()->user()->userName }}
             </a>
 
             {{--

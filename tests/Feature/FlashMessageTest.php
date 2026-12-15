@@ -27,16 +27,16 @@ class FlashMessageTest extends TestCase
 
     private function student(string $name, string $email, string $matric, ?string $qr = null): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'secret1234']);
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $student = $user->student()->create(['matric_no' => $matric]);
+        $student = $user->student()->create(['matricNo' => $matric]);
         $student->buyer()->create([]);
 
         if ($qr !== null) {
-            $student->seller()->create(['qr_code_path' => $qr]);
+            $student->seller()->create(['qrCodePath' => $qr]);
         }
 
         return $user->refresh();
@@ -44,12 +44,12 @@ class FlashMessageTest extends TestCase
 
     private function admin(): User
     {
-        $user = User::create(['name' => 'Encik Rahman', 'email' => 'rahman@uitm.edu.my', 'password' => 'password123']);
+        $user = User::create(['userName' => 'Encik Rahman', 'userEmail' => 'rahman@uitm.edu.my', 'userPass' => 'password123']);
         $user->role = 'admin';
-        $user->account_status = 'verified';
-        $user->email_verified_at = now();
+        $user->accountStatus = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
-        $user->admin()->create(['staff_id' => 'STAFF001']);
+        $user->admin()->create(['staffID' => 'STAFF001']);
 
         return $user->refresh();
     }
@@ -57,20 +57,20 @@ class FlashMessageTest extends TestCase
     private function order(User $buyer, User $seller, string $status): Order
     {
         $category = Category::create([
-            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
         ]);
 
-        $listing = $seller->student->seller->listings()->create([
-            'category_id' => $category->id,
-            'title'       => 'Cheap Printing',
-            'description' => 'Black and white A4.',
-            'price'       => '0.10',
+        $item = $seller->student->seller->items()->create([
+            'categoryID' => $category->categoryID,
+            'itemTitle'       => 'Cheap Printing',
+            'itemDesc' => 'Black and white A4.',
+            'itemPrice'       => '0.10',
         ]);
 
-        $order = Order::fromListing($buyer->student->buyer, $listing, 10);
+        $order = Order::fromItem($buyer->student->buyer, $item, 10);
 
         if ($status !== 'pending') {
-            $order->status = $status;
+            $order->orderStatus = $status;
             $order->save();
         }
 
@@ -91,7 +91,7 @@ class FlashMessageTest extends TestCase
 
         $this->actingAs($buyer)
             ->followingRedirects()
-            ->get("/orders/{$order->id}/pay")
+            ->get("/orders/{$order->orderID}/pay")
             ->assertOk()
             ->assertSee('alert alert-danger flash-message', false)
             ->assertSee('role="alert"', false)
@@ -181,12 +181,12 @@ class FlashMessageTest extends TestCase
         $seller = $this->student('Danish Haikal', 'danish@student.uitm.edu.my', '2021334455', 'qr/danish.png');
         $order  = $this->order($buyer, $seller, 'accepted');
 
-        $payment = $order->payment()->create(['receipt_path' => 'receipts/first.png']);
-        $payment->status = 'rejected';
+        $payment = $order->payment()->create(['receiptPath' => 'receipts/first.png']);
+        $payment->paymentStatus = 'rejected';
         $payment->save();
 
         $this->actingAs($buyer)
-            ->get("/orders/{$order->id}/pay")
+            ->get("/orders/{$order->orderID}/pay")
             ->assertOk()
             ->assertSee('alert alert-danger', false)
             ->assertSee('Receipt rejected')

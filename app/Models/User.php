@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -21,7 +21,7 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     // No Notifiable trait: the system keeps no in-app notification records.
-    // OTP email is sent with Mail, and phone alerts with Web Push.
+    // The OTP email is sent with Mail; there are no phone notifications.
     use HasFactory;
 
     /**
@@ -29,29 +29,34 @@ class User extends Authenticatable
      */
     public $timestamps = false;
 
+    protected $primaryKey = 'userID';
+
+    /** The password column is userPass, not Laravel's default `password`. */
+    protected $authPasswordName = 'userPass';
+
     /**
      * Mass-assignable attributes.
      *
-     * `role` and `account_status` are deliberately absent. If they were
+     * `role` and `accountStatus` are deliberately absent. If they were
      * listed, a registration request containing role=admin would create an
      * administrator. Both are set explicitly in application code.
      */
     protected $fillable = [
-        'name',
-        'email',
-        'password',
+        'userName',
+        'userEmail',
+        'userPass',
     ];
 
     protected $hidden = [
-        'password',
+        'userPass',
         'remember_token',
     ];
 
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'userVerifiedAt' => 'datetime',
+            'userPass' => 'hashed',
         ];
     }
 
@@ -70,7 +75,7 @@ class User extends Authenticatable
     public function student(): HasOne
     {
         //                            related          foreign key   local key
-        return $this->hasOne(Student::class, 'student_id', 'id');
+        return $this->hasOne(Student::class, 'studentID', 'userID');
     }
 
     /**
@@ -78,12 +83,7 @@ class User extends Authenticatable
      */
     public function admin(): HasOne
     {
-        return $this->hasOne(Admin::class, 'admin_id', 'id');
-    }
-
-    public function pushSubscriptions(): HasMany
-    {
-        return $this->hasMany(PushSubscription::class);
+        return $this->hasOne(Admin::class, 'adminID', 'userID');
     }
 
     /*
@@ -104,12 +104,12 @@ class User extends Authenticatable
 
     public function isVerified(): bool
     {
-        return $this->account_status === 'verified';
+        return $this->accountStatus === 'verified';
     }
 
     public function isSuspended(): bool
     {
-        return $this->account_status === 'suspended';
+        return $this->accountStatus === 'suspended';
     }
 
     /*
@@ -125,33 +125,68 @@ class User extends Authenticatable
         $this->changeStudentStatus('unverified', 'verified', function (self $user) {
             // Administrative verification replaces the OTP decision, so both
             // representations of verified email state must change together.
-            $user->email_verified_at = $user->email_verified_at ?? now();
+            $user->userVerifiedAt = $user->userVerifiedAt ?? now();
         });
+    }
+
+    /**
+     * Why an administrator may not suspend this student yet, or null.
+     *
+     * Suspension ends the student's session, so every order they are part
+     * of - as buyer or as seller - would stop at their next step: a paid
+     * order nobody can deliver, a delivered order nobody can confirm. It
+     * therefore waits until none of their orders is still in play.
+     * buyerID and sellerID hold the same value as users.id, so one query
+     * covers both roles.
+     */
+    public function suspensionBlockReason(): ?string
+    {
+        $open = Order::query()
+            ->open()
+            ->where(fn (Builder $query) => $query
+                ->where('buyerID', $this->userID)
+                ->orWhere('sellerID', $this->userID))
+            ->count();
+
+        if ($open === 0) {
+            return null;
+        }
+
+        return "This student has {$open} open ".($open === 1 ? 'order' : 'orders')
+            .'. Suspend the account once every order is completed or cancelled.';
     }
 
     public function suspendByAdmin(): void
     {
-        $this->changeStudentStatus('verified', 'suspended');
+        // Checked after the account row is locked. Order::fromItem() and
+        // UrgentRequest::acceptBy() share-lock both parties' rows, so a new
+        // order cannot appear between this count and the save.
+        $this->changeStudentStatus('verified', 'suspended', function (self $user) {
+            $reason = $user->suspensionBlockReason();
+            if ($reason !== null) {
+                throw new RuntimeException($reason);
+            }
+        });
     }
 
-    public function reinstateByAdmin(): void
+    public function reactivateByAdmin(): void
     {
         $this->changeStudentStatus('suspended', 'verified', function (self $user) {
             // Keeps an older/imported suspended record internally consistent.
-            $user->email_verified_at = $user->email_verified_at ?? now();
+            $user->userVerifiedAt = $user->userVerifiedAt ?? now();
         });
     }
 
     private function changeStudentStatus(string $from, string $to, ?callable $beforeSave = null): void
     {
         DB::transaction(function () use ($from, $to, $beforeSave) {
-            $user = self::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
+            $user = self::query()->whereKey($this->userID)->lockForUpdate()->firstOrFail();
 
             if (! $user->isStudent()) {
                 throw new RuntimeException('Administrator accounts cannot be changed here.');
             }
 
-            if ($user->account_status !== $from) {
+            if ($user->accountStatus !== $from) {
                 throw new RuntimeException('This account changed after the page was opened. Check its current status below, then try again.');
             }
 
@@ -159,7 +194,7 @@ class User extends Authenticatable
                 $beforeSave($user);
             }
 
-            $user->account_status = $to;
+            $user->accountStatus = $to;
             $user->save();
         });
 

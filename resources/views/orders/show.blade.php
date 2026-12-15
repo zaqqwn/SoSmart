@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Order #'.$order->id)
+@section('title', 'Order #'.$order->orderID)
 
 @section('styles')
     <link rel="stylesheet" href="{{ asset('css/orders.css') }}?v={{ filemtime(public_path('css/orders.css')) }}">
@@ -21,7 +21,7 @@
             @include('partials.order-head', ['order' => $order, 'viewer' => 'buyer'])
 
             {{-- The badge keeps the status in words for screen readers and tests. --}}
-            <p class="visually-hidden">Status: @include('partials.order-status', ['status' => $order->status])</p>
+            <p class="visually-hidden">Status: @include('partials.order-status', ['status' => $order->orderStatus])</p>
 
             {{-- --- WHAT THE BUYER SHOULD DO NOW --- --}}
             {{-- Amber with "Your move." when the buyer is holding the order up,
@@ -39,21 +39,21 @@
                         <span class="order-review-icon">@include('partials.ui-icon', ['name' => 'star'])</span>
                         <div>
                             <span class="eyebrow-label">One review per completed order</span>
-                            <h2 id="review-form-heading">How was {{ $order->seller->user->name }}?</h2>
+                            <h2 id="review-form-heading">How was {{ $order->seller->user->userName }}?</h2>
                         </div>
                     </div>
 
                     <form method="POST" action="{{ route('reviews.store', $order) }}">
                         @csrf
 
-                        <fieldset class="review-rating-group @error('rating') has-error @enderror">
+                        <fieldset class="review-rating-group @error('reviewRating') has-error @enderror">
                             <legend>Your rating <span aria-hidden="true">*</span></legend>
                             <div class="review-rating-options">
                                 @foreach ([1 => 'Poor', 2 => 'Fair', 3 => 'Good', 4 => 'Very good', 5 => 'Excellent'] as $value => $label)
                                     <label class="review-rating-choice">
-                                        <input type="radio" name="rating" value="{{ $value }}"
-                                               @if ($loop->first) id="rating" @endif
-                                               @checked((string) old('rating') === (string) $value)>
+                                        <input type="radio" name="reviewRating" value="{{ $value }}"
+                                               @if ($loop->first) id="reviewRating" @endif
+                                               @checked((string) old('reviewRating') === (string) $value)>
                                         <span>
                                             <b aria-hidden="true">&#9733;</b>
                                             <strong>{{ $value }}</strong>
@@ -62,16 +62,16 @@
                                     </label>
                                 @endforeach
                             </div>
-                            @error('rating')<span class="error-msg show">{{ $message }}</span>@enderror
+                            @error('reviewRating')<span class="error-msg show">{{ $message }}</span>@enderror
                         </fieldset>
 
                         <div class="form-group">
-                            <label for="review_text">Written review <span class="label-hint">(optional)</span></label>
-                            <textarea id="review_text" name="review_text"
-                                      class="input-field @error('review_text') input-error @enderror"
+                            <label for="reviewDesc">Written review <span class="label-hint">(optional)</span></label>
+                            <textarea id="reviewDesc" name="reviewDesc"
+                                      class="input-field @error('reviewDesc') input-error @enderror"
                                       rows="4" maxlength="1000"
-                                      placeholder="What went well? What should another student know?">{{ old('review_text') }}</textarea>
-                            @error('review_text')<span class="error-msg show">{{ $message }}</span>@enderror
+                                      placeholder="What went well? What should another student know?">{{ old('reviewDesc') }}</textarea>
+                            @error('reviewDesc')<span class="error-msg show">{{ $message }}</span>@enderror
                             <span class="field-hint">Keep it honest and relevant to this order. Your review is final after submission.</span>
                         </div>
 
@@ -129,16 +129,16 @@
                 <dl class="summary-list">
                     <div>
                         <dt>Seller</dt>
-                        <dd>{{ $order->seller->user->name }}</dd>
+                        <dd>{{ $order->seller->user->userName }}</dd>
                     </div>
                     <div>
                         <dt>Placed</dt>
-                        <dd>{{ $order->order_date?->format('j M, g:ia') }}</dd>
+                        <dd>{{ $order->orderDate?->format('j M, g:ia') }}</dd>
                     </div>
-                    @if ($order->notes)
+                    @if ($order->orderNotes)
                         <div class="summary-note">
                             <dt>Your note</dt>
-                            <dd>{{ $order->notes }}</dd>
+                            <dd>{{ $order->orderNotes }}</dd>
                         </div>
                     @endif
                 </dl>

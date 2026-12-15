@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
@@ -33,7 +33,7 @@ class MakePaymentTest extends TestCase
         Storage::fake('local');
 
         $this->printing = Category::create([
-            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
         ]);
 
         $this->danish = $this->seller();
@@ -48,12 +48,12 @@ class MakePaymentTest extends TestCase
 
     private function student(string $name, string $email, string $matric): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'secret1234']);
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $user->student()->create(['matric_no' => $matric])->buyer()->create([]);
+        $user->student()->create(['matricNo' => $matric])->buyer()->create([]);
 
         return $user->refresh();
     }
@@ -61,21 +61,21 @@ class MakePaymentTest extends TestCase
     private function seller(string $name = 'Danish Haikal', string $email = 'danish@student.uitm.edu.my', string $matric = '2021334455', ?string $qr = 'qr/danish.png'): User
     {
         $user = $this->student($name, $email, $matric);
-        $user->student->seller()->create(['qr_code_path' => $qr]);
+        $user->student->seller()->create(['qrCodePath' => $qr]);
 
         return $user->refresh();
     }
 
-    private function listing(?User $seller = null): Listing
+    private function item(?User $seller = null): Item
     {
         $seller ??= $this->danish;
 
-        return $seller->student->seller->listings()->create([
-            'category_id' => $this->printing->id,
-            'title'       => 'Cheap Printing',
-            'description' => 'Black and white A4.',
-            'price'       => '0.10',
-            'price_unit'  => 'per page',
+        return $seller->student->seller->items()->create([
+            'categoryID' => $this->printing->categoryID,
+            'itemTitle'       => 'Cheap Printing',
+            'itemDesc' => 'Black and white A4.',
+            'itemPrice'       => '0.10',
+            'itemPriceUnit'  => 'per page',
         ]);
     }
 
@@ -83,10 +83,10 @@ class MakePaymentTest extends TestCase
     {
         $buyer ??= $this->arif;
 
-        $order = Order::fromListing($buyer->student->buyer, $this->listing($seller), 35);
+        $order = Order::fromItem($buyer->student->buyer, $this->item($seller), 35);
 
         if ($status !== 'pending') {
-            $order->status = $status;
+            $order->orderStatus = $status;
             $order->save();
         }
 
@@ -109,7 +109,7 @@ class MakePaymentTest extends TestCase
         $order = $this->order('accepted');
 
         $this->actingAs($this->arif)
-            ->get("/orders/{$order->id}/pay")
+            ->get("/orders/{$order->orderID}/pay")
             ->assertOk()
             ->assertSee('Pay Danish Haikal')
             // 0.10 x 35, worked out with bcmul on the order.
@@ -122,8 +122,8 @@ class MakePaymentTest extends TestCase
         $order = $this->order('pending');
 
         $this->actingAs($this->arif)
-            ->get("/orders/{$order->id}/pay")
-            ->assertRedirect("/orders/{$order->id}")
+            ->get("/orders/{$order->orderID}/pay")
+            ->assertRedirect("/orders/{$order->orderID}")
             ->assertSessionHas('problem');
     }
 
@@ -132,7 +132,7 @@ class MakePaymentTest extends TestCase
         $order = $this->order('cancelled');
 
         $this->actingAs($this->arif)
-            ->post("/orders/{$order->id}/pay", ['receipt' => $this->receipt()])
+            ->post("/orders/{$order->orderID}/pay", ['receipt' => $this->receipt()])
             ->assertSessionHas('problem');
 
         $this->assertSame(0, Payment::count());
@@ -143,8 +143,8 @@ class MakePaymentTest extends TestCase
         $order = $this->order('in_progress');
 
         $this->actingAs($this->arif)
-            ->get("/orders/{$order->id}/pay")
-            ->assertRedirect("/orders/{$order->id}")
+            ->get("/orders/{$order->orderID}/pay")
+            ->assertRedirect("/orders/{$order->orderID}")
             ->assertSessionHas('problem');
     }
 
@@ -154,8 +154,8 @@ class MakePaymentTest extends TestCase
         $order = $this->order('accepted', $mei);
 
         $this->actingAs($this->arif)
-            ->get("/orders/{$order->id}/pay")
-            ->assertRedirect("/orders/{$order->id}")
+            ->get("/orders/{$order->orderID}/pay")
+            ->assertRedirect("/orders/{$order->orderID}")
             ->assertSessionHas('problem');
     }
 
@@ -170,19 +170,19 @@ class MakePaymentTest extends TestCase
         $order = $this->order('accepted');
 
         $this->actingAs($this->arif)
-            ->post("/orders/{$order->id}/pay", ['receipt' => $this->receipt()])
-            ->assertRedirect("/orders/{$order->id}")
+            ->post("/orders/{$order->orderID}/pay", ['receipt' => $this->receipt()])
+            ->assertRedirect("/orders/{$order->orderID}")
             ->assertSessionHas('status');
 
         $payment = Payment::firstOrFail();
 
-        $this->assertSame($order->id, (int) $payment->order_id);
+        $this->assertSame($order->orderID, (int) $payment->orderID);
         $this->assertTrue($payment->isPending());
-        $this->assertNull($payment->verified_at);
-        $this->assertStringStartsWith('receipts/', $payment->receipt_path);
+        $this->assertNull($payment->paymentVerifiedAt);
+        $this->assertStringStartsWith('receipts/', $payment->receiptPath);
 
         // The order does not advance yet — only the seller verifying it does.
-        $this->assertSame('accepted', $order->refresh()->status);
+        $this->assertSame('accepted', $order->refresh()->orderStatus);
     }
 
     /**
@@ -194,9 +194,9 @@ class MakePaymentTest extends TestCase
         $order = $this->order('accepted');
 
         $this->actingAs($this->arif)
-            ->post("/orders/{$order->id}/pay", ['receipt' => $this->receipt()]);
+            ->post("/orders/{$order->orderID}/pay", ['receipt' => $this->receipt()]);
 
-        $path = Payment::firstOrFail()->receipt_path;
+        $path = Payment::firstOrFail()->receiptPath;
 
         Storage::disk('local')->assertExists($path);
         Storage::disk('public')->assertMissing($path);
@@ -207,7 +207,7 @@ class MakePaymentTest extends TestCase
         $order = $this->order('accepted');
 
         $this->actingAs($this->arif)
-            ->post("/orders/{$order->id}/pay", [
+            ->post("/orders/{$order->orderID}/pay", [
                 'receipt' => UploadedFile::fake()->create('statement.pdf', 40, 'application/pdf'),
             ])
             ->assertSessionHasErrors('receipt');
@@ -220,7 +220,7 @@ class MakePaymentTest extends TestCase
         $order = $this->order('accepted');
 
         $this->actingAs($this->arif)
-            ->post("/orders/{$order->id}/pay", [])
+            ->post("/orders/{$order->orderID}/pay", [])
             ->assertSessionHasErrors('receipt');
     }
 
@@ -233,31 +233,31 @@ class MakePaymentTest extends TestCase
     public function test_a_receipt_cannot_be_replaced_while_the_seller_is_checking_it(): void
     {
         $order   = $this->order('accepted');
-        $payment = $order->payment()->create(['receipt_path' => 'receipts/first.png']);
+        $payment = $order->payment()->create(['receiptPath' => 'receipts/first.png']);
 
         $this->actingAs($this->arif)
-            ->post("/orders/{$order->id}/pay", ['receipt' => $this->receipt()])
+            ->post("/orders/{$order->orderID}/pay", ['receipt' => $this->receipt()])
             ->assertSessionHas('problem');
 
-        $this->assertSame('receipts/first.png', $payment->refresh()->receipt_path);
+        $this->assertSame('receipts/first.png', $payment->refresh()->receiptPath);
         $this->assertSame(1, Payment::count());
     }
 
     public function test_a_verified_payment_cannot_be_replaced(): void
     {
         $order   = $this->order('accepted');
-        $payment = $order->payment()->create(['receipt_path' => 'receipts/first.png']);
+        $payment = $order->payment()->create(['receiptPath' => 'receipts/first.png']);
         $payment->verify();
 
         $this->actingAs($this->arif)
-            ->post("/orders/{$order->id}/pay", ['receipt' => $this->receipt()])
+            ->post("/orders/{$order->orderID}/pay", ['receipt' => $this->receipt()])
             ->assertSessionHas('problem');
 
-        $this->assertSame('receipts/first.png', $payment->refresh()->receipt_path);
+        $this->assertSame('receipts/first.png', $payment->refresh()->receiptPath);
     }
 
     /**
-     * payments.order_id is UNIQUE, so a rejected receipt is overwritten rather
+     * payments.orderID is UNIQUE, so a rejected receipt is overwritten rather
      * than a second row being created.
      */
     public function test_a_rejected_receipt_can_be_uploaded_again(): void
@@ -265,22 +265,22 @@ class MakePaymentTest extends TestCase
         $order = $this->order('accepted');
 
         Storage::disk('local')->put('receipts/first.png', 'old');
-        $payment = $order->payment()->create(['receipt_path' => 'receipts/first.png']);
+        $payment = $order->payment()->create(['receiptPath' => 'receipts/first.png']);
         $payment->reject();
 
         $this->actingAs($this->arif)
-            ->post("/orders/{$order->id}/pay", ['receipt' => $this->receipt()])
+            ->post("/orders/{$order->orderID}/pay", ['receipt' => $this->receipt()])
             ->assertSessionHas('status');
 
         $payment->refresh();
 
         $this->assertSame(1, Payment::count());
         $this->assertTrue($payment->isPending());
-        $this->assertNotSame('receipts/first.png', $payment->receipt_path);
+        $this->assertNotSame('receipts/first.png', $payment->receiptPath);
 
         // The superseded evidence does not linger on disk.
         Storage::disk('local')->assertMissing('receipts/first.png');
-        Storage::disk('local')->assertExists($payment->receipt_path);
+        Storage::disk('local')->assertExists($payment->receiptPath);
     }
 
     /*
@@ -294,10 +294,10 @@ class MakePaymentTest extends TestCase
         $order = $this->order('accepted');
 
         $this->actingAs($this->arif)
-            ->post("/orders/{$order->id}/pay", ['receipt' => $this->receipt()]);
+            ->post("/orders/{$order->orderID}/pay", ['receipt' => $this->receipt()]);
 
-        $this->actingAs($this->arif)->get("/orders/{$order->id}/receipt")->assertOk();
-        $this->actingAs($this->danish)->get("/orders/{$order->id}/receipt")->assertOk();
+        $this->actingAs($this->arif)->get("/orders/{$order->orderID}/receipt")->assertOk();
+        $this->actingAs($this->danish)->get("/orders/{$order->orderID}/receipt")->assertOk();
     }
 
     public function test_a_student_not_on_the_order_cannot_view_the_receipt(): void
@@ -305,12 +305,12 @@ class MakePaymentTest extends TestCase
         $order = $this->order('accepted');
 
         $this->actingAs($this->arif)
-            ->post("/orders/{$order->id}/pay", ['receipt' => $this->receipt()]);
+            ->post("/orders/{$order->orderID}/pay", ['receipt' => $this->receipt()]);
 
         $stranger = $this->student('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
 
         $this->actingAs($stranger)
-            ->get("/orders/{$order->id}/receipt")
+            ->get("/orders/{$order->orderID}/receipt")
             ->assertNotFound();
     }
 
@@ -319,9 +319,9 @@ class MakePaymentTest extends TestCase
         $mei   = $this->student('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233');
         $order = $this->order('accepted', null, $mei);
 
-        $this->actingAs($this->arif)->get("/orders/{$order->id}/pay")->assertNotFound();
+        $this->actingAs($this->arif)->get("/orders/{$order->orderID}/pay")->assertNotFound();
         $this->actingAs($this->arif)
-            ->post("/orders/{$order->id}/pay", ['receipt' => $this->receipt()])
+            ->post("/orders/{$order->orderID}/pay", ['receipt' => $this->receipt()])
             ->assertNotFound();
 
         $this->assertSame(0, Payment::count());
@@ -331,8 +331,8 @@ class MakePaymentTest extends TestCase
     {
         $order = $this->order('accepted');
 
-        $this->get("/orders/{$order->id}/pay")->assertRedirect('/login');
-        $this->get("/orders/{$order->id}/receipt")->assertRedirect('/login');
+        $this->get("/orders/{$order->orderID}/pay")->assertRedirect('/login');
+        $this->get("/orders/{$order->orderID}/receipt")->assertRedirect('/login');
     }
 
     /*
@@ -346,10 +346,10 @@ class MakePaymentTest extends TestCase
         $order = $this->order('accepted');
 
         $this->actingAs($this->arif)
-            ->post("/orders/{$order->id}/pay", ['receipt' => $this->receipt()]);
+            ->post("/orders/{$order->orderID}/pay", ['receipt' => $this->receipt()]);
 
         $this->actingAs($this->danish)
-            ->get("/selling/orders/{$order->id}")
+            ->get("/selling/orders/{$order->orderID}")
             ->assertOk()
             ->assertSee('Waiting to be checked')
             ->assertSee('View the receipt');

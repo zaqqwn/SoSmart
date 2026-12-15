@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
             if (! $request->attributes->has('sellingActionCount')) {
                 $user = $request->user();
                 $count = $user?->isStudent()
-                    ? Order::where('seller_id', $user->id)->needsSellerAction()->count()
+                    ? Order::where('sellerID', $user->userID)->needsSellerAction()->count()
                     : 0;
                 $request->attributes->set('sellingActionCount', $count);
             }
@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
             if (! $request->attributes->has('buyerOpenOrderCount')) {
                 $user = $request->user();
                 $count = $user?->isStudent()
-                    ? Order::where('buyer_id', $user->id)->open()->count()
+                    ? Order::where('buyerID', $user->userID)->open()->count()
                     : 0;
                 $request->attributes->set('buyerOpenOrderCount', $count);
             }

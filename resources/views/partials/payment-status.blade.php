@@ -7,7 +7,7 @@
     order has six lifecycle states, a payment has three, and only the seller's
     verification connects them.
 --}}
-@switch($payment->status)
+@switch($payment->paymentStatus)
 
     @case('pending')
         <span class="status-badge status-pay-pending">Waiting to be checked</span>

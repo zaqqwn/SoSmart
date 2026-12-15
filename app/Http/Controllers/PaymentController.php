@@ -29,7 +29,7 @@ class PaymentController extends Controller
 
     /**
      * Receipts live on the `local` disk, rooted at storage/app/private, NOT on
-     * the public disk used for QR codes and listing photos. A receipt shows a
+     * the public disk used for QR codes and item photos. A receipt shows a
      * real bank transfer, so it must not be reachable by anyone who guesses or
      * is passed a url. It is served only by receipt() below.
      */
@@ -44,7 +44,7 @@ class PaymentController extends Controller
             return $redirect;
         }
 
-        $order->load(['seller.user', 'payment', 'listing', 'urgentRequest.category']);
+        $order->load(['seller.user', 'payment', 'item', 'urgentRequest.category']);
 
         return view('payments.create', ['order' => $order]);
     }
@@ -93,16 +93,16 @@ class PaymentController extends Controller
 
         try {
             $oldPath = DB::transaction(function () use ($order, $path) {
-                $current = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+                $current = Order::whereKey($order->orderID)->lockForUpdate()->firstOrFail();
                 $payment = $current->payment()->lockForUpdate()->first();
 
-                if ($current->status !== 'accepted' || ($payment && ! $payment->canBeReplaced())) {
+                if ($current->orderStatus !== 'accepted' || ($payment && ! $payment->canBeReplaced())) {
                     throw new RuntimeException('The order or payment has changed.');
                 }
 
-                $oldPath = $payment?->receipt_path;
+                $oldPath = $payment?->receiptPath;
                 if ($payment === null) {
-                    $current->payment()->create(['receipt_path' => $path]);
+                    $current->payment()->create(['receiptPath' => $path]);
                 } else {
                     $payment->replaceReceipt($path);
                 }
@@ -123,7 +123,7 @@ class PaymentController extends Controller
 
         return redirect()
             ->route('orders.show', $order)
-            ->with('status', 'Receipt uploaded. '.$order->seller->user->name
+            ->with('status', 'Receipt uploaded. '.$order->seller->user->userName
                 .' will confirm it, and the work starts as soon as they do.');
     }
 
@@ -143,9 +143,9 @@ class PaymentController extends Controller
         abort_unless($order->involves($user) || $user->isAdmin(), 404);
         abort_if($order->payment === null, 404);
 
-        abort_unless(Storage::disk(self::DISK)->exists($order->payment->receipt_path), 404);
+        abort_unless(Storage::disk(self::DISK)->exists($order->payment->receiptPath), 404);
 
-        return Storage::disk(self::DISK)->response($order->payment->receipt_path);
+        return Storage::disk(self::DISK)->response($order->payment->receiptPath);
     }
 
     /*
@@ -160,23 +160,23 @@ class PaymentController extends Controller
      */
     private function refuseUnlessPayable(Order $order): ?RedirectResponse
     {
-        if ($order->status === 'pending') {
+        if ($order->orderStatus === 'pending') {
             return redirect()->route('orders.show', $order)
                 ->with('problem', 'Wait for the seller to accept before paying.');
         }
 
-        if ($order->status === 'cancelled') {
+        if ($order->orderStatus === 'cancelled') {
             return redirect()->route('orders.show', $order)
                 ->with('problem', 'This order was cancelled, so there is nothing to pay.');
         }
 
         // in_progress, delivered and completed all mean payment already cleared.
-        if ($order->status !== 'accepted') {
+        if ($order->orderStatus !== 'accepted') {
             return redirect()->route('orders.show', $order)
                 ->with('problem', 'This order is already paid for.');
         }
 
-        if ($order->seller->qr_code_path === null) {
+        if ($order->seller->qrCodePath === null) {
             return redirect()->route('orders.show', $order)
                 ->with('problem', 'The seller has not set up their DuitNow QR yet. Message them before paying.');
         }

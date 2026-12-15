@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\OrderStep;
 use App\Models\Category;
-use App\Models\Listing;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,7 +26,7 @@ class OrderStepTest extends TestCase
 
     private User $danish;
 
-    private Listing $listing;
+    private Item $item;
 
     /**
      * Every moment an order can be in, with how to build it:
@@ -48,29 +48,29 @@ class OrderStepTest extends TestCase
         parent::setUp();
 
         $category = Category::create([
-            'name' => 'Printing', 'slug' => 'printing', 'icon' => 'print', 'type' => 'service',
+            'categoryName' => 'Printing', 'categorySlug' => 'printing', 'categoryIcon' => 'print', 'categoryType' => 'service',
         ]);
 
         $this->arif   = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877');
         $this->danish = $this->student('Danish Haikal', 'danish@student.uitm.edu.my', '2021334455');
-        $this->danish->student->seller()->create(['qr_code_path' => 'qr/danish.png']);
+        $this->danish->student->seller()->create(['qrCodePath' => 'qr/danish.png']);
 
-        $this->listing = $this->danish->student->seller->listings()->create([
-            'category_id' => $category->id,
-            'title'       => 'Cheap Printing',
-            'description' => 'Black and white A4.',
-            'price'       => '0.10',
+        $this->item = $this->danish->student->seller->items()->create([
+            'categoryID' => $category->categoryID,
+            'itemTitle'       => 'Cheap Printing',
+            'itemDesc' => 'Black and white A4.',
+            'itemPrice'       => '0.10',
         ]);
     }
 
     private function student(string $name, string $email, string $matric): User
     {
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => 'secret1234']);
-        $user->account_status    = 'verified';
-        $user->email_verified_at = now();
+        $user = User::create(['userName' => $name, 'userEmail' => $email, 'userPass' => 'secret1234']);
+        $user->accountStatus    = 'verified';
+        $user->userVerifiedAt = now();
         $user->save();
 
-        $student = $user->student()->create(['matric_no' => $matric]);
+        $student = $user->student()->create(['matricNo' => $matric]);
         $student->buyer()->create([]);
 
         return $user->refresh();
@@ -78,12 +78,12 @@ class OrderStepTest extends TestCase
 
     private function order(string $status, ?string $paymentStatus): Order
     {
-        $order = Order::fromListing($this->arif->student->buyer, $this->listing, 10);
-        $order->forceFill(['status' => $status])->save();
+        $order = Order::fromItem($this->arif->student->buyer, $this->item, 10);
+        $order->forceFill(['orderStatus' => $status])->save();
 
         if ($paymentStatus !== null) {
-            $payment = $order->payment()->create(['receipt_path' => 'receipts/test.jpg']);
-            $payment->forceFill(['status' => $paymentStatus])->save();
+            $payment = $order->payment()->create(['receiptPath' => 'receipts/test.jpg']);
+            $payment->forceFill(['paymentStatus' => $paymentStatus])->save();
         }
 
         return $order->fresh(['payment']);
@@ -120,11 +120,11 @@ class OrderStepTest extends TestCase
         foreach (self::MOMENTS as [$status, $payment, , $whoseMove]) {
             $order = $this->order($status, $payment);
             if ($whoseMove === 'seller') {
-                $expected[] = $order->id;
+                $expected[] = $order->orderID;
             }
         }
 
-        $this->assertEqualsCanonicalizing($expected, Order::query()->needsSellerAction()->pluck('id')->all());
+        $this->assertEqualsCanonicalizing($expected, Order::query()->needsSellerAction()->pluck('orderID')->all());
     }
 
     /** A missing line would print the translation key on a real order page. */

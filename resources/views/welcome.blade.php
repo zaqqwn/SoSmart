@@ -4,7 +4,7 @@
     The public landing page (HomeController).
 
     Built around the logo: a market stall whose awning is the urgent-request
-    megaphone. The hero IS that stall, with the newest real listings hanging
+    megaphone. The hero IS that stall, with the newest real items hanging
     on it as price tags, so a visitor sees what is on sale before reading a
     word about it.
 --}}
@@ -37,7 +37,7 @@
             <h1>The campus market, run by UiTM students.</h1>
 
             <p class="hero-lead">
-                Nasi lemak before class, printing the night before a deadline, a lift to the KTM station.
+                Nasi lemak before class, printing the night before a deadline, a lift to the Melaka Sentral.
                 Order from another student and pay them directly by DuitNow.
             </p>
 
@@ -54,7 +54,7 @@
             <ul class="hero-facts">
                 <li>
                     <span class="live-dot" aria-hidden="true"></span>
-                    <strong>{{ $listingCount }}</strong> {{ Str::plural('listing', $listingCount) }} from
+                    <strong>{{ $itemCount }}</strong> {{ Str::plural('item', $itemCount) }} from
                     <strong>{{ $sellerCount }}</strong> {{ Str::plural('seller', $sellerCount) }}, open now
                 </li>
                 @if ($urgentCount > 0)
@@ -123,7 +123,7 @@
         <ol class="pay-steps">
             <li>
                 <h3>Place the order</h3>
-                <p>Choose a listing and order. The seller accepts it before you pay anything.</p>
+                <p>Choose an item and order. The seller accepts it before you pay anything.</p>
             </li>
             <li>
                 <h3>Scan their DuitNow QR</h3>
@@ -136,7 +136,7 @@
         </ol>
 
         @guest
-            <a href="{{ route('register') }}" class="btn btn-primary pay-cta">Create a free account</a>
+            <a href="{{ route('register') }}" class="btn btn-primary pay-cta">Create an account</a>
         @endguest
 
     </div>

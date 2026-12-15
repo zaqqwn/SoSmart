@@ -27,7 +27,7 @@ class AvailableUrgentRequestController extends Controller
         $urgentRequests = UrgentRequest::matchingSeller($seller)
             ->live()
             ->with(['category', 'buyer.user'])
-            ->orderBy('expires_at')
+            ->orderBy('urgentReqExpiresAt')
             ->paginate(self::PER_PAGE);
 
         return view('urgent-requests.available', [
@@ -46,7 +46,7 @@ class AvailableUrgentRequestController extends Controller
         // is decided by acceptBy() under the lock and explained in a message:
         // the seller may have had the feed open since before a change.
         $urgentRequest = UrgentRequest::query()
-            ->where('buyer_id', '!=', $seller->seller_id)
+            ->where('buyerID', '!=', $seller->sellerID)
             ->findOrFail($urgentRequest);
 
         try {
@@ -60,7 +60,7 @@ class AvailableUrgentRequestController extends Controller
         // The buyer sees "Accepted" on their request page, linked to this order.
         return redirect()
             ->route('selling.orders.show', $order)
-            ->with('status', 'Request accepted. Wait for the buyer to pay RM'.$order->agreed_price.'.');
+            ->with('status', 'Request accepted. Wait for the buyer to pay RM'.$order->agreedPrice.'.');
     }
 
     // --- SELLER SUBTYPE REQUIRED ---

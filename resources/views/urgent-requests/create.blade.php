@@ -17,72 +17,70 @@
     <header class="urgent-request-form-heading">
         <span class="urgent-request-hero-icon">@include('partials.ui-icon', ['name' => 'urgentRequest'])</span>
         <div>
-            <h1>Need it now?</h1>
-            <p>Name your price. The first matching seller to accept it within five minutes gets the job.</p>
+            <h1 style="text-align: center;">Need it now?</h1>
         </div>
     </header>
 
     <form method="POST" action="{{ route('urgent-requests.store') }}" class="urgent-request-form">
         @csrf
 
-        @include('partials.error-summary', ['fields' => ['category_id', 'description', 'compensation']])
+        @include('partials.error-summary', ['fields' => ['categoryID', 'urgentReqDesc', 'urgentReqCompensation']])
 
         {{-- --- CATEGORY TILES --- --}}
-        <fieldset class="category-picker @error('category_id') has-error @enderror">
+        <fieldset class="category-picker @error('categoryID') has-error @enderror">
             <legend>What kind of help?</legend>
 
             <div class="category-choice-grid">
                 @foreach ($categories as $category)
                     <label class="category-choice">
                         {{-- The first radio carries the group's id so the error summary can link to it. --}}
-                        <input type="radio" name="category_id" value="{{ $category->id }}"
-                               @if ($loop->first) id="category_id" @endif
-                               @checked((string) old('category_id') === (string) $category->id)>
+                        <input type="radio" name="categoryID" value="{{ $category->categoryID }}"
+                               @if ($loop->first) id="categoryID" @endif
+                               @checked((string) old('categoryID') === (string) $category->categoryID)>
                         <span class="category-choice-card">
-                            <span class="category-choice-icon">@include('partials.category-icon', ['icon' => $category->icon])</span>
-                            <span>{{ $category->name }}</span>
+                            <span class="category-choice-icon">@include('partials.category-icon', ['icon' => $category->categoryIcon])</span>
+                            <span>{{ $category->categoryName }}</span>
                         </span>
                     </label>
                 @endforeach
             </div>
 
-            @error('category_id')<span class="error-msg show">{{ $message }}</span>@enderror
+            @error('categoryID')<span class="error-msg show">{{ $message }}</span>@enderror
         </fieldset>
 
         {{-- --- NOTE --- --}}
         <div class="form-group">
-            <label for="description">Add a note <span class="label-hint">(optional)</span></label>
-            <textarea id="description" name="description" class="input-field @error('description') input-error @enderror"
+            <label for="urgentReqDesc">Add a note <span class="label-hint">(optional)</span></label>
+            <textarea id="urgentReqDesc" name="urgentReqDesc" class="input-field @error('urgentReqDesc') input-error @enderror"
                       rows="3" maxlength="1000"
-                      placeholder="20 pages, before 2pm class">{{ old('description') }}</textarea>
-            @error('description')<span class="error-msg show">{{ $message }}</span>@enderror
+                      placeholder="20 pages, before 2pm class">{{ old('urgentReqDesc') }}</textarea>
+            @error('urgentReqDesc')<span class="error-msg show">{{ $message }}</span>@enderror
         </div>
 
         {{-- --- PRICE --- --}}
         {{-- Quick picks fill the required compensation field; "Other"
              reveals the number box. Sellers accept this exact price. --}}
         <div class="form-group offer-picker" data-offer-picker>
-            <label for="compensation">You will pay <span aria-hidden="true">*</span></label>
+            <label for="urgentReqCompensation">You will pay <span aria-hidden="true">*</span></label>
 
             <div class="offer-chips" role="group" aria-label="Suggested amounts">
                 @foreach (['3', '5', '10'] as $amount)
-                    <button type="button" class="offer-chip @if (old('compensation') === $amount) is-on @endif"
+                    <button type="button" class="offer-chip @if (old('urgentReqCompensation') === $amount) is-on @endif"
                             data-offer="{{ $amount }}">RM{{ $amount }}</button>
                 @endforeach
-                <button type="button" class="offer-chip @if (old('compensation') !== null && old('compensation') !== '' && ! in_array(old('compensation'), ['3', '5', '10'], true)) is-on @endif"
+                <button type="button" class="offer-chip @if (old('urgentReqCompensation') !== null && old('urgentReqCompensation') !== '' && ! in_array(old('urgentReqCompensation'), ['3', '5', '10'], true)) is-on @endif"
                         data-offer="other">Other</button>
             </div>
 
-            <div class="offer-amount @if (old('compensation') === null || old('compensation') === '' || in_array(old('compensation'), ['3', '5', '10'], true)) is-hidden @endif"
+            <div class="offer-amount @if (old('urgentReqCompensation') === null || old('urgentReqCompensation') === '' || in_array(old('urgentReqCompensation'), ['3', '5', '10'], true)) is-hidden @endif"
                  data-offer-amount>
                 <span class="offer-amount-prefix">RM</span>
-                <input type="number" id="compensation" name="compensation"
-                       class="input-field @error('compensation') input-error @enderror"
-                       value="{{ old('compensation') }}" min="0.01" max="999999.99" step="0.01"
+                <input type="number" id="urgentReqCompensation" name="urgentReqCompensation"
+                       class="input-field @error('urgentReqCompensation') input-error @enderror"
+                       value="{{ old('urgentReqCompensation') }}" min="0.01" max="999999.99" step="0.01"
                        inputmode="decimal" placeholder="0.00">
             </div>
-            @error('compensation')<span class="error-msg show">{{ $message }}</span>@enderror
-            <span class="field-hint">Sellers see this price and accept it as it is.</span>
+            @error('urgentReqCompensation')<span class="error-msg show">{{ $message }}</span>@enderror
         </div>
 
         {{-- The five-minute limit is the system's, not the buyer's. --}}

@@ -2,11 +2,11 @@
    SoSmart - components.css
    Pieces shared by every signed-in screen.
 
-   These started life in listings.css. Once the orders screens needed the same
+   These started life in items.css. Once the orders screens needed the same
    page heading, filter tabs, empty state, two column detail layout and
-   pagination, keeping them in a listings stylesheet would have meant loading
-   listings.css on a page that has nothing to do with listings. They are page
-   furniture, not listing furniture, so they live here and are loaded once by
+   pagination, keeping them in an items stylesheet would have meant loading
+   items.css on a page that has nothing to do with items. They are page
+   furniture, not item furniture, so they live here and are loaded once by
    layouts/app.blade.php.
    ========================================================================== */
 
@@ -277,7 +277,7 @@
 
 /* --- STATUS BADGE --- */
 /* The shape only. Colours belong to whatever the status describes: order
-   states in orders.css, listing states in selling.css. */
+   states in orders.css, item states in selling.css. */
 .status-badge {
     display: inline-block;
     padding: 4px 11px;
@@ -297,15 +297,15 @@
    flat highlight instead of a circle. */
 .tab-count {
     display: inline-block;
-    min-width: 18px;
-    padding: 0 5px;
-    margin-left: 4px;
+    min-width: 20px;
+    /* padding: 0 5px;
+    margin-left: 4px; */
     border-radius: 999px;
     background: var(--cream-dark);
     color: var(--ink-muted);
     font-size: 0.72rem;
     font-weight: 600;
-    line-height: 1.55;
+    /* line-height: 1.55; */
     text-align: center;
 }
 

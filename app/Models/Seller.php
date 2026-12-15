@@ -9,27 +9,27 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
- * A student who publishes listings and accepts urgent requests. Overlaps with
+ * A student who publishes items and accepts urgent requests. Overlaps with
  * Buyer — the same person routinely has a row in both tables.
  */
 class Seller extends Model
 {
     public $timestamps = false;
 
-    protected $primaryKey = 'seller_id';
+    protected $primaryKey = 'sellerID';
 
     public $incrementing = false;
 
     protected $fillable = [
-        'qr_code_path',
-        'is_available',
+        'qrCodePath',
+        'isAvailable',
     ];
 
     protected function casts(): array
     {
         // MySQL stores this as tinyint(1); the cast returns a real boolean.
         return [
-            'is_available' => 'boolean',
+            'isAvailable' => 'boolean',
         ];
     }
 
@@ -44,7 +44,7 @@ class Seller extends Model
      */
     public function student(): BelongsTo
     {
-        return $this->belongsTo(Student::class, 'seller_id', 'student_id');
+        return $this->belongsTo(Student::class, 'sellerID', 'studentID');
     }
 
     /**
@@ -53,22 +53,22 @@ class Seller extends Model
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'seller_id', 'id');
+        return $this->belongsTo(User::class, 'sellerID', 'userID');
     }
 
-    public function listings(): HasMany
+    public function items(): HasMany
     {
-        return $this->hasMany(Listing::class, 'seller_id', 'seller_id');
+        return $this->hasMany(Item::class, 'sellerID', 'sellerID');
     }
 
     public function orders(): HasMany
     {
-        return $this->hasMany(Order::class, 'seller_id', 'seller_id');
+        return $this->hasMany(Order::class, 'sellerID', 'sellerID');
     }
 
     /**
      * Every review this seller has earned, reached through their orders.
-     * Reviews carry no seller_id of their own, so the path is
+     * Reviews carry no sellerID of their own, so the path is
      * sellers -> orders -> reviews.
      */
     public function reviews(): HasManyThrough
@@ -76,11 +76,11 @@ class Seller extends Model
         return $this->hasManyThrough(
             Review::class,   // the far model
             Order::class,    // the model in between
-            'seller_id',     // FK on orders pointing at this seller
-            'order_id',      // FK on reviews pointing at the order
-            'seller_id',     // local key on this model
-            'id'             // local key on orders
-        )->where('reviews.moderation_status', 'visible');
+            'sellerID',     // FK on orders pointing at this seller
+            'orderID',      // FK on reviews pointing at the order
+            'sellerID',     // local key on this model
+            'orderID'        // local key on orders
+        )->where('reviews.reviewStatus', 'visible');
     }
 
     /**
@@ -92,7 +92,7 @@ class Seller extends Model
      */
     public function averageRating(): ?float
     {
-        $average = $this->reviews()->avg('rating');
+        $average = $this->reviews()->avg('reviewRating');
 
         return $average === null ? null : round((float) $average, 2);
     }
@@ -112,17 +112,17 @@ class Seller extends Model
      * Sellers currently accepting URGENT REQUEST work.
      *
      * This flag governs urgent request targeting only. It deliberately does not
-     * hide the seller's listings from the marketplace: a student can keep
+     * hide the seller's items from the marketplace: a student can keep
      * selling normally while opting out of urgent requests, which is the
      * common case - they are in class, not off campus.
      *
      * A seller who wants to stop selling altogether marks their individual
-     * listings unavailable, which is a per-listing decision they already
-     * control. So UC09 View Product and Service filters on listings.availability_status, and
+     * items unavailable, which is a per-item decision they already
+     * control. So UC09 View Product and Service filters on items.availabilityStatus, and
      * only urgent request routing filters on this.
      */
     public function scopeAvailable(Builder $query): Builder
     {
-        return $query->where('is_available', true);
+        return $query->where('isAvailable', true);
     }
 }

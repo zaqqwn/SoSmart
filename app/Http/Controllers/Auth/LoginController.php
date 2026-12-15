@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Services\EmailOtp;
-use App\Services\BrowserPushSubscription;
 use App\Services\Stall;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,26 +21,28 @@ class LoginController extends Controller
 
     public function create(): View
     {
-        // No stall here (1 December 2026), only "n listings from n sellers".
+        // No stall here (1 December 2026), only "n items from n sellers".
         return view('auth.login', Stall::counts());
     }
 
     public function store(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email'    => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
+            'userEmail' => ['required', 'string', 'email'],
+            'userPass'  => ['required', 'string'],
         ]);
 
         // No "remember me": sessions end when the browser session does. On
         // shared campus machines a long-lived cookie is a liability, and the
         // marketplace holds a payment trail worth protecting.
-        if (! Auth::attempt($credentials)) {
+        // The password column is userPass, but Auth::attempt() always takes the
+        // typed password under the key 'password' and hashes-compares it itself.
+        if (! Auth::attempt(['userEmail' => $credentials['userEmail'], 'password' => $credentials['userPass']])) {
             // One message for both a wrong password and an unknown address.
             // Saying which was wrong would confirm to a stranger whether an
             // account exists — account enumeration.
             throw ValidationException::withMessages([
-                'email' => 'Those details do not match our records.',
+                'userEmail' => 'Those details do not match our records.',
             ]);
         }
 
@@ -52,7 +53,7 @@ class LoginController extends Controller
             $this->forceLogout($request);
 
             throw ValidationException::withMessages([
-                'email' => 'This account is suspended. Contact the administrator.',
+                'userEmail' => 'This account is suspended. Contact the administrator.',
             ]);
         }
 
@@ -61,7 +62,7 @@ class LoginController extends Controller
 
             // Send them on to finish registration's OTP step rather than
             // leaving them stuck.
-            $request->session()->put(VerifyOtpController::SESSION_KEY, $user->email);
+            $request->session()->put(VerifyOtpController::SESSION_KEY, $user->userEmail);
             VerifyOtpController::sendCode($this->otp, $user);
 
             return redirect()->route('verify.show')
@@ -85,7 +86,6 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        BrowserPushSubscription::detach($request);
         Auth::logout();
 
         $request->session()->invalidate();
@@ -96,7 +96,6 @@ class LoginController extends Controller
 
     private function forceLogout(Request $request): void
     {
-        BrowserPushSubscription::detach($request);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

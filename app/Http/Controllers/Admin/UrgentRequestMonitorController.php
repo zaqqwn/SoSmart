@@ -28,10 +28,10 @@ class UrgentRequestMonitorController extends Controller
         $urgentRequests = UrgentRequest::query()
             ->with(['buyer.user', 'category', 'order.seller.user'])
             ->when($status === 'active', fn (Builder $query) => $query->live())
-            ->when($status === 'closed', fn (Builder $query) => $query->where('status', 'closed'))
+            ->when($status === 'closed', fn (Builder $query) => $query->where('urgentReqStatus', 'closed'))
             ->when($status === 'expired', fn (Builder $query) => $query->effectivelyExpired())
             ->when($term !== '', fn (Builder $query) => $this->applySearch($query, $term))
-            ->orderByDesc('id')
+            ->orderByDesc('urgentReqID')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
@@ -42,7 +42,7 @@ class UrgentRequestMonitorController extends Controller
             'summary' => [
                 'all' => UrgentRequest::count(),
                 'active' => UrgentRequest::live()->count(),
-                'closed' => UrgentRequest::where('status', 'closed')->count(),
+                'closed' => UrgentRequest::where('urgentReqStatus', 'closed')->count(),
                 'expired' => UrgentRequest::effectivelyExpired()->count(),
                 'converted' => UrgentRequest::whereHas('order')->count(),
             ],
@@ -67,15 +67,15 @@ class UrgentRequestMonitorController extends Controller
 
         $query->where(function (Builder $match) use ($term, $numericId) {
             if ($numericId !== '' && ctype_digit($numericId)) {
-                $match->orWhere('id', (int) $numericId);
+                $match->orWhere('urgentReqID', (int) $numericId);
             }
 
-            $match->orWhere('description', 'like', "%{$term}%")
+            $match->orWhere('urgentReqDesc', 'like', "%{$term}%")
                 ->orWhereHas('buyer.user', fn (Builder $user) => $user
-                    ->where('name', 'like', "%{$term}%")
-                    ->orWhere('email', 'like', "%{$term}%"))
+                    ->where('userName', 'like', "%{$term}%")
+                    ->orWhere('userEmail', 'like', "%{$term}%"))
                 ->orWhereHas('category', fn (Builder $category) => $category
-                    ->where('name', 'like', "%{$term}%"));
+                    ->where('categoryName', 'like', "%{$term}%"));
         });
     }
 }

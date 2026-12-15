@@ -7,7 +7,7 @@
    ========================================================================== */
 
 /* --- ORDER STATUS COLOURS --- */
-/* The .status-badge shape is in components.css, because listings use the same
+/* The .status-badge shape is in components.css, because items use the same
    pill for Live and Paused. These six are the order lifecycle only. */
 .status-pending {
     background: var(--cream-dark);

@@ -46,7 +46,6 @@
         <div class="empty-state urgent-request-empty">
             @include('partials.empty-scene', ['scene' => 'megaphone'])
             <h2>{{ $filter === 'all' ? 'No requests here' : 'No '.($filter === 'closed' ? 'accepted' : $filter).' requests here' }}</h2>
-            <p>Printing due in an hour, or a ride to the KTM station right now? Post it with your price, and the first available seller takes the job.</p>
             <a href="{{ route('urgent-requests.create') }}" class="btn btn-amber">Post an urgent request</a>
         </div>
     @else
@@ -63,36 +62,36 @@
                             {{ $effectiveStatus === 'closed' ? 'Accepted' : ucfirst($effectiveStatus) }}
                         </span>
                         <span class="urgent-request-category">
-                            @include('partials.category-icon', ['icon' => $urgentRequest->category->icon])
-                            {{ $urgentRequest->category->name }}
+                            @include('partials.category-icon', ['icon' => $urgentRequest->category->categoryIcon])
+                            {{ $urgentRequest->category->categoryName }}
                         </span>
                         @if ($effectiveStatus === 'active')
-                            <time class="urgent-request-countdown" data-expires-at="{{ $urgentRequest->expires_at->toIso8601String() }}">
+                            <time class="urgent-request-countdown" data-expires-at="{{ $urgentRequest->urgentReqExpiresAt->toIso8601String() }}">
                                 {{ intdiv($urgentRequest->secondsRemaining(), 60) }}m {{ $urgentRequest->secondsRemaining() % 60 }}s left
                             </time>
                         @else
-                            <span class="urgent-request-time">{{ $urgentRequest->expires_at->format('j M Y, g:ia') }}</span>
+                            <span class="urgent-request-time">{{ $urgentRequest->urgentReqExpiresAt->format('j M Y, g:ia') }}</span>
                         @endif
                     </div>
 
                     <h2 class="urgent-request-title">
                         <a href="{{ route('urgent-requests.show', $urgentRequest) }}">
-                            {{ $urgentRequest->description ?: 'Urgent '.$urgentRequest->category->name.' request' }}
+                            {{ $urgentRequest->urgentReqDesc ?: 'Urgent '.$urgentRequest->category->categoryName.' request' }}
                         </a>
                     </h2>
 
                     <div class="urgent-request-card-bottom">
                         <span>
                             @if ($urgentRequest->order)
-                                Accepted by {{ $urgentRequest->order->seller->user->name }}
+                                Accepted by {{ $urgentRequest->order->seller->user->userName }}
                             @elseif ($effectiveStatus === 'active')
                                 Waiting for a seller
                             @else
                                 No seller accepted
                             @endif
                         </span>
-                        @if ($urgentRequest->compensation !== null)
-                            <span class="urgent-request-price">You pay RM{{ $urgentRequest->compensation }}</span>
+                        @if ($urgentRequest->urgentReqCompensation !== null)
+                            <span class="urgent-request-price">You pay RM{{ $urgentRequest->urgentReqCompensation }}</span>
                         @endif
                     </div>
                 </article>

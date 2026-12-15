@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OrderStep;
-use App\Exceptions\ListingNotOrderable;
+use App\Exceptions\ItemNotOrderable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Where both order paths converge. An order comes from either a listing or a
+ * Where both order paths converge. An order comes from either an item or a
  * urgent request — never both, never neither — and from that point on the two are
  * indistinguishable, so payment and review logic is written once.
  */
@@ -21,25 +21,27 @@ class Order extends Model
 {
     public $timestamps = false;
 
+    protected $primaryKey = 'orderID';
+
     /**
      * The buyer chooses only these two. Everything else — both parties, the
      * source, the price, the status — is set by application logic.
      *
-     * `agreed_price` is especially deliberate: it is copied from the listing
+     * `agreedPrice` is especially deliberate: it is copied from the item
      * or the winning bid, never accepted from a request, or a buyer could
      * name their own price.
      */
     protected $fillable = [
-        'quantity',
-        'notes',
+        'orderQuantity',
+        'orderNotes',
     ];
 
     protected function casts(): array
     {
         return [
-            'agreed_price' => 'decimal:2',
-            'order_date'   => 'datetime',
-            'delivered_at' => 'datetime',
+            'agreedPrice' => 'decimal:2',
+            'orderDate'   => 'datetime',
+            'orderDeliveredAt' => 'datetime',
         ];
     }
 
@@ -72,37 +74,37 @@ class Order extends Model
 
     public function buyer(): BelongsTo
     {
-        return $this->belongsTo(Buyer::class, 'buyer_id', 'buyer_id');
+        return $this->belongsTo(Buyer::class, 'buyerID', 'buyerID');
     }
 
     public function seller(): BelongsTo
     {
-        return $this->belongsTo(Seller::class, 'seller_id', 'seller_id');
+        return $this->belongsTo(Seller::class, 'sellerID', 'sellerID');
     }
 
     /**
-     * Null on an urgent-request-derived order. Includes listings the seller has
+     * Null on an urgent-request-derived order. Includes items the seller has
      * since deleted, so an order always shows what was bought.
      */
-    public function listing(): BelongsTo
+    public function item(): BelongsTo
     {
-        return $this->belongsTo(Listing::class, 'listing_id', 'id')->withTrashed();
+        return $this->belongsTo(Item::class, 'itemID', 'itemID')->withTrashed();
     }
 
-    /** Null on a listing-derived order. */
+    /** Null on an item-derived order. */
     public function urgentRequest(): BelongsTo
     {
-        return $this->belongsTo(UrgentRequest::class, 'urgent_request_id', 'id');
+        return $this->belongsTo(UrgentRequest::class, 'urgentReqID', 'urgentReqID');
     }
 
     public function payment(): HasOne
     {
-        return $this->hasOne(Payment::class, 'order_id', 'id');
+        return $this->hasOne(Payment::class, 'orderID', 'orderID');
     }
 
     public function review(): HasOne
     {
-        return $this->hasOne(Review::class, 'order_id', 'id');
+        return $this->hasOne(Review::class, 'orderID', 'orderID');
     }
 
     /*
@@ -113,50 +115,81 @@ class Order extends Model
     | request input. Both are read from the source record.
     */
 
-    public static function fromListing(
+    public static function fromItem(
         Buyer $buyer,
-        Listing $listing,
+        Item $item,
         int $quantity = 1,
         ?string $notes = null,
-        ?int $listingOptionId = null
+        ?int $itemOptionId = null
     ): self
     {
-        return DB::transaction(function () use ($buyer, $listing, $quantity, $notes, $listingOptionId) {
+        return DB::transaction(function () use ($buyer, $item, $quantity, $notes, $itemOptionId) {
             // Serialises buyer checkout with seller option edits, pausing,
-            // deleting and admin removal. withTrashed() so a listing deleted
+            // deleting and admin removal. withTrashed() so an item deleted
             // mid-checkout is refused with a reason rather than a 404.
-            $lockedListing = Listing::withTrashed()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
+            $lockedItem = Item::withTrashed()->whereKey($item->itemID)->lockForUpdate()->firstOrFail();
+
+            // Both parties' account rows are share-locked before anything
+            // else is read. Suspension locks the same row for update and only
+            // proceeds while the student has no open order, so it either
+            // waits for this order to exist (and is refused) or finishes
+            // first (and this order is refused below).
+            [$sellerUser, $buyerUser] = self::lockParties((int) $lockedItem->sellerID, (int) $buyer->buyerID);
+            $lockedItem->seller->setRelation('user', $sellerUser);
+
+            if (! $buyerUser->isVerified()) {
+                throw new ItemNotOrderable(Item::REFUSED_BUYER_INACTIVE);
+            }
 
             // Checked on the locked row, not on the caller's copy: whatever
             // the page showed a moment ago, this is the state the order uses.
-            // (The seller's account row is read, not locked: suspension is an
-            // admin action with its own lock, and the window is negligible.)
-            $refusal = $lockedListing->orderRefusalFor((int) $buyer->buyer_id);
+            $refusal = $lockedItem->orderRefusalFor((int) $buyer->buyerID);
             if ($refusal !== null) {
-                throw new ListingNotOrderable($refusal);
+                throw new ItemNotOrderable($refusal);
             }
 
-            $optionQuery = $lockedListing->options();
+            $optionQuery = $lockedItem->options();
             $hasOptions = $optionQuery->exists();
-            $option = $listingOptionId === null ? null : $optionQuery->whereKey($listingOptionId)->first();
+            $option = $itemOptionId === null ? null : $optionQuery->whereKey($itemOptionId)->first();
 
-            if (($hasOptions && $option === null) || (! $hasOptions && $listingOptionId !== null)) {
-                throw new RuntimeException('Choose a valid option for this listing.');
+            if (($hasOptions && $option === null) || (! $hasOptions && $itemOptionId !== null)) {
+                throw new RuntimeException('Choose a valid option for this item.');
             }
 
-            $order = new self(['quantity' => $quantity, 'notes' => $notes]);
+            $order = new self(['orderQuantity' => $quantity, 'orderNotes' => $notes]);
 
-            $order->buyer_id        = $buyer->buyer_id;
-            $order->seller_id       = $lockedListing->seller_id;
-            $order->listing_id      = $lockedListing->id;
-            $order->agreed_price    = $option?->price ?? $lockedListing->price;
-            $order->selected_option = $option?->name;
-            $order->status          = 'pending';
+            $order->buyerID        = $buyer->buyerID;
+            $order->sellerID       = $lockedItem->sellerID;
+            $order->itemID      = $lockedItem->itemID;
+            $order->agreedPrice    = $option?->optionPrice ?? $lockedItem->itemPrice;
+            $order->selectedOption = $option?->optionName;
+            $order->orderStatus          = 'pending';
             $order->save();
 
-            // order_date is a database default, so it is absent until reloaded.
+            // orderDate is a database default, so it is absent until reloaded.
             return $order->refresh();
         });
+    }
+
+    /**
+     * Share-locks two account rows and returns them in the order given.
+     *
+     * Shared locks do not block each other, so two checkouts never wait on
+     * one another; only an administrator's suspension (a FOR UPDATE lock on
+     * one of these rows) waits, or is waited for. Must be called inside the
+     * caller's transaction.
+     *
+     * @return array{0: User, 1: User}
+     */
+    public static function lockParties(int $firstUserId, int $secondUserId): array
+    {
+        $users = User::query()
+            ->whereKey([$firstUserId, $secondUserId])
+            ->sharedLock()
+            ->get()
+            ->keyBy('userID');
+
+        return [$users[$firstUserId], $users[$secondUserId]];
     }
 
     /**
@@ -168,16 +201,16 @@ class Order extends Model
      */
     public static function fromUrgentRequest(UrgentRequest $urgentRequest, Seller $seller): self
     {
-        $order = new self(['quantity' => 1]);
+        $order = new self(['orderQuantity' => 1]);
 
-        $order->buyer_id     = $urgentRequest->buyer_id;
-        $order->seller_id    = $seller->seller_id;
-        $order->urgent_request_id = $urgentRequest->id;
-        $order->agreed_price = $urgentRequest->compensation;
-        $order->status       = 'accepted';
+        $order->buyerID     = $urgentRequest->buyerID;
+        $order->sellerID    = $seller->sellerID;
+        $order->urgentReqID = $urgentRequest->urgentReqID;
+        $order->agreedPrice = $urgentRequest->urgentReqCompensation;
+        $order->orderStatus       = 'accepted';
         $order->save();
 
-        // order_date is a database default, so it is absent until reloaded.
+        // orderDate is a database default, so it is absent until reloaded.
         return $order->refresh();
     }
 
@@ -188,7 +221,7 @@ class Order extends Model
     */
 
     /**
-     * quantity x agreed_price, kept as an exact string.
+     * quantity x agreedPrice, kept as an exact string.
      *
      * Ordinary multiplication would promote the fixed-point value to a float
      * and reintroduce the rounding error the DECIMAL column exists to prevent,
@@ -196,7 +229,7 @@ class Order extends Model
      */
     public function total(): string
     {
-        return bcmul($this->agreed_price, (string) $this->quantity, 2);
+        return bcmul($this->agreedPrice, (string) $this->orderQuantity, 2);
     }
 
     public function displayTotal(): string
@@ -213,7 +246,7 @@ class Order extends Model
     /**
      * Whether this user is one of the two parties on the order.
      *
-     * buyer_id and seller_id hold the same value as users.id — the identifier
+     * buyerID and sellerID hold the same value as users.id — the identifier
      * is shared all the way down the hierarchy — so no join is needed.
      *
      * Used to decide who may look at the payment receipt, which is a private
@@ -222,25 +255,25 @@ class Order extends Model
     public function involves(?User $user): bool
     {
         return $user !== null
-            && ((int) $this->buyer_id === (int) $user->id
-                || (int) $this->seller_id === (int) $user->id);
+            && ((int) $this->buyerID === (int) $user->userID
+                || (int) $this->sellerID === (int) $user->userID);
     }
 
-    public function isFromListing(): bool
+    public function isFromItem(): bool
     {
-        return $this->listing_id !== null;
+        return $this->itemID !== null;
     }
 
     public function isFromUrgentRequest(): bool
     {
-        return $this->urgent_request_id !== null;
+        return $this->urgentReqID !== null;
     }
 
     public function sourceLabel(): string
     {
-        return $this->isFromListing()
-            ? (string) $this->listing?->title
-            : 'Urgent request: '.$this->urgentRequest?->category?->name;
+        return $this->isFromItem()
+            ? (string) $this->item?->itemTitle
+            : 'Urgent request: '.$this->urgentRequest?->category?->categoryName;
     }
 
     /*
@@ -251,7 +284,7 @@ class Order extends Model
 
     public function canTransitionTo(string $status): bool
     {
-        return in_array($status, self::TRANSITIONS[$this->status] ?? [], true);
+        return in_array($status, self::TRANSITIONS[$this->orderStatus] ?? [], true);
     }
 
     /**
@@ -261,11 +294,11 @@ class Order extends Model
     public function transitionTo(string $status, ?string $requiredCurrentStatus = null): void
     {
         DB::transaction(function () use ($status, $requiredCurrentStatus) {
-            $order = self::whereKey($this->id)->lockForUpdate()->firstOrFail();
+            $order = self::whereKey($this->orderID)->lockForUpdate()->firstOrFail();
 
             if (! $order->canTransitionTo($status)
-                || ($requiredCurrentStatus !== null && $order->status !== $requiredCurrentStatus)) {
-                throw new RuntimeException("Cannot move an order from {$order->status} to {$status}.");
+                || ($requiredCurrentStatus !== null && $order->orderStatus !== $requiredCurrentStatus)) {
+                throw new RuntimeException("Cannot move an order from {$order->orderStatus} to {$status}.");
             }
 
             if ($status === 'cancelled' && $order->payment?->isVerified()) {
@@ -276,9 +309,9 @@ class Order extends Model
                 throw new RuntimeException('Payment must be verified before work starts.');
             }
 
-            $order->status = $status;
+            $order->orderStatus = $status;
             if ($status === 'delivered') {
-                $order->delivered_at = now();
+                $order->orderDeliveredAt = now();
             }
             $order->save();
         });
@@ -318,7 +351,7 @@ class Order extends Model
     public function canBeCancelled(): bool
     {
         return $this->canTransitionTo('cancelled')
-            && $this->payment?->status !== 'verified';
+            && $this->payment?->paymentStatus !== 'verified';
     }
 
     public function cancel(): void
@@ -340,7 +373,7 @@ class Order extends Model
      */
     public function canBeDeclined(): bool
     {
-        return $this->status === 'pending';
+        return $this->orderStatus === 'pending';
     }
 
     public function decline(): void
@@ -369,7 +402,7 @@ class Order extends Model
      */
     public function step(): OrderStep
     {
-        return match ($this->status) {
+        return match ($this->orderStatus) {
             'pending'     => OrderStep::Placed,
             'accepted'    => match (true) {
                 $this->payment?->isPending() === true  => OrderStep::ReceiptToCheck,
@@ -410,11 +443,11 @@ class Order extends Model
     public function stepWords(string $viewer): array
     {
         $step   = $this->step();
-        $seller = $this->seller->user->name;
+        $seller = $this->seller->user->userName;
         $key    = "order-steps.{$viewer}.{$step->value}";
 
         $replace = [
-            'buyer'        => $this->buyer->user->name,
+            'buyer'        => $this->buyer->user->userName,
             'seller'       => $seller,
             'seller_first' => Str::before(trim($seller), ' '),
             'total'        => $this->displayTotal(),
@@ -440,17 +473,17 @@ class Order extends Model
     public function scopeNeedsSellerAction(Builder $query): Builder
     {
         return $query->where(function (Builder $query) {
-            $query->whereIn('status', ['pending', 'in_progress'])
+            $query->whereIn('orderStatus', ['pending', 'in_progress'])
                 ->orWhere(function (Builder $query) {
-                    $query->where('status', 'accepted')
-                        ->whereHas('payment', fn (Builder $payment) => $payment->where('status', 'pending'));
+                    $query->where('orderStatus', 'accepted')
+                        ->whereHas('payment', fn (Builder $payment) => $payment->where('paymentStatus', 'pending'));
                 });
         });
     }
 
     public function isComplete(): bool
     {
-        return $this->status === 'completed';
+        return $this->orderStatus === 'completed';
     }
 
     /** A review may only be left once, and only on a completed order. */
@@ -464,12 +497,12 @@ class Order extends Model
      *
      * Locking the order makes two stale/double-clicked forms serialize. The
      * second request then sees the first review and is refused before the
-     * database UNIQUE(order_id) constraint needs to intervene.
+     * database UNIQUE(orderID) constraint needs to intervene.
      */
     public function leaveReview(int $rating, ?string $reviewText = null): Review
     {
         return DB::transaction(function () use ($rating, $reviewText) {
-            $order = self::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
+            $order = self::query()->whereKey($this->orderID)->lockForUpdate()->firstOrFail();
 
             if (! $order->isComplete()) {
                 throw new RuntimeException('Only a completed order can be reviewed.');
@@ -480,8 +513,8 @@ class Order extends Model
             }
 
             return $order->review()->create([
-                'rating'      => $rating,
-                'review_text' => $reviewText,
+                'reviewRating' => $rating,
+                'reviewDesc' => $reviewText,
             ]);
         });
     }
@@ -495,18 +528,18 @@ class Order extends Model
     /** Delivered orders the buyer never confirmed. The query for the planned (not yet built) scheduled job. */
     public function scopeAutoCompletable(Builder $query): Builder
     {
-        return $query->where('status', 'delivered')
-                     ->where('delivered_at', '<=', now()->subMinutes(self::AUTO_COMPLETE_AFTER_MINUTES));
+        return $query->where('orderStatus', 'delivered')
+                     ->where('orderDeliveredAt', '<=', now()->subMinutes(self::AUTO_COMPLETE_AFTER_MINUTES));
     }
 
     /** Still in play — neither finished nor called off. */
     public function scopeOpen(Builder $query): Builder
     {
-        return $query->whereNotIn('status', ['completed', 'cancelled']);
+        return $query->whereNotIn('orderStatus', ['completed', 'cancelled']);
     }
 
     public function scopeWithStatus(Builder $query, string $status): Builder
     {
-        return $query->where('status', $status);
+        return $query->where('orderStatus', $status);
     }
 }

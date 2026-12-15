@@ -2,8 +2,8 @@
 
 Last consolidated: **12 October 2026**
 Current phase: **CSP650 development**  
-Current verified result (1 December 2026): **359 tests, 1,962 assertions, all passing; 69 routes
-(`route:list --except-vendor`)**
+Current verified result (15 December 2026, after removing Web Push and redesigning the Admin
+dashboard): **348 tests, 1,994 assertions, all passing; 67 routes (`route:list --except-vendor`)**
 
 This is the single authoritative project context for **SoSmart — Student Marketplace with Urgent
 Request System**. Read this file before changing the system. When implementation changes,
@@ -17,6 +17,30 @@ Request**. Code, routes, database (`urgent_requests`, `orders.urgent_request_id`
 Names of things that existed only before the rename (old migration files, deleted classes such as
 `BroadcastResponse`, the dropped `broadcast_responses` table) are kept as they were, because they
 record history.
+
+**ERD names adopted 14 December 2026 (the user's decision).** The database, code and screens now
+use the names on the ERD. `listings` became **`items`** (`listing_options` → `item_options`), the
+model `Listing` became `Item`, URLs `/listings/...` became `/items/...`, and screen text says
+"item" instead of "listing". Every column took the ERD's camelCase name: `users.id` → `userID`,
+`name` → `userName`, `email` → `userEmail`, `password` → `userPass`; `items.title` → `itemTitle`,
+`orders.status` → `orderStatus`, and so on (full list in §5). Form field names match the columns,
+so a request field, its validation rule and its column share one name. Migration
+`2026_12_14_000001_rename_schema_to_erd_names` renames tables and columns in place (rows are
+kept) and recreates every foreign key and CHECK under the new names; its `down()` restores the old
+names. Laravel's own tables (`sessions`, `cache`, `jobs`, ...) and `remember_token` keep
+framework names (so did `push_subscriptions` until it was dropped on 15 December 2026). Viva line: one vocabulary from ERD to table to class
+means an examiner can trace any attribute from the diagram straight into the code. Earlier
+migration file names are kept as they were because they record history.
+
+**Phone notifications removed 15 December 2026 (the user's decision: "I no longer use it").**
+Web Push is gone: the Profile setting, the three `/notifications/push/...` routes, the
+`SendUrgentRequestPush` job, the push services and rules, `config/webpush.php`, the VAPID keys
+in `.env`, the `minishlink/web-push` package and the `push_subscriptions` table (migration
+`2026_12_15_000001_drop_push_subscriptions_table`; its `down()` recreates the table empty).
+`public/service-worker.js` now only unregisters itself, so phones that installed the old worker
+drop it on their next visit. Sellers find new requests in **Available work** and its navigation
+count, which was always the guaranteed channel. Routes went from 70 to 67. The CSP650 report
+still describes push and in-system notifications; that clash is for the user to settle.
 
 The current code and migrations are authoritative for executable details. Files in `docs/`
 that predate implementation are design references, try to make the system look as similar as the web-prototype.
@@ -84,7 +108,6 @@ does require focused tests and the full suite.
 | Tests | PHPUnit 12, using MySQL database `sosmart_testing` |
 | Timezone | `Asia/Kuala_Lumpur`; database `+08:00` |
 | Admin | Custom Blade controllers and views; no separate admin framework |
-| Push | `minishlink/web-push` installed; Android Chrome setup and queued new-urgent-request delivery built; real phone delivery test pending |
 
 The proposal mentioned Laravel 11. Development uses Laravel 13 because Laravel 11 had passed
 its security-support window. This change has been flagged for supervisor awareness.
@@ -122,7 +145,24 @@ generated column. `phpunit.xml` points to `sosmart_testing` and uses the array m
 
 Do not run `php artisan migrate:fresh --seed` on an existing database unless a full reset is
 explicitly requested: it deletes all records. `php artisan storage:link` must exist for public
-listing images and QR codes. Payment receipts are private and never use that public link.
+item images and QR codes. Payment receipts are private and never use that public link.
+
+To rehearse UC01/UC02 with a real student email (added 15 December 2026), run
+`php artisan sosmart:free-account <10-digit matric>`. It refuses unless `APP_ENV` is `local`
+(or `testing`). It parks the account rather than deleting it: the email becomes
+`parkedN-<matric>@student.uitm.edu.my`, the matric `PN-<matric>`, its sessions are cleared,
+and every order, payment, review and urgent request stays attached, so seller ratings survive.
+The account behind 2025140555 (user 8) was parked as `parked1-` on 15 December 2026.
+`php artisan sosmart:mail-test <address>` checks SMTP on its own.
+
+Before a demonstration (added 15 December 2026), `php artisan sosmart:reset-demo` wipes every
+item, option, order, payment, review and urgent request, deletes item photos and receipt files,
+and seeds the demo catalogue again from `Database\Seeders\DemoMarketplace` (the same class
+`DevelopmentSeeder` uses, so a fresh install and a reset give the same data). Users, categories
+and QR codes are kept, so accounts registered by hand come back clean. It refuses unless
+`APP_ENV` is `local` or `testing` and asks "Continue?" first (`--force` skips the question).
+Ready-made upload files for the demo (two product photos, a sample receipt and a sample DuitNow
+QR, all marked SAMPLE) are in `samples/`.
 
 ### Environment safety
 
@@ -140,6 +180,13 @@ listing images and QR codes. Payment receipts are private and never use that pub
   `opcache.enable=1`, `opcache.revalidate_freq=0` so edits show on the next refresh). With it off,
   every request recompiles the framework (~230 ms before any app code). Backup of the earlier
   file: `php.ini.bak-2026-11-19` beside it.
+- **Laravel Debugbar** (`barryvdh/laravel-debugbar` ^4.4, `require-dev`, added 15 December
+  2026): a bar at the bottom of every page in the browser while `APP_DEBUG=true`. Its Views tab
+  lists the Blade files a page rendered, Queries shows the SQL, and the Request/Route details
+  name the controller method. `DEBUGBAR_EDITOR=vscode` makes the file icons open in VS Code. It
+  stays off in tests (`APP_ENV=testing`) and adds only vendor routes (`/_debugbar/...`), so
+  `route:list --except-vendor` is still 67. Before any public hosting, set `APP_DEBUG=false` and
+  install with `composer install --no-dev`, or the bar would expose queries and file paths.
 - Never run `php artisan optimize` / `config:cache` locally: with cached config,
   `php artisan test` ignores phpunit.xml's `sosmart_testing` database, so `RefreshDatabase` would
   wipe the development data.
@@ -158,7 +205,7 @@ listing images and QR codes. Payment receipts are private and never use that pub
 | `app-nav.css` | details unique to the signed-in shell and flash messages |
 | `stall.css` | the market-stall drawing (`partials/stall`), landing page only since 1 December 2026, including its full scene form: a real CSS 3D box (`.stall-view` camera holding the perspective, `.stall-scene` with `preserve-3d`: sloping roof and valance, side walls, four `.stall-post`s, lamp, view-only `.tag-card`s on strings on the back wall, `.stall-counter` with its flat top and ground shadow). The camera is fixed: the stall never moves with the mouse |
 | `market-scene.css` | the pasar malam at dusk (`partials/market-scene`: sky, campus, canopy stalls, ground, string lights), its load sequence and the `.scene-stall` placement; loaded by the landing page, Log in, Register and Verify, whose host element has `class="market-scene" data-scene`. Moved by `public/js/market-scene.js` (parallax and tag swing; `home.js` keeps only the landing reveal) |
-| `admin.css`, `auth.css`, `urgent_requests.css`, `home.css`, `listings.css`, `orders.css`, `payments.css`, `profile.css`, `selling.css` | styles unique to one screen family (`notifications.css` was deleted with the inbox; push-setting styles moved to `profile.css`) |
+| `admin.css`, `auth.css`, `urgent_requests.css`, `home.css`, `items.css`, `orders.css`, `payments.css`, `profile.css`, `selling.css` | styles unique to one screen family (`notifications.css` was deleted with the inbox; the push-setting styles left `profile.css` with Web Push on 15 December 2026). The Admin dashboard's tiles, podium and plain-CSS charts are the `dash-*` block in `admin.css` |
 
 If two signed-in screens need a rule, move it to `components.css`; if guest and signed-in pages
 both need it, move it to `main.css`. Never load another screen's stylesheet merely to borrow a
@@ -170,7 +217,15 @@ Layout widths are deliberately separate:
 - `.wrapper-wide`: 1400px header/footer chrome;
 - `.wrapper`: 1000px guest reading content, overridden to a 1200px prototype shell in `.app-page`;
 - `.wrapper-medium`: 720px by default and 900px for signed-in forms; and
-- Buyer Home's service feed: 1200px to fit the persistent category rail and three cards.
+- Buyer Home's service feed: 20 items a page (`ItemController::PER_PAGE`, was 6 until
+  15 December 2026, so the whole demo catalogue shows without paging), 1400px since 15 December 2026 (was 1200px), lined up with the
+  header, so five 200px+ cards fit beside the category rail on a 1400px+ screen and four on a
+  1366px laptop. The rail is a white sticky card, and a card's footer stacks the price (with its
+  unit on the same line) above the seller's full name.
+
+Text size: `html { font-size: 109.375% }` in `main.css` (15 December 2026) makes 1rem 17.5px
+instead of 16px. Nearly every size is in rem, so every page grew about 9% together; small labels
+at 0.7–0.8rem had read as 11–13px. A percentage keeps the browser's own text-size setting.
 
 ### Visual language
 
@@ -180,7 +235,7 @@ brief and token sheet are in `docs/design-brief.md` and the three candidate dire
 is the only loud thing.
 
 - Purple `--pri #4b2a86` for actions, links, prices and the active tab
-- Peach `--warm #ffe3d1` for "your move", avatars and the stall awning; a listing without a photo
+- Peach `--warm #ffe3d1` for "your move", avatars and the stall awning; an item without a photo
   shows its category's own colour pair (`.cat-*` in `main.css`, 23 November 2026)
 - Pink-red `--urgent #e8274b` for the Urgent Request **only**
 - Soft lilac page `--bg #f6f2fc` with **white cards that lift off it** (`--shadow-card`, stronger
@@ -214,9 +269,9 @@ is the only loud thing.
 - Form errors (UI clean-up Phase 2): each error prints directly under its input, before any grey
   hint, with a CSS-drawn “!” icon (`.error-msg.show::before`, so live JS messages get it too). An
   errored box has a doubled red border and keeps a red focus outline. Radio-card groups (urgent request
-  category, listing pricing mode, review stars) take `has-error` on their fieldset and outline every
+  category, item pricing mode, review stars) take `has-error` on their fieldset and outline every
   card red until one is chosen (`:has(input:checked)`).
-- Long forms (register, profile details, listing create/edit, urgent request create) start with
+- Long forms (register, profile details, item create/edit, urgent request create) start with
   `partials/error-summary`, given the error keys that form owns so other forms' errors on the same
   page never leak in. Links point at `#key` with dots as underscores (`options.0.name` →
   `#options_0_name`); a radio group's first radio carries the group id.
@@ -236,13 +291,13 @@ is the only loud thing.
 - Page tops (UI clean-up Phase 4): every signed-in page reads header → sub-navigation (if any) →
   message → page heading → content. `--page-top` (28px, 20px at ≤640px, in `main.css`) is the gap
   before the first item, used by `.browse-header`, `.back-link`, `.selling-header`,
-  `.urgent-request-hero`, `.marketplace-shell`, `.listing-breadcrumb` and `.subnav`.
-- Sub-navigation appears only on an area's list pages (My listings / Incoming orders; My
+  `.urgent-request-hero`, `.marketplace-shell`, `.item-breadcrumb` and `.subnav`.
+- Sub-navigation appears only on an area's list pages (My items / Incoming orders; My
   requests / Available work). Pages put `partials/selling-nav` or `partials/urgent-request-nav` in
   `@section('subnav')` and `layouts/app` prints it under the header. It is drawn as underlined
   tabs (`.subnav` in `components.css`, amber `.subnav-urgent-request`) so it never looks like the
   filter pills; the current tab carries `aria-current="page"`. Detail pages use their back link
-  instead. The listings page heading is “My listings” to match its tab.
+  instead. The items page heading is “My items” to match its tab.
 - Phone width (checked at 390px and 360px): below 460px the main navigation hides its icons and
   shares the row equally so all four items fit; below 560px an order row's badge and price drop
   to their own line under the title.
@@ -253,12 +308,12 @@ is the only loud thing.
   answers what the student did. Shared pieces, all off or calmed under `prefers-reduced-motion`:
   - **Page transitions** (`main.css`, PAGE TRANSITIONS): `@view-transition { navigation: auto; }`
     blends every page into the next with no JavaScript. The header (`site-header`) and the phone
-    tab bar (`tab-bar`) are named so they stay still. A listing card's picture and the listing
-    page's picture both carry `view-transition-name: listing-{id}` (inline style) and
-    `view-transition-class: listing-picture`, so the picture grows from card to page, cropped
-    (`listings.css`, PICTURE TRANSITION). A view-transition name must be unique on a page: never
-    print the same listing's card twice on one page. Unsupported browsers just load the page.
-  - **Press feedback:** `.btn:active` and `.listing-card:active` scale down slightly.
+    tab bar (`tab-bar`) are named so they stay still. An item card's picture and the item
+    page's picture both carry `view-transition-name: item-{id}` (inline style) and
+    `view-transition-class: item-picture`, so the picture grows from card to page, cropped
+    (`items.css`, PICTURE TRANSITION). A view-transition name must be unique on a page: never
+    print the same item's card twice on one page. Unsupported browsers just load the page.
+  - **Press feedback:** `.btn:active` and `.item-card:active` scale down slightly.
   - **Busy submit** (`public/js/submit-busy.js`, all three layouts): on a POST form the pressed
     button gets `.is-busy` (spinner, label hidden, same size) and `aria-disabled`, and a second
     submit of that form is refused, so a double tap cannot place an order or accept a request
@@ -281,20 +336,20 @@ is the only loud thing.
     the same lights as the landing page. Reached stages are lit; the current one breathes (peach
     when it is the reader's move, `is-yours`); Completed lights all five and sends one sweep of
     light along; Cancelled is a dark, dashed string. Bulbs come on one after another on load.
-    Times show only for stages the database records (`order_date`, `payments.verified_at`,
-    `delivered_at`): never invented for Accepted or Done. `partials/order-head` uses the full
+    Times show only for stages the database records (`orderDate`, `payments.paymentVerifiedAt`,
+    `orderDeliveredAt`): never invented for Accepted or Done. `partials/order-head` uses the full
     string (replacing the five-segment bar) and keeps the "Step n of 5" text, which is what
     screen readers get (the lights are `aria-hidden`). Both order lists show a mini string
     (`mini => true`) under each row's badge; both list queries already eager-load `payment`.
   - **Empty scenes** (`partials/empty-scene`, `components.css` EMPTY SCENES): each student empty
     state opens on a small pasar malam drawing with one slow movement: `bag` (My orders, a plastic
-    takeaway bag stirring), `stall` (My listings, bare hooks, swinging lamp), `bell` (Incoming
+    takeaway bag stirring), `stall` (My items, bare hooks, swinging lamp), `bell` (Incoming
     orders, a service bell that dings every 5 s), `tag` (no search results, a blank "RM ?" tag
     swinging) and `megaphone` (My requests / Available work, asleep, z's floating). Pink-red only
     in the megaphone. Admin empty states stay plain.
 - **Header stacking** (`header.css`, `.site-header { position: relative; z-index: 60 }`): the
   header's `view-transition-name` makes it its own stacking context, which trapped the phone tab
-  bar's `z-index: 50` inside it, so listing cards scrolled over the tabs and took their taps. The
+  bar's `z-index: 50` inside it, so item cards scrolled over the tabs and took their taps. The
   header now sits above page layers (above the pinned Place order 30 and urgent submit 40, below
   the skip link 100).
 - **Log in, Register, Verify in the market** (`auth.css`): the form card stands alone, centred
@@ -313,7 +368,7 @@ is the only loud thing.
   (`perspective-origin: 50% 22%` on `.stall-view`) is fixed: the stall does not move with the
   mouse; only the tags and lamp swing (`--swing`, pushed by mouse and scroll speed).
   On load the roof swings up from hanging like a shutter (`roof-open`). **Tags are view only**
-  (`.tag-card`, no link, no hover): picking a listing from the stall would be a new use case.
+  (`.tag-card`, no link, no hover): picking an item from the stall would be a new use case.
 - **Landing hero layout** (`home.css`, 1 December 2026): copy on the left, the stall on the right,
   a bit bigger than before (hero wrapper 1240px, columns 0.86fr / 1.14fr, so the stall is about
   650px wide on a laptop). A scroll **flythrough** was built and then dropped the same day at the
@@ -463,7 +518,7 @@ is the only loud thing.
   the profile opens on a campus trader card hanging from a lanyard clip: purple laminate with the
   stall's awning along its top, initials in the photo spot, name, matric number and UiTM email.
   Sellers see "Campus trader" and three figures worked out on request in `ProfileController@edit`
-  (live listings via `listings()->available()`, `averageRating()`, `reviewCount()`; nothing
+  (live items via `items()->available()`, `averageRating()`, `reviewCount()`; nothing
   stored) plus Urgent requests On/Off; buyers see "Campus buyer" and an invitation to upload a QR.
   The DuitNow QR is clipped to the card's side with a paper clip (the Selling panel keeps the text
   status only); without one, a dashed slot links to `#qr_code`. On load the card drops onto its
@@ -478,10 +533,10 @@ is the only loud thing.
 - Auth screens 01 Login, 02 Register, and 03 OTP Verification are accepted as they are.
 - Buyer 04 Home — Service Feed is implemented from `docs/web-prototype.html`: Home navigation,
   desktop category rail, responsive horizontal category row, “Available now” feed, seller-aware
-  search, category-labelled listing media, seller initials, ratings, and price cards.
+  search, category-labelled item media, seller initials, ratings, and price cards.
 - The in-app Notifications inbox (old UC05) was **removed on 27 October 2026** with the bell link,
-  unread badge and `notifications` table. The phone-notification (Web Push) setting now sits in
-  the Profile page's Selling panel, shown to sellers only.
+  unread badge and `notifications` table. The phone-notification (Web Push) setting that replaced
+  it was removed on 15 December 2026.
 - The shared guest, signed-in and Admin headers use the combined marketplace/urgent request image mark
   with the “SoSmart” name on its right. Every brand link returns to the landing page `/` (the
   stall); signed in, the Home tab is the way to the `/browse` feed (changed 23 November 2026 at the
@@ -490,9 +545,14 @@ is the only loud thing.
   screens use stronger amber styling and a dedicated navigation item.
 - Prototype-only Lowest price / Highest rated controls were omitted because their behaviour has
   not been designed or tested. A visual mock-up is not permission to invent a live feature.
-- Buyer 05 Listing Detail now follows the prototype with a category breadcrumb, large listing
-  media, availability/rating pills, description, latest three visible seller reviews and a sticky
-  price/seller/order panel. Own, paused and unavailable states replace the form with an accurate
+- Buyer 05 Item Detail now follows the prototype with a category breadcrumb, large item
+  media, availability/rating pills, description, reviews and a sticky price/seller/order panel.
+  The review section shows only this item's reviews (15 December 2026): "Reviews of this item"
+  (latest three, with the item's own average; the pill under the title is this item's rating
+  too). Reviews of the seller's other items are not shown, by the user's decision: an earlier
+  mixed "Seller reviews" list put nasi lemak reviews under the Weekend Airport Run, and a short-
+  lived "More reviews of <seller>" section was removed the same day. The seller's overall
+  rating stays in the seller box beside the price. Own, paused and unavailable states replace the form with an accurate
   contextual notice. Removed reviews never appear or contribute to the derived rating.
 - The next prototype screen is **Buyer 06 Confirm Order**, but the prototype adds a separate
   confirmation step while the implemented UC07 currently creates the pending order from Buyer 05.
@@ -523,53 +583,8 @@ There are **12 domain tables** (the `notifications` table was dropped on 27 Octo
 `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `password_reset_tokens`, and `sessions`.
 Migrations are authoritative for types and constraints.
 
-Web Push delivery infrastructure adds `push_subscriptions`: `id`, `user_id` (FK to users,
-CASCADE), `endpoint`, unique SHA-256 `endpoint_hash`, `public_key`, `auth_token`, and
-`subscribed_at`. One user may have multiple browser subscriptions; one endpoint may belong
-to only one user. `User::pushSubscriptions()` supplies ownership. Subscription endpoint/key
-fields are hidden from model serialization. The development migration has run (batch 2).
-`config/webpush.php` reads VAPID values from `.env`; only the public key may reach a browser.
-
-### Web Push setup (incremental implementation)
-
-- The Profile page's Selling panel (sellers only) includes Enable, Disable on this device, and
-  Show a test notification. Permission is requested only by an explicit click. Insecure/unsupported/blocked/error states
-  have explanatory text; a failed subscription save never reports successful registration.
-- Three POST routes under `/notifications/push/` (path kept for the tested push code; there is no
-  inbox page) require authenticated active accounts, web CSRF
-  protection and rate limits. Ownership comes from the authenticated user. Existing endpoints
-  owned by another account return 409 rather than transferring ownership; the browser can
-  unsubscribe and then explicitly enable a fresh subscription for the new account.
-- This first endpoint validator permits only HTTPS Google FCM `/fcm/send/` or `/wp/` endpoints
-  for Android Chrome. Ports, userinfo, query strings, fragments and other hosts are rejected.
-  Browser keys require base64url encoding, correct byte lengths and the uncompressed P-256 prefix.
-- An encrypted HttpOnly cookie remembers this browser's subscription ID. Explicit logout or
-  inactive-account ejection deletes only the signed-in owner's matching subscription; other
-  devices remain registered. Sending rechecks account eligibility; session
-  expiry by itself does not currently delete a subscription.
-- `public/service-worker.js` has no fetch handler and does not cache private pages. Push events
-  show generic text and clicks open the same-origin Available work page (`/urgent-requests/available`),
-  ignoring payload-supplied URLs.
-- Show a test notification checks local phone display only. It does not contact the push service.
-  User confirmed the local test appears on the Xiaomi, including when switching to the home screen.
-- New urgent request posting queues one `SendUrgentRequestPush` job per originally matched subscribed
-  device, after saving the request. Jobs use the database connection and the
-  `webpush` queue, with after-commit dispatch. Queueing failure preserves the request and
-  logs only the urgent request ID. Start delivery with
-  `php artisan queue:work database --queue=webpush --sleep=1 --tries=3 --timeout=30`.
-  Keep this terminal running alongside the web server and ngrok; restart the worker after code changes.
-- Each attempt reloads the subscription and urgent request, verifies unchanged recipient ownership
-  and seller eligibility. Expired/closed (already accepted) urgent requests
-  and deleted subscriptions are skipped. Push retention TTL is bounded by the remaining five-minute
-  response window. HTTP 404/410 removes that subscription, while network errors, 429 and 5xx retry
-  up to three attempts with 10/30-second backoff. Other rejection statuses are logged without
-  endpoints or keys. The sender revalidates endpoint/key data and uses bounded HTTP timeouts.
-- Push payloads contain no buyer details; the worker displays a generic SoSmart update and opens
-  the protected Available work page. A successful push-service response is not proof of phone
-  display. User reports queued notifications appear when Chrome is reopened on the Xiaomi,
-  but not while it is backgrounded; background delivery is not yet verified. Phone battery/data
-  restrictions are a troubleshooting hypothesis, not a confirmed cause. A "seller accepted" push
-  to the buyer, and live page badge/list updates, are not implemented.
+`push_subscriptions` (Web Push devices) was dropped on 15 December 2026 with the phone
+notification feature (top of file).
 
 ### Class Table Inheritance
 
@@ -582,9 +597,12 @@ users ──┬── students ──┬── buyers
 Every child shares its parent's primary-key value:
 
 ```text
-users.id = students.student_id = buyers.buyer_id = sellers.seller_id
-users.id = admins.admin_id
+users.userID = students.studentID = buyers.buyerID = sellers.sellerID
+users.userID = admins.adminID
 ```
+
+So each subclass table has one key column that is both its PK and its FK (shown as "PK, FK" on
+the ERD); there is no separate `userID` column on `students` or `admins`.
 
 Registration creates `users`, `students`, and `buyers` together. Uploading a DuitNow QR from
 UC04 creates the `sellers` row. Admins have no `students` row, so they cannot buy or sell.
@@ -594,18 +612,24 @@ A student may be both Buyer and Seller; the specialization is overlapping.
 
 | Table | Final columns |
 |---|---|
-| `users` | `id` PK; `name`; `email` UNIQUE; `email_verified_at` NULL; `password`; `role` enum(student,admin) default student; `account_status` enum(unverified,verified,suspended) default unverified; `remember_token` NULL |
-| `students` | `student_id` PK/FK → users CASCADE; `matric_no` VARCHAR(15) UNIQUE |
-| `buyers` | `buyer_id` PK/FK → students.student_id CASCADE; `default_delivery_location` NULL; `delivery_notes` NULL |
-| `sellers` | `seller_id` PK/FK → students.student_id CASCADE; `qr_code_path` NULL; `is_available` BOOLEAN default true |
-| `admins` | `admin_id` PK/FK → users CASCADE; `staff_id` VARCHAR(50) UNIQUE |
-| `categories` | `id` PK; `name` VARCHAR(100); `slug` VARCHAR(100) UNIQUE; `icon` VARCHAR(50) NULL; `type` enum(service,product) default service |
-| `listings` | `id` PK; `seller_id` FK → sellers CASCADE; `category_id` FK → categories RESTRICT; `title` VARCHAR(150); `description`; `price` DECIMAL(8,2); `price_unit` VARCHAR(30) NULL; `image_path` NULL; `availability_status` enum(available,unavailable) default available; `moderation_status` enum(visible,removed) default visible; `deleted_at` TIMESTAMP NULL (seller soft delete) |
-| `listing_options` | `id` PK; `listing_id` FK → listings CASCADE; `name` VARCHAR(100); `price` DECIMAL(8,2); UNIQUE(`listing_id`, `name`) |
-| `urgent_requests` | `id` PK; `buyer_id` FK → buyers CASCADE; `category_id` FK → categories RESTRICT; `description` NULL; `compensation` DECIMAL(8,2) NULL in the schema but required by the application since 12 November 2026 (the buyer's fixed price; older rows may be NULL); `status` enum(active,closed,expired) default active, where closed = a seller accepted; `expires_at` default NOW()+5 minutes |
-| `orders` | `id` PK; `buyer_id` FK → buyers RESTRICT; `seller_id` FK → sellers RESTRICT; `listing_id` FK NULL RESTRICT; `urgent_request_id` FK NULL UNIQUE RESTRICT; `quantity` default 1; `agreed_price` DECIMAL(8,2); `selected_option` VARCHAR(100) NULL; `notes` NULL; `status` enum(pending,accepted,in_progress,delivered,completed,cancelled) default pending; `order_date` default NOW(); `delivered_at` NULL |
-| `payments` | `id` PK; `order_id` FK UNIQUE CASCADE; `receipt_path`; `status` enum(pending,verified,rejected) default pending; `verified_at` NULL; **no amount** |
-| `reviews` | `id` PK; `order_id` FK UNIQUE CASCADE; `rating` TINYINT; `review_text` NULL; `review_date` default NOW(); `moderation_status` enum(visible,removed) default visible |
+| `users` | `userID` PK; `userName`; `userEmail` UNIQUE; `userVerifiedAt` NULL; `userPass` (hashed; `User::$authPasswordName`); `role` enum(student,admin) default student; `accountStatus` enum(unverified,verified,suspended) default unverified; `remember_token` NULL |
+| `students` | `studentID` PK/FK → users.userID CASCADE; `matricNo` VARCHAR(15) UNIQUE |
+| `buyers` | `buyerID` PK/FK → students.studentID CASCADE; `defaultLocation` NULL; `deliveryNotes` NULL |
+| `sellers` | `sellerID` PK/FK → students.studentID CASCADE; `qrCodePath` NULL; `isAvailable` BOOLEAN default true |
+| `admins` | `adminID` PK/FK → users.userID CASCADE; `staffID` VARCHAR(50) UNIQUE |
+| `categories` | `categoryID` PK; `categoryName` VARCHAR(100); `categorySlug` VARCHAR(100) UNIQUE; `categoryIcon` VARCHAR(50) NULL; `categoryType` enum(service,product) default service |
+| `items` | `itemID` PK; `sellerID` FK → sellers CASCADE; `categoryID` FK → categories RESTRICT; `itemTitle` VARCHAR(150); `itemDesc`; `itemPrice` DECIMAL(8,2); `itemPriceUnit` VARCHAR(30) NULL; `itemImage` NULL; `availabilityStatus` enum(available,unavailable) default available; `moderationStatus` enum(visible,removed) default visible; `itemDeletedAt` TIMESTAMP NULL (seller soft delete; `Item::DELETED_AT`) |
+| `item_options` | `itemOptionID` PK; `itemID` FK → items CASCADE; `optionName` VARCHAR(100); `optionPrice` DECIMAL(8,2); UNIQUE(`itemID`, `optionName`) |
+| `urgent_requests` | `urgentReqID` PK; `buyerID` FK → buyers CASCADE; `categoryID` FK → categories RESTRICT; `urgentReqDesc` NULL; `urgentReqCompensation` DECIMAL(8,2) NULL in the schema but required by the application since 12 November 2026 (the buyer's fixed price; older rows may be NULL); `urgentReqStatus` enum(active,closed,expired) default active, where closed = a seller accepted; `urgentReqExpiresAt` default NOW()+5 minutes |
+| `orders` | `orderID` PK; `buyerID` FK → buyers RESTRICT; `sellerID` FK → sellers RESTRICT; `itemID` FK NULL RESTRICT; `urgentReqID` FK NULL UNIQUE RESTRICT; `orderQuantity` default 1; `agreedPrice` DECIMAL(8,2); `selectedOption` VARCHAR(100) NULL; `orderNotes` NULL; `orderStatus` enum(pending,accepted,in_progress,delivered,completed,cancelled) default pending; `orderDate` default NOW(); `orderDeliveredAt` NULL |
+| `payments` | `paymentID` PK; `orderID` FK UNIQUE CASCADE; `receiptPath`; `paymentStatus` enum(pending,verified,rejected) default pending; `paymentVerifiedAt` NULL; **no amount**. An order has zero or one payment: the row appears when the buyer uploads a receipt |
+| `reviews` | `reviewID` PK; `orderID` FK UNIQUE CASCADE; `reviewRating` TINYINT; `reviewDesc` NULL; `reviewDate` default NOW(); `reviewStatus` enum(visible,removed) default visible (admin moderation) |
+
+Form fields use the same names (`itemTitle`, `orderQuantity`, `reviewRating`, `userEmail`,
+`userPass` + `userPass_confirmation`, `options[n][optionName]`, `itemOptionID`, ...). Login calls
+`Auth::attempt(['userEmail' => ..., 'password' => ...])`: the `password` key is Laravel's fixed
+name for the typed password, and `getAuthPasswordName()` points it at `userPass`. `withAvg('reviews',
+'reviewRating')` is read as `reviews_avg_reviewrating` (Laravel lower-cases the alias).
 
 The application does not offer “Keep me logged in,” although Laravel's nullable
 `remember_token` column remains in the users migration as framework infrastructure.
@@ -613,43 +637,43 @@ The application does not offer “Keep me logged in,” although Laravel's nulla
 ### Database rules that must not be removed
 
 1. An order has exactly one source:
-   `CHECK ((listing_id IS NULL) <> (urgent_request_id IS NULL))`.
-2. `reviews.rating` is constrained to 1–5.
-3. `reviews.order_id` is UNIQUE: one review per order.
-4. `payments.order_id` is UNIQUE: Order → Payment is one-to-one.
-5. `orders.urgent_request_id` is UNIQUE: one urgent request becomes at most one order. MySQL
-   allows many NULLs in a UNIQUE column, so listing orders are unaffected. This backs up the
+   `CHECK ((itemID IS NULL) <> (urgentReqID IS NULL))`.
+2. `reviews.reviewRating` is constrained to 1–5 (`reviews_rating_range`).
+3. `reviews.orderID` is UNIQUE: one review per order.
+4. `payments.orderID` is UNIQUE: an order has at most one payment (0..1 on the ERD).
+5. `orders.urgentReqID` is UNIQUE: one urgent request becomes at most one order. MySQL
+   allows many NULLs in a UNIQUE column, so item orders are unaffected. This backs up the
    row lock in `UrgentRequest::acceptBy()`.
-6. `listing_options` has UNIQUE(`listing_id`, `name`): one listing cannot repeat a buyer-choice
+6. `item_options` has UNIQUE(`itemID`, `optionName`): one item cannot repeat a buyer-choice
    label. MySQL's normal case-insensitive collation and matching validation reject case-only copies.
 
 Delete behaviour expresses UML ownership:
 
-- **CASCADE = composition:** dependent subtype rows, listing options, payments, and reviews disappear
+- **CASCADE = composition:** dependent subtype rows, item options, payments, and reviews disappear
   with their parent.
-- **RESTRICT = aggregation/history protection:** a referenced category, listing, buyer, seller,
+- **RESTRICT = aggregation/history protection:** a referenced category, item, buyer, seller,
   or urgent request cannot be deleted while an order needs it.
-- **Soft delete = seller withdrawal:** a seller's Delete stamps `listings.deleted_at` instead of
+- **Soft delete = seller withdrawal:** a seller's Delete stamps `items.itemDeletedAt` instead of
   removing the row, so it is allowed even when orders exist. Laravel `SoftDeletes` hides the row
   from Browse, detail, ordering, the seller's list, urgent request matching and the admin directory;
-  `Order::listing()` and `Category::listings()` use `withTrashed()` so orders keep their record
-  and a category used only by deleted listings stays protected.
+  `Order::item()` and `Category::items()` use `withTrashed()` so orders keep their record
+  and a category used only by deleted items stays protected.
 
 ### Deliberately derived, never stored
 
 | Value | Source | Reason |
 |---|---|---|
 | Seller rating | average reviews through the seller's orders | a stored rating would drift from its reviews |
-| Accepted urgent request seller | response where `status='accepted'` | no duplicate `urgent_requests.accepted_by` state |
-| Order total | `quantity × agreed_price` via `bcmul` | exact and already derivable |
+| Accepted urgent request seller | the seller on the order created from it (`orders.urgentReqID`) | no duplicate `urgent_requests.accepted_by` state |
+| Order total | `orderQuantity × agreedPrice` via `bcmul` | exact and already derivable |
 | Payment amount | order total | buyer never types an amount into SoSmart |
 
 ### Timestamps
 
 Domain models have `public $timestamps = false`; do not add generic Eloquent
 `created_at`/`updated_at` columns (the only table that had them, `notifications`, was dropped).
-Meaningful times have explicit names: `email_verified_at`, `order_date`, `delivered_at`,
-`verified_at`, `review_date`, `expires_at`, and the listing tombstone `deleted_at`.
+Meaningful times have explicit names: `userVerifiedAt`, `orderDate`, `orderDeliveredAt`,
+`paymentVerifiedAt`, `reviewDate`, `urgentReqExpiresAt`, and the item tombstone `itemDeletedAt`.
 
 ---
 
@@ -684,62 +708,91 @@ Meaningful times have explicit names: `email_verified_at`, `order_date`, `delive
   No `last_active_at` is displayed because the schema does not store it.
 - Valid Student transitions are `unverified → verified`, `verified → suspended`, and
   `suspended → verified`. Each transition locks and reloads the account before saving.
-- Administrative verification sets both `account_status` and `email_verified_at`; reinstatement
-  restores Verified status. Suspension preserves transaction history and ends an existing
+- Administrative verification sets both `accountStatus` and `userVerifiedAt`; reactivation
+  restores Verified status (the action was called Reinstate until 15 December 2026; route
+  `admin.users.reactivate`, `User::reactivateByAdmin()`). Suspension preserves transaction history and ends an existing
   student's session on its next protected request through `EnsureAccountIsActive`.
 - Admin accounts cannot be changed through UC17, preventing self-suspension or one administrator
   disabling another. Add User and identity editing are outside this use case.
+- **Suspension waits for open orders (10 December 2026).** A student who is buyer or seller on any
+  `pending`, `accepted`, `in_progress` or `delivered` order cannot be suspended
+  (`User::suspensionBlockReason()`, checked by `suspendByAdmin()` after the account row is locked).
+  Suspension ends the session, so such an order would stall at that student's next step: a paid
+  order nobody delivers, a delivered order nobody confirms. The profile shows a hanging "on hold"
+  tag (`admin/partials/action-on-hold`) with the count and a link to the student's orders instead
+  of the Suspend button. Verify and Reactivate are not restricted. `Order::fromItem()` and
+  `UrgentRequest::acceptBy()` share-lock both parties' account rows (`Order::lockParties()`), so an
+  order cannot be created between the count and the save; a buyer suspended mid-checkout is refused
+  with `REFUSED_BUYER_INACTIVE`. Trade-off accepted: a misbehaving student with open orders cannot
+  be suspended at once; their orders must first be completed or cancelled.
 
 ### Marketplace content moderation (UC18)
 
-- The Admin workspace has separate Listings, Categories and Reviews screens with search/filter
+- The Admin workspace has separate Items, Categories and Reviews screens with search/filter
   controls and themed confirmation dialogs. Students receive 403 for every UC18 route.
-- The listing directory paginates at 10 rows and retains search/category/status filters.
-- Removing a listing is a reversible moderation tombstone: `moderation_status=removed`. The row,
-  uploaded image and existing orders remain for history, but Browse, direct listing detail, new
+- The item directory paginates at 10 rows and retains search/category/status filters.
+- Removing an item is a reversible moderation tombstone: `moderation_status=removed`. The row,
+  uploaded image and existing orders remain for history, but Browse, direct item detail, new
   orders and urgent-request category matching all exclude it.
-- Seller availability and admin moderation are separate facts. Restoring a listing never changes
-  `availability_status`; a listing paused by its seller stays paused. A seller cannot edit,
-  republish or delete a listing while an administrator has removed it. Seller-deleted
-  (soft-deleted) listings no longer appear in the admin listing directory; an admin order detail
+- **Removal waits for open orders (10 December 2026).** An item with any `pending`, `accepted`,
+  `in_progress` or `delivered` order cannot be removed (`Item::removalBlockReason()`, asked by
+  the controller under the item row lock and again by `removeByAdmin()`). Before this rule the
+  seller could still accept and fulfil a pending order on a removed item. The item lock is
+  the same one checkout takes, so no order slips in between. The page shows the "on hold" tag in
+  place of the Remove button. Restore is not restricted. Review removal needs no such rule: a
+  review exists only on a `completed` order.
+- Seller availability and admin moderation are separate facts. Restoring an item never changes
+  `availabilityStatus`; an item paused by its seller stays paused. A seller cannot edit,
+  republish or delete an item while an administrator has removed it. Seller-deleted
+  (soft-deleted) items no longer appear in the admin item directory; an admin order detail
   shows their title with “(deleted by seller)” instead of a link.
 - Removing a review is also a reversible tombstone. Student order pages hide its stars and text,
   seller rating/count calculations exclude it, and the original row remains linked to the order.
-  This preserves UNIQUE(`order_id`), so moderation cannot be exploited to submit a replacement.
+  This preserves UNIQUE(`orderID`), so moderation cannot be exploited to submit a replacement.
 - Admins can create and edit categories. The slug is generated on creation and deliberately stays
   stable after a rename so old URLs do not break. Only the approved local icon keys are accepted.
-- A category can be deleted only when it has no listings and no urgent requests. The controller checks
+- A category can be deleted only when it has no items and no urgent requests. The controller checks
   both relationships and the database RESTRICT foreign keys remain the final race-condition guard.
-- Listing/review status transitions lock and reload the row. Repeating a stale Remove or Restore
+- Item/review status transitions lock and reload the row. Repeating a stale Remove or Restore
   action is refused without overwriting the current state.
 
 ### Transaction monitoring (UC19)
 
-- The Admin dashboard at `/admin` shows Student, available-listing, order, non-cancelled order-value,
-  verified-payment and live-urgent-request KPIs plus recent order and urgent request activity.
-- “Order value” is an oversight metric calculated exactly from `quantity × agreed_price`; it is
-  explicitly not platform revenue because SoSmart never processes or holds the students' money.
+- The Admin dashboard at `/admin` (redesigned 15 December 2026 at the user's request) shows four
+  tiles: **Total users** (students · admins), **Total products and services** (not deleted;
+  how many are available now), **Total orders** (how many are still open) and **Total
+  transactions** = completed orders, with their value from `orderQuantity × agreedPrice`.
+  Then a podium of the **top 3 sellers** by average visible rating (ties: more reviews, then
+  name), the **top 3 products and services** by completed purchases with their seller (urgent
+  request orders have no item and are not counted), three plain-CSS charts (orders per day for
+  the last 14 days, an orders-by-status donut drawn with `conic-gradient`, items per category in
+  the category colours), and the recent order and urgent request lists. Every figure is read
+  live; nothing is cached. No chart library: bar heights and the gradient come from the
+  controller as inline styles.
+- The transaction value is an oversight metric, not platform revenue, because SoSmart never
+  processes or holds the students' money.
+- The receipt link on an admin order page ("Open private receipt") is bold and underlined.
 - Orders and payments can be searched by order ID or participant identity and filtered by order
-  status, payment status and listing/urgent request source. Admin can inspect the source, participants,
+  status, payment status and item/urgent request source. Admin can inspect the source, participants,
   timeline, review and privately stored receipt, but cannot change transaction state.
 - Urgent request monitoring distinguishes a stored `active` value from an effectively expired request,
-  so a request past `expires_at` is reported correctly before the scheduled cleanup job exists.
+  so a request past `urgentReqExpiresAt` is reported correctly before the scheduled cleanup job exists.
 - Admin sees each request's buyer price and, once accepted, the accepting seller and linked order.
   There is no Admin close/accept action; buyer and seller lifecycle authority remains unchanged.
 - Every UC19 route remains behind authenticated, active-account and Admin middleware. Numeric IDs,
   malformed filters and empty result states are covered by feature tests.
 
-### Manage Product and Service (seller listings)
+### Manage Product and Service (seller items)
 
-- Full CRUD for the seller's own listings: Create (New listing), View (Selling list), Edit, and
+- Full CRUD for the seller's own items: Create (New item), View (Selling list), Edit, and
   Delete. Pause/Resume is part of Edit: the Availability panel on the edit page posts to
   `selling.toggle`; the Selling list shows only Edit and Delete.
-- Delete is a soft delete (`deleted_at`) confirmed in the themed danger dialog. It works even
+- Delete is a soft delete (`itemDeletedAt`) confirmed in the themed danger dialog. It works even
   when orders exist, keeps the photo for order history, and cannot be undone by the seller. A
-  deleted listing returns 404 for edit/toggle/delete/detail and no longer matches urgent
+  deleted item returns 404 for edit/toggle/delete/detail and no longer matches urgent
   requests; a Place order posted from a form opened before the Delete is refused with the
-  "withdrawn" message instead (the order route binds `withTrashed()`; no order is created). An admin-removed listing still cannot be deleted by the seller.
-- All writes load through `$seller->listings()`, so another seller's listing returns 404.
+  "withdrawn" message instead (the order route binds `withTrashed()`; no order is created). An admin-removed item still cannot be deleted by the seller.
+- All writes load through `$seller->items()`, so another seller's item returns 404.
 
 ### Normal order lifecycle
 
@@ -753,19 +806,20 @@ pending/accepted ──buyer cancels before verified payment──> cancelled
 pending ──seller declines──> cancelled
 ```
 
-- `agreed_price` and seller are snapshotted from the listing, never accepted from request input.
-- Whether a listing can be ordered is one rule, `Listing::orderRefusalFor($buyerId)`: own listing,
-  withdrawn (paused, seller-deleted or admin-removed) or seller account not verified. The listing
-  page asks it to choose the form or a notice; `Order::fromListing()` asks it again on the locked
-  row and throws `ListingNotOrderable` with the reason. A listing paused, deleted or removed between
+- `agreedPrice` and seller are snapshotted from the item, never accepted from request input.
+- Whether an item can be ordered is one rule, `Item::orderRefusalFor($buyerId)`: own item,
+  withdrawn (paused, seller-deleted or admin-removed) or seller account not verified. The item
+  page asks it to choose the form or a notice; `Order::fromItem()` asks it again on the locked
+  row and throws `ItemNotOrderable` with the reason. An item paused, deleted or removed between
   page load and Place order is therefore refused with a message, never a 404 and never an order.
-  The controller only shows the message. The seller's account row is read, not locked (suspension
-  locks its own row; the window is negligible).
-- A listing may instead contain 2–10 seller-defined named choices. Its `price` is atomically kept
+  The controller only shows the message. Since 10 December 2026 both parties' account rows are
+  share-locked first (`Order::lockParties()`), because suspension now depends on a count of open
+  orders; a buyer suspended mid-checkout gets `REFUSED_BUYER_INACTIVE`.
+- An item may instead contain 2–10 seller-defined named choices. Its `price` is atomically kept
   at the cheapest choice for “From” displays. The buyer must select an option; checkout resolves
-  the current option through that listing and snapshots both its name and price on the order.
+  the current option through that item and snapshots both its name and price on the order.
   Later seller edits therefore cannot rewrite historical order wording or value. Single-price
-  listings and older open forms continue through the original path unchanged.
+  items and older open forms continue through the original path unchanged.
 - Payment must be verified before `in_progress`; there is no separate Start button.
 - Once payment is verified, cancellation is refused.
 - After acceptance, seller cancellation is deliberately not supported; exceptional cases are
@@ -777,10 +831,10 @@ pending ──seller declines──> cancelled
   text is optional and limited to 1,000 characters. The buyer order page owns the form; both buyer
   and seller order details show the submitted read-only review.
 - Review creation locks and reloads the order, so a stale/double submission cannot replace the
-  first review. The database UNIQUE(`order_id`) and rating CHECK remain the final integrity layer.
+  first review. The database UNIQUE(`orderID`) and rating CHECK remain the final integrity layer.
 - Admin-removed reviews remain the order's final review but are hidden from students and excluded
   from the seller's derived rating until restored.
-- Listing detail shows the latest three visible reviews earned by that seller across completed
+- Item detail shows the latest three visible reviews earned by that seller across completed
   orders. Reviewer text is escaped, and the aggregate count/rating uses the same visible relation.
 
 ### Payment review (UC13)
@@ -836,7 +890,7 @@ but the two queries and meanings remain separate.
 buyer's own move on My orders and the buyer order page. It is display only and deliberately does
 not change the open-order badge.
 
-Buyer order-list rows show the listing photo on the left. A photo-less listing or a
+Buyer order-list rows show the item photo on the left. A photo-less item or a
 urgent-request-derived order uses its category icon in the same thumbnail space, so every filter has
 a consistent visual anchor.
 
@@ -848,8 +902,8 @@ a consistent visual anchor.
 - Each party learns about an event where they already work: matching sellers see a new request in
   **Available work** (and its navigation count), buyers see who accepted on their **request page**,
   and the accepting seller lands on the generated order (also in **Incoming orders**).
-- The only notification setting is Web Push for new matching urgent requests, in the Profile
-  page's Selling panel (sellers only). Tapping a push alert opens Available work.
+- There is no notification setting. Web Push for new matching urgent requests was removed on
+  15 December 2026 (top of file).
 
 ### Urgent Request design
 
@@ -864,38 +918,42 @@ buyer no longer compares and chooses offers.
 - UC12/UC13 provide the buyer's own Active/Accepted/Expired list, creation form, detail page and
   live countdown. Stored `closed` is shown to the buyer as “Accepted”. The browser never supplies
   owner, status or expiry.
-- Queries treat `expires_at` as truth even before a scheduled job updates status.
+- Queries treat `urgentReqExpiresAt` as truth even before a scheduled job updates status.
 - Targets are verified sellers who:
-  - enabled `sellers.is_available`;
+  - enabled `sellers.isAvailable`;
   - are not the buyer; and
-  - have an available listing in that category (`Listing::available()`: not paused, not
+  - have an available item in that category (`Item::available()`: not paused, not
     admin-removed, not deleted, seller verified).
+- The buyer who posted it must still be verified (10 December 2026). A buyer suspended while
+  their request is live could never pay, so the request leaves every feed, targeting and accept
+  path, and `acceptBy()` refuses with “This request is no longer available.” (checked on the
+  share-locked account row).
 - This matching rule lives in one section of `UrgentRequest` with three ways in, all built from
-  `Seller::available()` and `Listing::available()`: `matchingSeller($seller)` (requests for a
+  `Seller::available()` and `Item::available()`: `matchingSeller($seller)` (requests for a
   seller: Available work and the navigation count), `targetSellers()` (sellers for a request: the
-  posted "matched N sellers" message and phone alerts) and `matchesSeller($id)` (one seller, one
-  request: `acceptBy()` under the lock and the push job's re-check). A feature test checks that
-  all three agree for eligible, opted-out, no-listing, other-category, paused, removed, deleted,
+  posted "matched N sellers" message) and `matchesSeller($id)` (one seller, one request:
+  `acceptBy()` under the lock). A feature test checks that
+  all three agree for eligible, opted-out, no-item, other-category, paused, removed, deleted,
   suspended and own cases.
-- `sellers.is_available` controls urgent requests only. It never hides ordinary listings.
-- Posting lists the request in every matching seller's Available work feed; matching subscribed
-  devices also receive queued best-effort Web Push alerts when the `webpush` worker is running.
+- `sellers.isAvailable` controls urgent requests only. It never hides ordinary items.
+- Posting lists the request in every matching seller's Available work feed. There is no phone
+  alert (Web Push removed 15 December 2026).
 - A seller cannot accept their own urgent request.
 - UC19 is the seller-only Available work feed: each live matching request shows “Buyer pays
   RMx” and one **Accept** button, which opens a confirm dialog (“Accept for RMx?”). The POST
   `/urgent-requests/{id}/accept` returns 404 only for the seller's own request or an unknown id.
   Eligibility is enforced by `acceptBy()` under the lock, so guessing a URL cannot bypass it; a
-  seller who stopped matching (urgent requests turned off, last listing in the category paused)
+  seller who stopped matching (urgent requests turned off, last item in the category paused)
   after the feed loaded gets a message instead of a 404 (user's decision, 1 December 2026; it
   reveals only that a request id exists).
 - UC20 Accept Request (`UrgentRequest::acceptBy()`) locks the urgent request row, then refuses a request
   that is already closed (“Another seller has already accepted this request.”), expired (“This
   request has expired.”), the seller's own, or without a price, and finally a seller who no longer
   matches (“You can no longer accept this request. You need urgent requests turned on and an
-  available listing in this category.”). Otherwise it closes the urgent request
-  and creates one order at `accepted` with `agreed_price` = the buyer's price and quantity `1`.
+  available item in this category.”). Otherwise it closes the urgent request
+  and creates one order at `accepted` with `agreedPrice` = the buyer's price and quantity `1`.
   First seller wins: a second seller who taps at the same moment waits on the lock and then gets
-  the “already accepted” message. UNIQUE(`orders.urgent_request_id`) is the database backstop.
+  the “already accepted” message. UNIQUE(`orders.urgentReqID`) is the database backstop.
 - The order starts at `accepted` because both sides already agreed (buyer named the price,
   seller accepted it); the next step is the buyer paying. Seller, price, source, status and
   quantity never come from form input.
@@ -913,7 +971,7 @@ buyer no longer compares and chooses offers.
 Apply these consistently in new controllers:
 
 - **Load through the owner's relation:** `$buyer->orders()->findOrFail($id)` and
-  `$seller->listings()->findOrFail($id)`. A different user's row returns 404, avoiding row-existence
+  `$seller->items()->findOrFail($id)`. A different user's row returns 404, avoiding row-existence
   disclosure.
 - **Never trust request ownership, prices, or statuses.** Read owner and price from authenticated
   relations/source records; status changes go through model behaviour.
@@ -923,17 +981,15 @@ Apply these consistently in new controllers:
   not overwrite newer state.
 - **Uploads:** validate actual image content and size; let Laravel generate names; keep the old file
   until the new database path saves; delete the new file if saving fails.
-- **Storage:** listing photos and DuitNow QR images use `public`; bank receipts use `local`
+- **Storage:** item photos and DuitNow QR images use `public`; bank receipts use `local`
   (`storage/app/private`) and are streamed only after buyer/seller/admin authorization.
 - **Inactive sellers:** only verified seller accounts appear/order normally. Urgent request opt-out is a
   different flag and must not affect normal trade.
 - **Route identifiers:** constrain numeric IDs so malformed strings return 404 rather than reaching
   typed controller arguments.
 - **Search/filter input:** handle array-shaped or unknown input safely rather than throwing 500.
-- **JavaScript text:** do not interpolate user-controlled listing titles into confirmation scripts.
+- **JavaScript text:** do not interpolate user-controlled item titles into confirmation scripts.
 - **CSRF/session:** all state-changing forms use POST + CSRF; login regenerates session IDs.
-- **Push click destinations:** the service worker always opens the fixed same-origin Available
-  work URL and never follows a URL supplied in a push payload.
 - **Admin separation:** every `/admin` route uses the Admin middleware; status methods independently
   reject non-Student targets and stale transitions.
 - **Moderation tombstones:** admin removal changes guarded moderation state instead of deleting
@@ -947,29 +1003,30 @@ Apply these consistently in new controllers:
 |---|---|
 | Class Table Inheritance | Shared identity belongs in `users`; subtype tables keep student/admin/buyer/seller attributes valid and make impossible combinations structurally harder. |
 | Buyer/Seller overlap | One student routinely buys and sells, so the specialization is overlapping. Admin remains disjoint because it has no student row. |
-| Shared primary-key names | `student_id`, `buyer_id`, `seller_id`, and `admin_id` are clear PK/FK labels while retaining the inherited parent ID value; Eloquent uses explicit keys. |
+| Shared primary-key names | `studentID`, `buyerID`, `sellerID`, and `adminID` are clear PK/FK labels while retaining the inherited parent ID value; Eloquent uses explicit keys. |
 | QR creates Seller | A seller needs a payment destination before publishing; uploading the QR creates the seller subtype. “Become seller” is not a user goal/use case. |
-| One listings table for products/services | Both use the same browse, order, payment, and review flow; `categories.type` records the real-world difference. |
-| No inventory table | Sellers manually pause each listing, supporting one-off goods and repeatable services without false stock assumptions. |
-| Listing options plus order snapshot | Options belong to one listing and hold seller-controlled prices; the order stores the selected label and agreed price so later edits cannot rewrite a completed agreement. |
+| One items table for products/services | Both use the same browse, order, payment, and review flow; `categories.type` records the real-world difference. |
+| No inventory table | Sellers manually pause each item, supporting one-off goods and repeatable services without false stock assumptions. |
+| Item options plus order snapshot | Options belong to one item and hold seller-controlled prices; the order stores the selected label and agreed price so later edits cannot rewrite a completed agreement. |
 | No cart | Direct QR payment is per seller and cannot be consolidated; a cart adds complexity without its main benefit. |
-| No payment amount field | The expected amount is already `quantity × agreed_price`; buyer-entered amounts create typo/fraud disagreement. |
+| No payment amount field | The expected amount is already `quantity × agreedPrice`; buyer-entered amounts create typo/fraud disagreement. |
 | Payment verification starts work | Seller verification is the moment the system knows the seller is willing to act on received funds; a second Start button would be forgotten. |
 | Manual receipt confirmation | Seller marks Delivered; buyer confirms Received. The planned 60-minute fallback prevents indefinite stalling but requires a real scheduler before it is promised in UI. |
-| Urgent request category via listings | A seller's offered categories already exist through listings, so another seller-category join table would duplicate data. |
-| Web push is best-effort | Mobile battery optimisation can drop push; the Available work feed and its navigation count remain the guaranteed way a seller finds new requests, and push is only a bonus channel. |
+| Urgent request category via items | A seller's offered categories already exist through items, so another seller-category join table would duplicate data. |
+| No phone push | Web Push was removed on 15 December 2026: background delivery on Android was never reliable, and the Available work feed with its navigation count was always the guaranteed way a seller finds new requests. |
 | No in-app notification inbox | Every event already appears on the page where the user acts on it (Available work, request page, Incoming orders), so a separate inbox duplicated information and added a use case without a new user goal. |
-| Seller soft delete | Stamping `deleted_at` lets a seller permanently withdraw any listing while every order keeps an intact record of what was bought; a hard delete was impossible once a listing had sold. |
+| Seller soft delete | Stamping `itemDeletedAt` lets a seller permanently withdraw any item while every order keeps an intact record of what was bought; a hard delete was impossible once an item had sold. |
 | Fixed buyer price, first seller accepts | In a five-minute urgent request the buyer wants help fast, not a comparison task; one price that sellers accept as it is gives both sides one decision each, and removed a whole table (`broadcast_responses`) and a use case. |
-| Row lock plus UNIQUE for first-wins | Locking the urgent request row makes simultaneous accepts queue so only the first succeeds; UNIQUE(`orders.urgent_request_id`) guarantees one order even if a future code path forgets the lock. |
+| Row lock plus UNIQUE for first-wins | Locking the urgent request row makes simultaneous accepts queue so only the first succeeds; UNIQUE(`orders.urgentReqID`) guarantees one order even if a future code path forgets the lock. |
 | Final one-per-order reviews | A completed transaction earns one buyer review. No edit/delete flow prevents repeated rating manipulation, while ownership is derived through the order. |
 | Custom Blade admin area | Three defined admin use cases do not justify adding Filament's separate Tailwind/build stack; ordinary Laravel middleware, controllers and Blade remain readable and use the same tested domain models. |
 | Student-only UC17 status actions | Administrators inspect all accounts but only Student status is managed; protecting Admin accounts prevents accidental lockout and matches “Manage User Accounts” as the student-trust use case. |
-| Separate listing availability/moderation | `availability_status` expresses the seller's choice; `moderation_status` expresses the admin's decision. Combining them would let a seller undo moderation by pressing Resume. |
+| Separate item availability/moderation | `availabilityStatus` expresses the seller's choice; `moderation_status` expresses the admin's decision. Combining them would let a seller undo moderation by pressing Resume. |
 | Review moderation tombstone | Hiding instead of deleting preserves the order audit trail and one-review UNIQUE key, while visible rating queries omit abusive content. |
 | Stable category slug on rename | The name may improve without invalidating old category links; slug collisions are handled when the category is first created. |
 | Read-only Admin transaction monitoring | UC19 supports oversight and dispute evidence without giving an administrator a hidden way to rewrite buyer/seller decisions or financial state. |
-| Order value is not revenue | It totals expected non-cancelled order value for monitoring only; payment occurs directly between students and no money belongs to the platform. |
+| Transaction value is not revenue | The dashboard totals completed orders for monitoring only; payment occurs directly between students and no money belongs to the platform. |
+| CSS-only dashboard charts | Bars, meters and a `conic-gradient` donut need no chart library or JavaScript, keep the no-build rule, and still render if the network drops during a demo. |
 
 ---
 
@@ -1001,7 +1058,7 @@ every route group with its use case(s), so it doubles as the traceability index 
 | UC06 | Upload DuitNow QR «extend» UC03 (becomes Seller) | Buyer, Seller | `ProfileController@updateQr` |
 | UC07 | Update Urgent Request Availability «extend» UC03 | Seller | `ProfileController@updateAvailability` |
 | UC08 | View Receipt | Buyer, Seller, Admin | `PaymentController@receipt` |
-| UC09 | View Product and Service | Buyer, Admin | `ListingController@index/show`, `AdminListingModerationController@index/show` |
+| UC09 | View Product and Service | Buyer, Admin | `ItemController@index/show`, `AdminItemModerationController@index/show` |
 | UC10 | Place Order | Buyer | `OrderController@store` |
 | UC11 | View Order | Buyer | `OrderController@index/show` |
 | UC12 | Cancel Order | Buyer | `OrderController@cancel` |
@@ -1010,7 +1067,7 @@ every route group with its use case(s), so it doubles as the traceability index 
 | UC15 | Leave Review | Buyer | `ReviewController`, `Order::leaveReview()` |
 | UC16 | Create Urgent Request | Buyer | `UrgentRequestController@create/store` |
 | UC17 | View Urgent Request | Buyer | `UrgentRequestController@index/show` |
-| UC18a–d | Manage Product and Service: Add / View / Edit (incl. pause, resume) / Delete (soft) | Seller | `SellerListingController` |
+| UC18a–d | Manage Product and Service: Add / View / Edit (incl. pause, resume) / Delete (soft) | Seller | `SellerItemController` |
 | UC19 | View Incoming Order | Seller | `SellerOrderController@index/show` |
 | UC20 | Verify Incoming Order (accept or decline) | Seller | `SellerOrderController@accept/decline` |
 | UC21 | Verify Payment (verify or reject receipt) | Seller | `SellerPaymentController` |
@@ -1019,16 +1076,15 @@ every route group with its use case(s), so it doubles as the traceability index 
 | UC24 | Accept Request | Seller | `AvailableUrgentRequestController@accept`, `UrgentRequest::acceptBy()` |
 | UC25 | View Dashboard | Admin | `AdminDashboardController` |
 | UC26 | View Users | Admin | `AdminUserController@index/show` |
-| UC27 | Update Account Status (verify, suspend, reinstate) | Admin | `AdminUserController@verify/suspend/reinstate` |
-| UC28 | Update Product and Service Status (remove, restore) | Admin | `AdminListingModerationController@remove/restore` |
+| UC27 | Update Account Status (verify, suspend, reactivate) | Admin | `AdminUserController@verify/suspend/reactivate` |
+| UC28 | Update Product and Service Status (remove, restore) | Admin | `AdminItemModerationController@remove/restore` |
 | UC29a–d | Manage Category: Add / View / Edit / Delete | Admin | `AdminCategoryController` |
 | UC30 | View Reviews | Admin | `AdminReviewModerationController@index` |
 | UC31 | Update Review Status (remove, restore) | Admin | `AdminReviewModerationController@remove/restore` |
 | UC32 | View Order and Payment | Admin | `AdminTransactionController` |
 | UC33 | View Urgent Request Details | Admin | `AdminUrgentRequestMonitorController` |
 
-Phone notifications (Web Push setup on the Profile page) are deliberately not a use case for now:
-the student is still confirming how to present them (8 December 2026).
+Phone notifications (Web Push) were removed from the system on 15 December 2026.
 
 `include` means always; `extend` means optional/conditional.
 
@@ -1051,9 +1107,9 @@ when its controller, authorization, routes, views, invalid paths, and tests exis
 |---|---|
 | `Student::asBuyer()` | `firstOrCreate` buyer; call only from writes because GET must not create rows |
 | `Student::asSeller()` | creates seller subtype when a valid QR is uploaded |
-| `Order::fromListing(...)` | locks the listing (including soft-deleted rows), refuses through `orderRefusalFor()` on the locked row with `ListingNotOrderable`, validates any option through it, and snapshots seller, selected option and price; request cannot choose a price |
-| `Listing::orderRefusalFor(?int $buyerId)` | null, or `REFUSED_OWN` / `REFUSED_WITHDRAWN` / `REFUSED_SELLER_UNAVAILABLE`; the one ordering rule shared by the listing page and checkout. `isOrderable()` is `orderRefusalFor(null) === null` |
-| `ListingNotOrderable` (`app/Exceptions`) | carries `reason` and the buyer-facing message; separate from the plain `RuntimeException` used for an invalid option |
+| `Order::fromItem(...)` | locks the item (including soft-deleted rows), refuses through `orderRefusalFor()` on the locked row with `ItemNotOrderable`, validates any option through it, and snapshots seller, selected option and price; request cannot choose a price |
+| `Item::orderRefusalFor(?int $buyerId)` | null, or `REFUSED_OWN` / `REFUSED_WITHDRAWN` / `REFUSED_SELLER_UNAVAILABLE`; the one ordering rule shared by the item page and checkout. `isOrderable()` is `orderRefusalFor(null) === null` |
+| `ItemNotOrderable` (`app/Exceptions`) | carries `reason` and the buyer-facing message; separate from the plain `RuntimeException` used for an invalid option |
 | `Order::fromUrgentRequest(UrgentRequest, Seller)` | creates urgent-request-derived order at accepted, quantity 1, price = buyer's `compensation`; call through `UrgentRequest::acceptBy()` |
 | `Order::transitionTo(...)` | locks/reloads and is the only lifecycle gate |
 | `Order::canBeCancelled()` | false after verified payment |
@@ -1070,15 +1126,15 @@ when its controller, authorization, routes, views, invalid paths, and tests exis
 | `Payment::receiptVersion()` | receipt-path fingerprint that rejects stale review forms |
 | `Payment::replaceReceipt()` | allowed only after rejection |
 | `Seller::averageRating()` | derived; lists should use `withAvg`/`withCount` to avoid N+1 |
-| `Listing::removeByAdmin()` / `restoreByAdmin()` | changes guarded visibility without deleting history or seller availability |
+| `Item::removeByAdmin()` / `restoreByAdmin()` | changes guarded visibility without deleting history or seller availability |
 | `Review::removeByAdmin()` / `restoreByAdmin()` | hides/restores feedback while retaining the one-review audit row |
 | `UrgentRequest::raise(Buyer, categoryId, price, ?description)` | creates and refreshes so database defaults are available; price is required |
 | `UrgentRequest::acceptBy(Seller)` | locks the request; refuses closed/expired/own/unpriced/no-longer-matching; closes it and creates one order atomically (first seller wins) |
 | `UrgentRequest::live()` / `lapsed()` | checks both status and expiry truth |
 | `UrgentRequest::matchingSeller(Seller)` scope | requests this seller matches (not expiry-filtered; add `live()`); Available work and the navigation count |
-| `UrgentRequest::targetSellers()` | verified, opted-in, matching-listing sellers except buyer; posted count and phone alerts |
-| `UrgentRequest::matchesSeller(int)` | fresh yes/no for one seller; `acceptBy()` and the push job re-check |
-| `Listing::delete()` (SoftDeletes) | seller soft delete; stamps `deleted_at`; `Listing::withTrashed()` reads deleted rows |
+| `UrgentRequest::targetSellers()` | verified, opted-in, matching-item sellers except buyer; the posted "matched N sellers" count |
+| `UrgentRequest::matchesSeller(int)` | fresh yes/no for one seller; `acceptBy()` re-check |
+| `Item::delete()` (SoftDeletes) | seller soft delete; stamps `itemDeletedAt`; `Item::withTrashed()` reads deleted rows |
 
 ---
 
@@ -1097,35 +1153,35 @@ These are resolved behaviours that must not regress:
 | Category model/relationship and explicit-key issues | corrected model relations and CTI explicit keys |
 | Urgent request defaults absent on new models | use factory methods that refresh DB defaults |
 | Urgent request expiration status update was blocked by fillable rules | direct guarded state assignment in model method |
-| Seller-name search was missing | listing search includes `seller.user.name` while preserving category/availability |
-| Urgent request opt-out incorrectly implied seller unavailable for ordinary sales | `is_available` now remains urgent-request-only |
+| Seller-name search was missing | item search includes `seller.user.name` while preserving category/availability |
+| Urgent request opt-out incorrectly implied seller unavailable for ordinary sales | `isAvailable` now remains urgent-request-only |
 | Payment and order could disagree after partial verification | one transaction; both change or both roll back |
 | Stale cancel/decline/review could overwrite newer state | lock and re-read current order; verify required prior state |
 | Old browser tab could review a replacement receipt | receipt fingerprint required by seller review action |
 | Upload failure could delete old QR/photo/receipt | save new path first; preserve old file; clean failed new file |
 | Suspended seller remained orderable | browse/detail/store all require verified seller account |
 | Malformed filters or non-numeric IDs caused server errors | input shape checks and numeric route constraints |
-| Listing title could break JavaScript confirmation | fixed confirmation text instead of interpolation |
-| Concurrent listing deletion could hit an unhandled FK error | catch restriction and suggest pausing the listing |
+| Item title could break JavaScript confirmation | fixed confirmation text instead of interpolation |
+| Concurrent item deletion could hit an unhandled FK error | catch restriction and suggest pausing the item |
 | Seller lacked meeting-point information | show buyer's current saved delivery details after acceptance |
 | Status labels made unsupported claims | neutral cancellation text; Accepted/Open labels; no promised scheduler |
 | Selling action count differed between surfaces | one request-scoped shared query/composer |
 | Buyer Home did not match the approved prototype | implemented Buyer 04 category rail and service feed |
-| Empty marketplace said “listings in right now” | category wording is now conditional and tested |
+| Empty marketplace said “items in right now” | category wording is now conditional and tested |
 | Verified admins logged into the student marketplace with no usable destination | role-based login now opens the protected administration workspace |
-| Seller could undo an admin listing removal with Resume | independent moderation state blocks every seller mutation and all public/order/urgent request entry points |
-| Deleting an abusive review would allow a replacement review | review is tombstoned, hidden and excluded from rating while UNIQUE(`order_id`) remains occupied |
+| Seller could undo an admin item removal with Resume | independent moderation state blocks every seller mutation and all public/order/urgent request entry points |
+| Deleting an abusive review would allow a replacement review | review is tombstoned, hidden and excluded from rating while UNIQUE(`orderID`) remains occupied |
 | Category rename could break bookmarked links | update changes display fields but preserves the original generated slug |
 | Administrator had no cross-system operational overview | UC19 dashboard and read-only order/payment/urgent request monitoring now expose accurate KPIs and evidence without adding mutation authority |
 | A stale `active` urgent request looked live to an administrator | monitoring uses the semantic expiry time as well as the stored status |
 | Numeric order/urgent request search could call an unavailable query helper | explicit primary-key comparison is used and regression-tested |
-| Listing detail omitted the reputation evidence shown in the prototype | latest visible seller reviews are eagerly loaded with buyer identity; removed reviews stay hidden and no rating is stored redundantly |
+| Item detail omitted the reputation evidence shown in the prototype | only this item's reviews (15 Dec 2026), loaded with buyer identity; removed reviews stay hidden and no rating is stored redundantly |
 | Desktop pages left excessive unused space beside the content | signed-in Buyer/Seller shells use 1200px, signed-in form shells use 900px, and Admin content fills the Grid column beside its flush-left sidebar |
-| Admin user/listing tables showed too many rows at once | both directories now paginate at exactly 10 rows and retain active filters |
-| One listing could not represent several seller-priced choices | normalized listing options drive a required buyer choice; the order snapshots its chosen label and database price |
-| Old listing forms failed after adding pricing modes | a missing mode is treated as the original single-price form, preserving safe stale-tab submissions |
+| Admin user/item tables showed too many rows at once | both directories now paginate at exactly 10 rows and retain active filters |
+| One item could not represent several seller-priced choices | normalized item options drive a required buyer choice; the order snapshots its chosen label and database price |
+| Old item forms failed after adding pricing modes | a missing mode is treated as the original single-price form, preserving safe stale-tab submissions |
 | UC19 order detail regression expected a missing boundary notice | the read-only administrator notice is restored and the full suite is green |
-| A listing that had sold could never be deleted (RESTRICT) | seller Delete is a soft delete; orders and categories still reach the row via `withTrashed()` |
+| An item that had sold could never be deleted (RESTRICT) | seller Delete is a soft delete; orders and categories still reach the row via `withTrashed()` |
 | A seller could raise their offer while the buyer's comparison page was open | Update Offer removed (27 October); since 12 November sellers send no offers at all |
 | Comparing sealed offers in a five-minute window confused buyers and sellers | buyer names one price; first matching seller accepts it; `broadcast_responses` dropped |
 | Farah's DuitNow QR and zaxck's five receipts were unrelated photos in the dev database | replaced by the standard `PlaceholderMedia` QR/receipt images (correct order amounts); old files left on disk; seeder now gives Farah `qr/farah-duitnow.png` |
@@ -1163,6 +1219,77 @@ These are resolved behaviours that must not regress:
 ---
 
 ## 12. Test evidence
+
+15 December, phone notifications removed, demo reset, Reactivate, dashboard, wider Home, larger
+text (top of file, §3, §4, §6 UC17/UC19, §13): the full MySQL suite passed **347 tests, 1,984
+assertions** in 46.9 seconds; `route:list --except-vendor` lists **67** routes. The drop is
+from deleting the four push test files (`PushSubscriptionTest`, `PushSubscriptionStorageTest`,
+`UrgentRequestPushTest`, `WebPushSenderTest`) and the Node `push-settings` browser test.
+`ManageProfileTest` now checks a seller sees no phone-notification setting and
+`/notifications/push/subscribe` is 404. New `ResetDemoCommandTest` (3 tests): the seeded catalogue
+has 13 items (18 after the Melaka catalogue the same day, 17 available), 14 completed orders, 12 reviews, photos only on Farah's five items, nobody buys their
+own item; a reset wipes an extra order and keeps every user; declining the prompt changes
+nothing. `ManageUserAccountsTest` uses the `reactivate` route. The dashboard test
+(`MonitorTransactionsTest`) adds a completed, reviewed order of 2 × RM2.50 and checks the four
+tiles ("2 still in progress", "Completed orders worth RM5.00"), the top-seller score
+"4.0 (1 review)", "Sold by Aina Sofea", the chart headings and "1 live". The migration dropping
+`push_subscriptions` ran on `sosmart`, and `sosmart:reset-demo` ran there after the backup (13
+items, 14 completed orders). Checked in Chrome at 1920px: Buyer Home shows five cards a row
+beside the white category rail, with price and full seller name on separate lines; the Admin
+dashboard shows the tiles, podium (Danish 4.8, Farah 4.8, Mei Ling 4.3), top items (B&W
+printing 4, Farah's nasi lemak 3, Nasi Lemak Breakfast Run 2), the 14-day bars, the donut and
+the category bars; the admin order page shows "Open private receipt" bold and underlined.
+Melaka catalogue and 20-item page (same day, §4, §13): after a second backup
+(`sosmart-before-melaka-reset-2026-12-15.sql`) and a reset, the full MySQL suite passed **347
+tests, 1,986 assertions**; `ResetDemoCommandTest` checks 18 items with 17 available, and the
+browse paging test now uses 21 items against the page size of 20. In Chrome at 1920px Home shows
+17 cards, "17 items", and no page links.
+Farah's QR and the payment-page QR size (same day, §4, §13): Farah's QR, a blurry 435x704
+photo of a printed sign, was replaced by a drawn 1200x1380 SAMPLE card (rounded modules, "FN"
+badge, error correction H; the code holds a demo message, not a payment code) at
+`qr/farah-duitnow.png`, and `DevelopmentSeeder` copies it from `demo-images/` for her. The
+earlier upload stays on disk. `payments.css` now shows the QR at up to 340px wide (height
+follows, capped at 440px), up from a 220px square. In Chrome (logged in as Farah) the
+profile trader card shows the new card after a hard refresh: the browser had cached an older
+placeholder with the same file name. The buyer payment page was not opened in Chrome because
+that needs the buyer's login. The full MySQL suite then ran 348 tests: 347 passed, and
+`FormErrorDisplayTest::test_a_failed_urgent_request_lists_each_problem_and_marks_the_category_cards`
+failed because it still expects "Sellers see this price and accept it as it is.", which the
+user's own edit to `urgent-requests/create.blade.php` (22:24) removed; that file was not
+touched here.
+Item-page reviews (same day, §4): `PlaceOrderTest` checks that a seller's nasi lemak review never
+appears on their airport run page, which shows "Reviews of this item (0)" and "No reviews yet",
+while the nasi lemak page shows it under "Reviews of this item (1)". The full MySQL suite passed
+**348 tests, 1,994 assertions**. In Chrome, the seeded Weekend Airport Run shows only "Reviews of
+this item (0)" and the empty state.
+
+14 December, ERD naming rename (top of file, §5): migration
+`2026_12_14_000001_rename_schema_to_erd_names` was run up, down and up again on `sosmart_testing`,
+then on `sosmart` after a `mysqldump` backup; the development data kept 12 items, 44 orders and 9
+users. The public upload folder `storage/app/public/listings` was renamed `items` (no item row had
+a stored photo path). Every test was updated to the new field and column names; the full MySQL
+suite passed 365 tests, 2,047 assertions (same counts as before), and `route:list
+--except-vendor` still lists 70 routes. A diagnostic run with
+`Model::preventAccessingMissingAttributes()` was used to catch leftover old names (it found the
+missing Order/UrgentRequest primary keys and the `reviews_avg_reviewrating` alias); it is not left
+on, because the existing code reads database defaults such as `role` from freshly created models.
+A logged-in smoke check on `sosmart.test` (seeded student and admin) returned 200 for Browse,
+an item page, My orders, My items, New item, Incoming orders, Urgent requests, Available work,
+Profile and every admin page.
+
+10 December, admin actions wait for open orders (§6 UC17/UC18, §16): new tests show that each of
+`pending`, `accepted`, `in_progress` and `delivered` refuses Remove item with “This item has
+1 open order. …” and Suspend for both the buyer and the seller with “This student has 1 open
+order. …”, leaving `visible`/`verified`; the admin pages show the on-hold tag and no dialog;
+direct `removeByAdmin()`/`suspendByAdmin()` calls throw; after the order is completed or cancelled
+both actions succeed. A buyer suspended while their urgent request is live drops out of the
+feed, targeting and `matchesSeller()`, and Accept returns “This request is no longer available.”
+with no order created. `Order::fromItem()` refuses a buyer suspended mid-checkout with
+`REFUSED_BUYER_INACTIVE`. The existing admin-profile test now expects the tag while the seller's
+order is pending and the Suspend dialog after it is cancelled. Focused classes (ManageUserAccounts,
+ModerateMarketplaceContent, AcceptUrgentRequest, PlaceOrder): 75 tests, 547 assertions passed.
+Full MySQL suite: 365 tests, 2,047 assertions passed; 70 routes (no route added by this change;
+the documented 69 had already drifted). The on-hold tag was not checked in a browser.
 
 8 December, flythrough Stage 6 (models, materials, reduced motion, profiling; details in §4
 "Landing flythrough"): `vite build` passes (main chunk 760 kB / 212 kB gzip, against 776 kB
@@ -1362,46 +1489,46 @@ provider copies are gone, and the push job re-checks through `matchesSeller()`. 
 a seller who stopped matching after the feed loaded gets the message, not a 404 (own request and
 unknown ids stay 404). Tests (`AcceptUrgentRequestTest`, written first and seen failing): the
 three ways agree across nine cases; `acceptBy()` called directly refuses a seller whose only
-listing was paused after loading; over HTTP an opted-out seller and a seller who paused their
-listing after viewing the feed get the message with no order and the request still active; own
+item was paused after loading; over HTTP an opted-out seller and a seller who paused their
+item after viewing the feed get the message with no order and the request still active; own
 and unknown ids are 404; the navigation count and feed agree with own, expired, closed and
 other-category requests present. The seeder's direct `acceptBy()` uses Danish, who has available
-printing listings and the default `is_available = true` (checked by reading; not re-run). Note: a
+printing items and the default `isAvailable = true` (checked by reading; not re-run). Note: a
 first full run failed with "table already exists / doesn't exist" because another `artisan test`
 process (not started by this session) was migrating `sosmart_testing` at the same time; rerun
 alone after it finished. Full MySQL suite **354 tests, 1,860 assertions**; 69 routes.
 
-1 December, architecture change 1: ordering is decided under the listing lock (approved on the
+1 December, architecture change 1: ordering is decided under the item lock (approved on the
 architecture plan page). Before, `OrderController::store` checked own/paused/seller-verified and
-`Order::fromListing()` then locked the listing without re-checking, so a listing paused, removed
-or deleted in between could still be ordered. An admin-removed listing showed "This seller is not
+`Order::fromItem()` then locked the item without re-checking, so an item paused, removed
+or deleted in between could still be ordered. An admin-removed item showed "This seller is not
 currently accepting orders" (blaming the seller), and a deleted one gave a 404. Now
-`Listing::orderRefusalFor()` is the one rule, asked by the listing page and by `fromListing()` on
-the locked row; `ListingNotOrderable` carries the reason; the controller only shows its message;
-the order route binds `withTrashed()`; the unused `Listing::isOwnedBy()` was removed. Tests
-(`PlaceOrderTest`, written first and seen failing): over HTTP, admin-removed and deleted listings
-report "withdrawn", a suspended seller reports "not accepting orders", own and paused listings
-assert their exact messages; at model level, a listing object loaded while orderable is refused
-after another copy pauses, removes or deletes it, or suspends its seller, and a direct own-listing
-call is refused; the page and checkout share the reason. `ManageListingTest`'s deleted-listing
+`Item::orderRefusalFor()` is the one rule, asked by the item page and by `fromItem()` on
+the locked row; `ItemNotOrderable` carries the reason; the controller only shows its message;
+the order route binds `withTrashed()`; the unused `Item::isOwnedBy()` was removed. Tests
+(`PlaceOrderTest`, written first and seen failing): over HTTP, admin-removed and deleted items
+report "withdrawn", a suspended seller reports "not accepting orders", own and paused items
+assert their exact messages; at model level, an item object loaded while orderable is refused
+after another copy pauses, removes or deletes it, or suspends its seller, and a direct own-item
+call is refused; the page and checkout share the reason. `ManageItemTest`'s deleted-item
 order now expects the message instead of 404. The development seeder places no order the rule
 refuses (checked by reading it; not re-run on the dev database). Full MySQL suite **351 tests,
 1,813 assertions**; 69 routes.
 
 24 November, profile trader card (details in §4 "Trader card"). Browser checks (Playwright,
-Chrome): Aina at 1280 px (3 live listings, ★ 4.5 (2), urgent On, QR clipped at the side; typing
+Chrome): Aina at 1280 px (3 live items, ★ 4.5 (2), urgent On, QR clipped at the side; typing
 "Nur Aina Sofea" set the card to that name with initials "NA"); Arif (buyer only) at 390 px
 ("Campus buyer", empty QR slot under the card, shortened so it does not push the form down; no
 sideways scroll). Tests (`ManageProfileTest`): a buyer-only card with initials, the invitation and
-the `#qr_code` slot, no seller figures; a seller card with one live listing (a paused one not
+the `#qr_code` slot, no seller figures; a seller card with one live item (a paused one not
 counted), "No reviews yet", urgent On and the clipped QR image. Full MySQL suite **342 tests,
 1,789 assertions**.
 
 24 November, phone tab bar fix and Log in / Register in the market (details in §4). The user
-declined dark mode. **Tab bar:** at 390 px, four of five tabs were covered by listing cards
+declined dark mode. **Tab bar:** at 390 px, four of five tabs were covered by item cards
 scrolling beneath (a step-1 regression: `view-transition-name` on the header made it a stacking
 context). After `z-index: 60` on the header, every tab hit-tested as itself on Home, My orders,
-Selling, Urgent, a listing page and Profile, at two scroll positions each. **Auth pages:** the scene
+Selling, Urgent, an item page and Profile, at two scroll positions each. **Auth pages:** the scene
 markup, styles and script were moved out of the landing page into `partials/market-scene`,
 `market-scene.css` and `market-scene.js` (landing checked unchanged: scroll and swing variables
 update, no console errors). Browser checks: Log in at 1366×768 (stall fully on the ground, sign
@@ -1416,16 +1543,16 @@ MySQL suite **340 tests, 1,774 assertions**.
 
 24 November, user fixes and app-wide motion step 4 (empty scenes; details in §4). Fixes: the
 landing urgent card's megaphone was clipped (outer wave reaches x≈69 in a 64-wide viewBox; now
-`0 0 72 48`, 72px); the stall heading "Just in" read as unclear slang, now "Newest listings"
+`0 0 72 48`, 72px); the stall heading "Just in" read as unclear slang, now "Newest items"
 (also on Log in/Register); the main navigation shifted sideways between long and short pages
 because of the Windows scrollbar, fixed with `scrollbar-gutter: stable`. The receipt upload issue
 the user reported was resolved on their side (not reproducible in Chrome at 1280 or 390 px).
 Browser checks (Playwright, Chrome): every scene rendered on a real empty page: tag (Aina, search
 "zzqqxx"), bag (Aina, cancelled orders; redrawn from a one-handle bag that read as a bucket),
-megaphone (Aina, Available work and Accepted requests), stall (Arif, My listings), bell (Mei Ling,
+megaphone (Aina, Available work and Accepted requests), stall (Arif, My items), bell (Mei Ling,
 cancelled incoming orders); landing megaphone shows all three waves; no console errors. Tests:
-`OrderTurnDisplayTest` empty buyer/seller lists show the bag and bell; `BrowseListingsTest` no
-matches shows the tag; `LandingPageTest` sees "Newest listings" and not "Just in". Full MySQL
+`OrderTurnDisplayTest` empty buyer/seller lists show the bag and bell; `BrowseItemsTest` no
+matches shows the tag; `LandingPageTest` sees "Newest items" and not "Just in". Full MySQL
 suite **338 tests, 1,759 assertions**.
 
 24 November, app-wide motion step 3 (order lights; details in §4 "Order lights"). User asked for
@@ -1459,11 +1586,11 @@ suite **335 tests, 1,736 assertions**.
 24 November, app-wide motion step 1 (page transitions, press feedback, busy submit, dialog
 entrance; details in §4 "Motion rule"). New file `public/js/submit-busy.js`, loaded by the guest,
 app and admin layouts. Browser checks (Playwright, Chrome, 1280px): going from `/browse` to
-`/listings/12` fired a view transition (`pageswap` reported one) and both pictures were named
-`listing-12`; on Log in, one click, a forced second click and Enter while the POST was held for
+`/items/12` fired a view transition (`pageswap` reported one) and both pictures were named
+`item-12`; on Log in, one click, a forced second click and Enter while the POST was held for
 3 s sent **one** POST; the busy spinner renders white on Place order and purple on Log out with
-the buttons keeping their size; no console errors. Tests added to `BrowseListingsTest`: card and
-listing page share the transition name; guest, signed-in and Admin layouts load the guard. Full
+the buttons keeping their size; no console errors. Tests added to `BrowseItemsTest`: card and
+item page share the transition name; guest, signed-in and Admin layouts load the guard. Full
 MySQL suite **335 tests, 1,726 assertions**.
 
 23 November, landing hero in depth (user request: the stall looked flat; references
@@ -1487,29 +1614,29 @@ real depth with no added library, so the page stays fast on a student's phone.
 `LandingPageTest` checks the scene and 3D stall on `/` and the flat stall on Log in/Register. Full MySQL suite **333 tests, 1,716 assertions**. Renders checked at
 1440, 1366 (also reduced motion) and 390 px (no sideways scroll, no console errors).
 
-23 November, design review step 4. **Reviews:** listing detail shows a card only for a review with
+23 November, design review step 4. **Reviews:** item detail shows a card only for a review with
 text; star-only ratings among the loaded reviews become one line ("★ 4.5 from 2 ratings with no
 written comment"), so "No written comment was added." cards no longer stack. **Delete:** the red
-Delete button and its confirmation dialog moved from every My listings row to a "Delete this
-listing" panel at the foot of the Edit page (`modal.js` now loads there, not on My listings); the
+Delete button and its confirmation dialog moved from every My items row to a "Delete this
+item" panel at the foot of the Edit page (`modal.js` now loads there, not on My items); the
 row keeps Edit only. **Labels:** the student-facing small headings ("Order details", seller card,
 buyer note) and urgent status badges are sentence case, not uppercase (Admin tables keep theirs);
 em-dash hints became brackets ("Notes for seller (optional)", option "Name (RM10.00)", payment
 and profile photo hints); the order panel's "per bnw · Pay after seller accepts" reads "per bnw.
 You pay after the seller accepts." Tests: `PlaceOrderTest` star-only summary;
-`ManageListingTest` delete dialog on the edit page and none on the rows;
+`ManageItemTest` delete dialog on the edit page and none on the rows;
 `SystemRegressionTest` checks the escaped title in the edit-page dialog. Full MySQL suite **333
-tests, 1,709 assertions**. Renders checked at 1280 px: listing detail, My listings, Edit listing.
+tests, 1,709 assertions**. Renders checked at 1280 px: item detail, My items, Edit item.
 
 23 November, design review step 3. **Stall:** the awning is pink-red and peach (`--awning-soft:
 var(--warm)`), no white; the landing page sits on the app's lilac `--bg`, not white.
 **Category colours:** `.cat-food/.cat-print/.cat-car/.cat-box` in `main.css` set `--cat-bg` /
-`--cat-ink`; listing cards, listing detail, My listings, order rows and the stall's tag icons use
+`--cat-ink`; item cards, item detail, My items, order rows and the stall's tag icons use
 them (peach when a category has none), replacing the single peach/lilac by service/product. A
-listing with no photo shows a 150px category band on its detail page instead of a 290px empty box;
-the nested `<main>` inside the app layout's `<main>` on listing detail is now a `<div>`. **Listing
+item with no photo shows a 150px category band on its detail page instead of a 290px empty box;
+the nested `<main>` inside the app layout's `<main>` on item detail is now a `<div>`. **Item
 form:** Photo is the first field, in a frame that previews the chosen file
-(`public/js/listing-photo.js`, `URL.createObjectURL`); the error summary lists it first; Price is
+(`public/js/item-photo.js`, `URL.createObjectURL`); the error summary lists it first; Price is
 full width; labels read "Price (RM)", "Per (optional)", "Category (service)". **Labels:**
 `.eyebrow-label` is sentence case (no uppercase, no tracking) everywhere; the urgent list pages
 lost their eyebrows. **Urgent:** My requests and Available work use a calm page heading with a
@@ -1518,30 +1645,30 @@ for sellers only, so a buyer no longer sees one lone tab; the empty state invite
 expired request's word is 2.2rem and the panel offers "Post a new request". **Empty states:**
 `.empty-state-icon` gained its missing base style (52px tile). **Footer:** the signed-in footer
 matches the guest one ("SoSmart. Buying and selling between UiTM students."). Tests added:
-buyer-only urgent page has no sub-navigation, expired request offers a new one, listing form asks
+buyer-only urgent page has no sub-navigation, expired request offers a new one, item form asks
 for the photo first. Full MySQL suite **332 tests, 1,697 assertions**. Renders checked at
-1280 px: Home feed, listing detail, My requests (buyer), expired request, My listings and New
-listing (seller), Available work.
+1280 px: Home feed, item detail, My requests (buyer), expired request, My items and New
+item (seller), Available work.
 
 23 November, design review step 2: Log in, Register and Verify. The stall drawing moved to
 `partials/stall` + `stall.css`; its query moved to `App\Services\Stall::snapshot($n)`, used by
 `HomeController` (6 tags) and `LoginController@create` / `RegisterController@create` (4 tags).
 Log in and Register are now two columns: the form in a white `.auth-card` on the lilac page, the
-stall beside it with "N listings from N sellers, open now." (under the form at ≤900px). Verify
+stall beside it with "N items from N sellers, open now." (under the form at ≤900px). Verify
 uses the same card, centred, with no stall. `autofocus` became `data-autofocus`, which
 `form-errors.js` focuses only when there is no server error and the pointer is fine (desktop);
 checked with Playwright mobile emulation that no field takes focus on a phone. The register label
 "Matric number — 10 digits" now reads "Matric number (10 digits)". The signed-in header logo now
-links to `/` instead of `/browse` (`BrowseListingsTest` updated). `LandingPageTest` gains the
+links to `/` instead of `/browse` (`BrowseItemsTest` updated). `LandingPageTest` gains the
 login/register stall test and the signed-in landing test. Full MySQL suite **331 tests, 1,688
 assertions**. Renders checked at 1440 px and 360 px (no sideways scroll).
 
 23 November landing page redesign (first step of the design review; other screens follow).
 `/` is now served by `HomeController` (was `Route::view`). The hero is the logo's market stall
 drawn in CSS (pink-red and white awning, purple board, two legs), with the six newest
-`Listing::available()` rows hanging as price tags: title, category, price on a yellow
+`Item::available()` rows hanging as price tags: title, category, price on a yellow
 pasar-malam price card (`#ffd23f`, landing only), unit. No seller names are shown to visitors.
-Live counts: available listings, their sellers, and live urgent requests (shown only when above
+Live counts: available items, their sellers, and live urgent requests (shown only when above
 zero). Below: an urgent-request section with a picture of the request card, and a numbered
 three-step payment section (a real sequence). Copy is plain English with campus detail (nasi
 lemak, KTM, Kolej Melati, DuitNow); **all system copy stays in English** (user decision, 23 Nov).
@@ -1551,8 +1678,8 @@ drop and swing), tags straighten on hover, and the megaphone waves call three ti
 urgent section scrolls into view (`public/js/home.js`, IntersectionObserver). All of it is off
 under `prefers-reduced-motion`. Guest layout: `<main id="main-content">`, skip link,
 `theme-color`, and the footer reads "SoSmart. Buying and selling between UiTM students." (no CSP650 line).
-`main.css` body gets `touch-action: manipulation`. New `LandingPageTest` (real listing shown,
-paused listing and seller name hidden, empty-stall message). Full MySQL suite **329 tests,
+`main.css` body gets `touch-action: manipulation`. New `LandingPageTest` (real item shown,
+paused item and seller name hidden, empty-stall message). Full MySQL suite **329 tests,
 1,667 assertions**. Renders checked at 1440 px and 360 px (no sideways scroll).
 
 19 November speed and colour pass. **Speed:** measured before changing anything: `GET /up`
@@ -1563,10 +1690,10 @@ The cause was OPcache being off in Laragon's `php.ini`; it is now enabled (backu
 uses `images/sosmart-logo-small.png` (162 px, 10 KB) instead of the 1254 px, 257 KB original,
 which stays as the source. **Colour:** lilac page `--bg #f6f2fc`, white cards with
 `--shadow-card`, white header with `--shadow-bar`, footer on `--base`, filter track `#ece4f8`, white
-search bar and empty state (main, header, components, listings, orders, selling,
+search bar and empty state (main, header, components, items, orders, selling,
 urgent-requests and profile CSS); Admin unchanged. **Fix:** `Order::sourceLabel()` printed the
 class name ("UrgentRequest: Transport"); it now reads "Urgent request: Transport". Tests:
-`AcceptUrgentRequestTest` asserts the readable label; `BrowseListingsTest` points at the small
+`AcceptUrgentRequestTest` asserts the readable label; `BrowseItemsTest` points at the small
 logo. Full MySQL suite **327 tests, 1,654 assertions**. Renders checked: Home and Incoming orders
 at 1280 px; My orders, Profile, create urgent request and an order page at 390 px; login; Admin
 dashboard (unchanged).
@@ -1580,7 +1707,7 @@ controllers (`UrgentRequestController`, `AvailableUrgentRequestController`,
 (`/urgent-requests…`, names `urgent-requests.*`, `admin.urgent-requests.*`) and tests
 (`PostUrgentRequestTest`, `AcceptUrgentRequestTest`, `UrgentRequestPushTest`). Migration
 `2026_11_12_000002_rename_broadcasts_to_urgent_requests` renames the table and
-`orders.broadcast_id` → `urgent_request_id` (drops and recreates the CHECK `orders_source_xor`,
+`orders.broadcast_id` → `urgentReqID` (drops and recreates the CHECK `orders_source_xor`,
 the UNIQUE and the foreign keys, which MySQL will not rename in place). Visible text: nav item
 “Urgent”, “Send request · 5:00”, “Urgent requests”, page titles “… | SoSmart”, OTP email
 “Your SoSmart verification code”. Environment: `APP_NAME=SoSmart`, `APP_URL=http://sosmart.test`,
@@ -1592,7 +1719,7 @@ totals); 69 routes; Node browser tests 5/5. The old `smeb`/`smeb_testing` databa
 place, untouched.
 
 12 November simplified Urgent Request (buyer price → first seller accepts → order):
-`broadcast_responses` dropped and UNIQUE(`orders.urgent_request_id`) added by
+`broadcast_responses` dropped and UNIQUE(`orders.urgentReqID`) added by
 `2026_11_12_000001_replace_broadcast_offers_with_direct_accept`; `BroadcastResponse`,
 `BroadcastResponseController`, `BroadcastAcceptanceController`, `broadcasts/respond` and the
 buyer's offer-comparison dialog removed; `AvailableUrgentRequestController` and
@@ -1612,7 +1739,7 @@ appendices and eight new diagram images), the SDD (traceability matrix; class ID
 the comment changes: **327 tests, 1,652 assertions**.
 
 11 November desktop pass: ten student screens rendered at 1280px (Home, order, pay, urgent request
-list, create, available work, My listings, Incoming orders, new listing, profile). Two fixes:
+list, create, available work, My items, Incoming orders, new item, profile). Two fixes:
 Create Urgent Request's category tiles sit in one row of four from 641px (2×2 stays on phones), and a
 grey line directly under a profile subheading now has a 14px gap before the next label. The
 developer also removed the two field hints under the seller's offer form (`broadcasts/respond`).
@@ -1629,16 +1756,16 @@ later plain `.category-tabs { gap: 8px }` can no longer reopen gaps between segm
 suite **337 tests, 1,720 assertions**. Renders checked at 1440px (dashboard, orders & payments,
 order detail, urgent request detail) and 1280px (My orders filter row).
 
-11 November UI/UX enhancement step 5 (remaining student screens): listing detail on a phone now
+11 November UI/UX enhancement step 5 (remaining student screens): item detail on a phone now
 reads picture → title → price and order panel → description → reviews (`display: contents` on the
 content column with `order` and full-width children), with “Place order … RM5.00” on the button
 (`#orderTotal` still updated by `order-total.js`) and the button sticky above the tab bar; desktop
 keeps the two-column layout. Pay page: shorter copy, the amount as the lilac hero block above the
-QR, “Upload receipt”. My listings rows: peach thumbnail, badge on the first line, Edit/Delete on a
-second line on phones. Profile panels, listing cards, pay/listing/selling status colours and the
+QR, “Upload receipt”. My items rows: peach thumbnail, badge on the first line, Edit/Delete on a
+second line on phones. Profile panels, item cards, pay/item/selling status colours and the
 attention banner lose their shadows and last green/amber values. Login and register needed no
-change. Full MySQL suite **337 tests, 1,720 assertions**. Renders checked at 390px (listing, pay,
-My listings, profile, login, register) and 1280px (listing).
+change. Full MySQL suite **337 tests, 1,720 assertions**. Renders checked at 390px (item, pay,
+My items, profile, login, register) and 1280px (item).
 
 11 November UI/UX enhancement step 4 (order pages): both the buyer's and the seller's order page
 now open with the shared `partials/order-head`: “Order #n”, one big status word written for the
@@ -1708,12 +1835,12 @@ and all of `app/`; 5 Node browser tests pass. No route, flow or schema change.
 1,717 assertions** in **52.7 seconds**. New `PageTopLayoutTest` (**5 tests, 48 assertions**)
 covers: no area label on six signed-in pages; on Incoming orders the sub-nav comes before the
 flash message, which comes before the heading and the filters; the current Selling tab (and only
-it) carries `aria-current`, and the listings heading reads “My listings”; both Urgent request list
+it) carries `aria-current`, and the items heading reads “My items”; both Urgent request list
 pages print the amber sub-nav before the hero while the request detail page prints none; Home,
 My orders and Profile print no sub-nav. Visual check (the Chrome extension was not connected):
 pages were rendered through the Laravel kernel as seeded users with an in-memory session (GET
 only, nothing saved) and captured with headless Edge — desktop 1280px for Incoming orders, My
-listings, Available work and My orders; phone 390px (inside a 390px iframe, because Edge will not
+items, Available work and My orders; phone 390px (inside a 390px iframe, because Edge will not
 lay a window out below about 500px) for My orders, Incoming orders and Urgent request; and 360px for
 My orders. Before the fix, the 390px captures showed the cut-off navigation and titles broken
 mid-word; after it, neither appears. Real-device checking remains with the user.
@@ -1735,8 +1862,8 @@ amber “Your move.” panel. Phone width was not checked.
 2 November UI clean-up Phase 2 (form errors): full MySQL suite passed **323 tests, 1,620
 assertions** in **29.9 seconds**; the 5 Node browser tests still pass and `form-errors.js` /
 `alerts.js` pass `node --check`. New `FormErrorDisplayTest` (**9 tests**) covers: an urgent request with
-no category and compensation −5 shows “2 things need fixing” linking `#category_id` and
-`#compensation`, marks the card group, and prints the error before the hint; a listing with an
+no category and compensation −5 shows “2 things need fixing” linking `#categoryID` and
+`#compensation`, marks the card group, and prints the error before the hint; an item with an
 empty title and an empty option name links `#title` and `#options_0_name` (old `option_name_0` id
 gone); empty registration reads “4 things need fixing” in field order; one profile error reads in
 the singular; a wrong current password reopens the dialog, turns the box red and adds no details
@@ -1745,7 +1872,7 @@ the stale-receipt hint no longer says “Reload”; a missing QR file gets the p
 check as Arif (validation failures only, nothing saved): the urgent request summary was focused on load,
 its compensation link focused the field with a red outline, choosing a card cleared the red cards,
 and an empty QR upload scrolled the page to the QR box (scrollY 756) and focused it. Not checked:
-phone width, the listing form's Add choice button in a browser (its ids changed; the template
+phone width, the item form's Add choice button in a browser (its ids changed; the template
 substitution is unchanged), and the register page in a browser.
 
 2 November UI clean-up Phase 1 (shared message boxes): full MySQL suite passed **314 tests,
@@ -1763,23 +1890,23 @@ inspected at desktop width. Phone-width appearance was not checked.
 UC28 Moderate Review; Admin sidebar “Users” and “Products & services”): full MySQL suite passed
 **305 tests, 1,545 assertions** in **47.5 seconds**. Focused run of `ManageUserAccountsTest` and
 `ModerateMarketplaceContentTest`: **28 tests, 231 assertions**. New test: the Admin user directory
-heading is “Users” and “Manage users” no longer appears; the listing moderation test now expects
+heading is “Users” and “Manage users” no longer appears; the item moderation test now expects
 the “Products and services” heading and sidebar label. Labels only; no route, flow or schema
 changed. No browser visual check was done.
 
 28 October ERD documentation update: read-only check of development MySQL `sosmart` confirmed
-`listings.deleted_at` (timestamp, nullable, default NULL), no `notifications` table, and 21
+`items.itemDeletedAt` (timestamp, nullable, default NULL), no `notifications` table, and 21
 applied migrations. `docs/relationship-erd.html` now shows 14 table cards and 18 relationships
-(notifications card, its dashed link and the dashed-line legend removed; `deleted_at?` added to
-listings; “one editable offer” corrected to “one final offer”); its embedded script passed
-`node --check`. `docs/data-model.html` adds `deleted_at` to the Listing domain class, design
+(notifications card, its dashed link and the dashed-line legend removed; `itemDeletedAt?` added to
+items; “one editable offer” corrected to “one final offer”); its embedded script passed
+`node --check`. `docs/data-model.html` adds `itemDeletedAt` to the Item domain class, design
 class, ERD box and dictionary (75 columns, 21 migrations). Headless Edge screenshots of both
 pages showed the changed cards rendering without overlapping lines.
 
 27 October supervisor-driven scope update (Manage Product and Service CRUD with pause/resume on
 the edit page and seller soft delete; Update Offer removed; Notifications inbox removed and
 push setting moved to Profile; dev images replaced): full MySQL suite passed **304 tests,
-1,541 assertions** in **30.6 seconds**. Focused runs: listings/moderation/orders/tracking/admin
+1,541 assertions** in **30.6 seconds**. Focused runs: items/moderation/orders/tracking/admin
 monitoring **87 tests, 484 assertions**; urgent request posting/response/acceptance/push **44 tests,
 231 assertions**; profile/push/account-status/login/urgent request **87 tests, 412 assertions**. The 13
 `ViewNotificationsTest` tests were deleted with the feature; new tests cover the edit-page
@@ -1787,7 +1914,7 @@ pause/resume, themed delete dialog, soft delete with orders, marketplace/edit/or
 deletion, urgent request non-matching, protected category, refused second offer, read-only sent offer,
 profile push setting for sellers only, and `/notifications` 404. The 5 Node browser-behaviour
 tests pass with the worker now opening `/urgent-requests/available`. Development database `sosmart`:
-migrations `2026_10_27_000001` (listings `deleted_at`) and `2026_10_27_000002` (drop
+migrations `2026_10_27_000001` (items `itemDeletedAt`) and `2026_10_27_000002` (drop
 `notifications`, 50 rows) applied; `route:list --except-vendor` shows 71 routes. No browser
 visual check of the changed pages was done in this session.
 
@@ -1803,7 +1930,7 @@ suite was not rerun.
 `sosmart` using `SHOW CREATE TABLE`, `SHOW FULL COLUMNS`, `SHOW INDEX` and the migration ledger
 confirmed 19 applied migrations. `docs/data-model.html` covers 13 included tables, 74 columns
 and 17 foreign keys, excluding `notifications`, `push_subscriptions` and Laravel infrastructure.
-Added listing options, order choice snapshots, listing/review moderation and composite uniqueness;
+Added item options, order choice snapshots, item/review moderation and composite uniqueness;
 corrected subtype and optional payment/review cardinalities. Documentation checks compare every
 included dictionary column/type/nullability/key/default and ERD column with the captured schema,
 and parse both SVGs. Browser visual verification was unavailable because the browser tool blocks
@@ -1849,7 +1976,7 @@ Live ngrok `/login` HTML now uses HTTPS for assets and form actions. All three l
 stylesheets, its JavaScript and logo returned HTTP 200 with their correct content types.
 Phone layout appearance still requires a device check.
 
-Latest full MySQL suite, after admin pagination, listing options, stale-form compatibility and the
+Latest full MySQL suite, after admin pagination, item options, stale-form compatibility and the
 development-data reset:
 
 ```text
@@ -1859,8 +1986,8 @@ development-data reset:
 ```
 
 Focused option + pagination run: **65 tests, 377 assertions** before one legacy empty-form
-expectation was adjusted; the corrected Manage Listing run passed **23 tests, 80 assertions**.
-Focused stale-form regression + Manage Listing run: **30 tests, 109 assertions**.
+expectation was adjusted; the corrected Manage Item run passed **23 tests, 80 assertions**.
+Focused stale-form regression + Manage Item run: **30 tests, 109 assertions**.
 
 Focused UC10 run: **12 tests, 84 assertions**.  
 Focused UC10 + order tracking + rating display: **45 tests, 183 assertions**.
@@ -1880,24 +2007,24 @@ Focused UC19 + login redirect regression: **20 tests, 148 assertions**.
 | `Auth/LoginTest` | UC03 including role-based destination | 9 |
 | `AccountStatusTest` | active middleware and suspension | 5 |
 | `ManageProfileTest` | View/Edit Profile, upload safety, seller-only push setting, `/notifications` 404 | 19 |
-| `BrowseListingsTest` | UC06 feed, empty state, search, category and N+1 ceiling | 15 |
-| `PlaceOrderTest` | UC07 including listing choices, option ownership/snapshots, detail reputation, review visibility/escaping and price tampering | 15 |
+| `BrowseItemsTest` | UC06 feed, empty state, search, category and N+1 ceiling | 15 |
+| `PlaceOrderTest` | UC07 including item choices, option ownership/snapshots, detail reputation, review visibility/escaping and price tampering | 15 |
 | `TrackOrderTest` | UC09, ownership/IDOR, thumbnails and buyer open count | 18 |
 | `MakePaymentTest` | UC08 and private receipt storage | 17 |
-| `ManageListingTest` | Manage Product and Service: single/multi-price validation, option replacement, ownership, edit-page pause/resume, themed delete and soft delete | 29 |
+| `ManageItemTest` | Manage Product and Service: single/multi-price validation, option replacement, ownership, edit-page pause/resume, themed delete and soft delete | 29 |
 | `ManageIncomingOrderTest` | UC12 | 15 |
 | `VerifyPaymentTest` | UC13, stale actions, rollback, badges and themed confirmation | 20 |
 | `PostUrgentRequestTest` | Create Urgent Request: expiry ownership, targeting via Available work, no notification table, privacy | 11 |
 | `AcceptUrgentRequestTest` (replaced `RespondToBroadcastTest` and `AcceptBroadcastResponseTest` on 12 November) | UC19/UC20: matching feed with buyer price, direct-URL guards, exact order at buyer's price, first seller wins, expired refusal, UNIQUE backstop, buyer sees who accepted, nav count | 15 |
 | `LeaveReviewTest` | UC10 validation, ownership, finality, safe display and derived seller rating | 12 |
 | `ManageUserAccountsTest` | UC17 admin gate, 10-row pagination, search/filter, profile, transitions, stale forms and account protection | 13 |
-| `ModerateMarketplaceContentTest` | UC18 admin gate, 10-row listing pagination, listing/review tombstones, rating, urgent request targeting, category CRUD and stale actions | 14 |
+| `ModerateMarketplaceContentTest` | UC18 admin gate, 10-row item pagination, item/review tombstones, rating, urgent request targeting, category CRUD and stale actions | 14 |
 | `MonitorTransactionsTest` | UC19 dashboard KPIs, exact totals, order/payment filters, effective urgent request expiry, private evidence and read-only boundaries | 11 |
 | `SystemRegressionTest` | malformed input, suspended sellers, replacement-file safety | 7 |
 | Feature + Unit example smoke tests | base application | 2 |
 
 Browser checks have covered auth, Buyer Home, category/search results, profile, buyer orders,
-order thumbnails, seller listing/order pages, the Needs attention filter, and the themed payment
+order thumbnails, seller item/order pages, the Needs attention filter, and the themed payment
 confirmation dialog. UC14 browser checks covered navigation, empty state, the category form and
 fixed five-minute explanation. UC15 browser checks covered the seller sub-navigation and matching
 empty state. UC16 browser checks covered the buyer request-detail and expired/no-offer state
@@ -1907,7 +2034,7 @@ outdated forms/models; they are not a multi-user load test. Latest browser check
 real development payments and did not send a live OTP.
 UC17 browser checks covered the account directory, unverified student profile and themed verify
 dialog without changing development account status.
-UC18 browser checks covered listing moderation, category management, review filtering and the
+UC18 browser checks covered item moderation, category management, review filtering and the
 themed review-removal dialog without changing development moderation state.
 UC19 browser checks covered the dashboard, paginated order/payment table, urgent request monitor,
 urgent request offer history and converted-order detail without changing development transaction state.
@@ -1915,7 +2042,7 @@ UC05 visual-alignment browser checks covered its desktop header, dependable-inbo
 tabs and zero-notification empty state. Populated rows for every implemented notification type are
 covered by the focused feature suite.
 Buyer 05 browser checks covered a populated seller-review page, live quantity change from 1 to 2
-with RM0.10 changing exactly to RM0.20, and the paused-listing notice with no order form.
+with RM0.10 changing exactly to RM0.20, and the paused-item notice with no order form.
 Shared-width browser checks covered Buyer Home, My Orders, Urgent request, Selling and Notifications at
 1200px. The Admin dashboard and orders table were checked at a 1920px viewport: its 245px sidebar
 remained flush left while the 1660px content column and 1564px table used the remaining workspace.
@@ -1929,18 +2056,31 @@ Seeded accounts use password `password`.
 | Account | Role/test purpose |
 |---|---|
 | `rahman@uitm.edu.my` | admin; student areas should return 403 |
-| `aina@student.uitm.edu.my` | buyer + seller, three listings, QR; main seller journey |
-| `danish@student.uitm.edu.my` | buyer + seller, three listings, QR; second-owner checks |
-| `meiling@student.uitm.edu.my` | buyer + seller, two listings, QR |
+| `aina@student.uitm.edu.my` | buyer + seller, QR; Cornflake Madu (66g), Jagung Cup (three toppings), Pasar Malam Jasin Food Run, Calculus I Textbook (Used), Gula Melaka Block (500g) |
+| `danish@student.uitm.edu.my` | buyer + seller, QR; Black and White A4 Printing (one-/double-sided), Report Comb Binding, A2 Poster Printing (paused), A4 Laminating; pickup at Gemala C |
+| `meiling@student.uitm.edu.my` | buyer + seller, QR; Student Grab from UiTM Jasin (six destinations), Pulau Sebang (Tampin) Station Drop-off, Asam Pedas Melaka Lunch Run, Mini F1 Car Brick Keychain (four colours) |
 | `arif@student.uitm.edu.my` | buyer only, no QR; not-yet-seller paths |
-| `farah@student.uitm.edu.my` | buyer + seller, urgent request opt-out, placeholder QR `qr/farah-duitnow.png` |
+| `farah@student.uitm.edu.my` | buyer + seller, urgent request opt-out, a designed SAMPLE DuitNow QR card (`demo-images/farah-duitnow.png`, 1200x1380, copied by `DevelopmentSeeder` instead of a placeholder); the only seller with real photos (five items: nasi lemak, pens, colour printing with three options, roti canai supper run, KLIA run) |
 | `nurul@student.uitm.edu.my` | unverified account gate |
 
-Base seeder result after the 29 September reset: seven users, four categories, nine listings with
-one unavailable, two options on `Campus Ride`, fourteen orders across all six statuses, all three
-payment statuses, and three urgent requests. `Campus Ride` demonstrates “UiTM to Merlimau” at RM10 and
-“UiTM to Melaka Sentral” at RM40. `PlaceholderMedia` draws harmless QR/receipt placeholders;
-seeded QR images are not payable codes.
+Since 15 December 2026 the marketplace part comes from `Database\Seeders\DemoMarketplace`
+(also run by `php artisan sosmart:reset-demo`, §3). The catalogue was made Melaka-friendly the
+same day, modelled on adverts from the user's UiTM Jasin Telegram groups (student Grab price
+list, Gemala C printing, cornflake madu COD to the lobby, jagung pre-orders, clear-stock
+keychains): 18 items, one paused, so 17 show on Home. Choices such as page sides, destinations
+(Merlimau RM10, Terminal Merlimau RM12, Jasin town RM15, Melaka Sentral / AEON Bandaraya RM28,
+Muar Sentral RM30, Klebang RM40) and toppings are item options, with the cheapest as the item
+price. The adverts' WhatsApp links and phone numbers were left out on purpose: on SoSmart the
+order is how a buyer reaches the seller. There are 14
+**completed** orders between the seeded students over the last 20 days, 12 of them reviewed.
+Each order is walked through the real model methods (order, accept, payment, verify, deliver,
+receive) and then backdated, so the dashboard's top sellers, top items and 14-day chart have
+data. There are no open orders and no urgent requests, so hand-registered accounts start clean.
+Farah's photos come from Unsplash (Unsplash License; `database/seeders/demo-images/CREDITS.md`);
+other items keep the category icon. `PlaceholderMedia` draws the QR codes and the seeded
+receipts, which are not payable codes or real receipts. Before the first reset the development
+database and files were backed up to `storage/app/db-backups/` (`sosmart-before-reset-2026-12-15.sql`
+and `files-before-reset-2026-12-15/`).
 
 ---
 
@@ -1955,7 +2095,8 @@ seeded QR images are not payable codes.
    the Admin workspace and the remaining forms have not been checked at phone width.
 3. `docs/stack-explained.md` is old brainstorming and may mention Tailwind. Do not use it
    as implementation truth. `docs/data-model.html` was reconciled with the live schema on
-   6 October 2026; it deliberately excludes notification and push-subscription tables.
+   6 October 2026; it deliberately excludes the notification and push-subscription tables (both
+   since dropped).
 
 ---
 
@@ -1968,7 +2109,7 @@ seeded QR images are not payable codes.
 | `routes/web.php` | authoritative application routes |
 | `docs/web-prototype.html` | 26-screen desktop visual reference; not automatic feature approval |
 | `docs/use-case-diagram.html` | use-case diagram and traceability; currently the most reliable old design document |
-| `docs/data-model.html` | live-schema-verified domain/design/ER diagrams and dictionary (6 October 2026, updated 28 October 2026 for `listings.deleted_at` and the dropped `notifications` table); excludes push subscriptions and Laravel infrastructure |
+| `docs/data-model.html` | live-schema-verified domain/design/ER diagrams and dictionary (6 October 2026, updated 28 October 2026 for `items.itemDeletedAt` and the dropped `notifications` table); excludes push subscriptions and Laravel infrastructure |
 | `docs/relationship-erd.html` | one complete verb-labelled ERD with each of the 13 domain tables and push subscriptions shown once (updated 28 October 2026), current columns and literal endpoint cardinalities; distinguishes database cardinality from application-only rules |
 | `docs/lofi-prototype.html` | earlier mobile wireframes; deferred |
 | `docs/schema-reference.html` | historical schema reference; verify against migrations |
@@ -1989,7 +2130,7 @@ When documents disagree, use this order:
 - Do not add a cart, escrow, in-app chat, automatic stock decrement, or fake payment gateway.
 - Do not store seller rating, accepted urgent request seller, order total, or payment amount redundantly.
 - Do not add generic timestamps to domain tables.
-- Do not let `sellers.is_available` hide normal listings.
+- Do not let `sellers.isAvailable` hide normal items.
 - Do not accept owner, seller, agreed price, payment status, or order status from request input.
 - Do not make public URLs for payment receipts.
 - Do not expose controls for unfinished features as if they work.
@@ -1999,4 +2140,6 @@ When documents disagree, use this order:
 - Do not use SQLite for the test suite.
 - Do not skip focused and full regression testing after a flow change.
 - Do not claim a scheduled behaviour exists merely because its query scope or constant exists.
+- Do not let an admin remove an item or suspend a student while an order on it, or with them,
+  is still open (`pending`, `accepted`, `in_progress`, `delivered`).
 - Do not treat old `docs/` material as more authoritative than current migrations/code.
