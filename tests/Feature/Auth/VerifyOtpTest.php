@@ -19,7 +19,7 @@ class VerifyOtpTest extends TestCase
     private array $valid = [
         'userName'                => 'Aina Sofea',
         'matricNo'             => '2021456789',
-        'userEmail'                => 'aina@student.uitm.edu.my',
+        'roleChoice'            => 'buy',
         'userPass'              => 'secret1234',
         'userPass_confirmation' => 'secret1234',
     ];
@@ -55,7 +55,7 @@ class VerifyOtpTest extends TestCase
             ->assertRedirect('/login')
             ->assertSessionHas('status', 'Account verified. You may log in.');
 
-        $user = User::where('userEmail', 'aina@student.uitm.edu.my')->first();
+        $user = User::where('userEmail', '2021456789@student.uitm.edu.my')->first();
 
         $this->assertSame('verified', $user->accountStatus);
         $this->assertNotNull($user->userVerifiedAt);
@@ -71,7 +71,7 @@ class VerifyOtpTest extends TestCase
         $this->post('/verify', ['code' => $code]);
 
         $this->post('/login', [
-            'userEmail'    => 'aina@student.uitm.edu.my',
+            'loginID'  => '2021456789',
             'userPass' => 'secret1234',
         ])->assertRedirect('/browse');
 
@@ -96,7 +96,7 @@ class VerifyOtpTest extends TestCase
         $this->post('/verify', ['code' => $code]);
 
         // Replay the same code with the address put back in the session.
-        $this->withSession([\App\Http\Controllers\Auth\VerifyOtpController::SESSION_KEY => 'aina@student.uitm.edu.my'])
+        $this->withSession([\App\Http\Controllers\Auth\VerifyOtpController::SESSION_KEY => '2021456789@student.uitm.edu.my'])
             ->post('/verify', ['code' => $code])
             ->assertSessionHasErrors('code');
     }
@@ -141,7 +141,7 @@ class VerifyOtpTest extends TestCase
     {
         $code = $this->registerAndCaptureCode();
 
-        $stored = cache()->get('otp:aina@student.uitm.edu.my');
+        $stored = cache()->get('otp:2021456789@student.uitm.edu.my');
 
         $this->assertNotNull($stored);
         $this->assertNotSame($code, $stored);

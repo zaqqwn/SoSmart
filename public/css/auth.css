@@ -127,3 +127,180 @@ body:has(.auth-scene) .site-footer {
 .form-divider {
     margin-top: 14px;
 }
+
+/* --- Registration: where the code goes, and Buy / Sell / Both (19 Dec 2026) --- */
+.email-preview {
+    margin-top: 8px;
+    font-size: 0.85rem;
+    color: var(--soft);
+}
+
+.email-preview strong {
+    color: var(--ink);
+    font-weight: 600;
+    word-break: break-all;
+}
+
+.role-choice {
+    border: 0;
+    padding: 0;
+    margin-inline: 0;
+}
+
+.role-choice legend {
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.role-choice-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.role-choice-card {
+    cursor: pointer;
+}
+
+.role-choice-card input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.role-choice-card > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: 100%;
+    padding: 12px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+
+.role-choice-card small {
+    color: var(--soft);
+    font-size: 0.78rem;
+    line-height: 1.3;
+}
+
+.role-choice-card:hover > span {
+    border-color: var(--tint-border);
+    transform: translateY(-1px);
+}
+
+.role-choice-card input:checked + span {
+    border-color: var(--pri);
+    background: var(--tint);
+}
+
+.role-choice-card input:focus-visible + span {
+    outline: 2px solid var(--pri);
+    outline-offset: 2px;
+}
+
+.role-choice.has-error:not(:has(input:checked)) .role-choice-card > span {
+    border-color: var(--danger-border);
+}
+
+.role-choice-note {
+    margin-top: 6px;
+}
+
+@media (max-width: 420px) {
+    .role-choice-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* --- Connect Telegram (19 Dec 2026): a preview of the message, then three steps --- */
+.tg-preview {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin: 20px 0 18px;
+    padding: 14px;
+    border-radius: var(--radius);
+    background: linear-gradient(160deg, #dcebf7, #eef5ec);
+}
+
+.tg-preview-avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--pri);
+    color: var(--pri-ink);
+    font-weight: 700;
+}
+
+.tg-preview-bubble {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px;
+    border-radius: 14px 14px 14px 4px;
+    background: #ffffff;
+    box-shadow: 0 1px 1px rgba(36, 20, 63, 0.08);
+    font-size: 0.86rem;
+    color: var(--ink);
+    transform-origin: bottom left;
+    animation: tg-bubble-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.3s both;
+}
+
+.tg-preview-bubble strong {
+    color: var(--pri);
+    font-size: 0.8rem;
+}
+
+@keyframes tg-bubble-in {
+    from { opacity: 0; transform: scale(0.85) translateY(6px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tg-preview-bubble { animation: none; }
+}
+
+.tg-steps {
+    list-style: none;
+    counter-reset: tg-step;
+    padding: 0;
+    margin: 18px 0 0;
+    display: grid;
+    gap: 14px;
+}
+
+.tg-steps li {
+    counter-increment: tg-step;
+    display: grid;
+    gap: 8px;
+}
+
+.tg-step-text::before {
+    content: counter(tg-step);
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--tint);
+    color: var(--pri);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.link-button {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--pri);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}

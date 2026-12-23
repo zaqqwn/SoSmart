@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\UrgentRequest;
 use App\Models\Category;
 use App\Models\Student;
+use App\Models\UrgentRequest;
+use App\Services\TelegramAlerts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,8 @@ use Illuminate\View\View;
  */
 class UrgentRequestController extends Controller
 {
+    private const BUYING_OFF = 'Turn on buying in your profile to post an urgent request.';
+
     private const PER_PAGE = 10;
 
     // --- THIS BUYER'S REQUESTS ---
@@ -65,9 +68,12 @@ class UrgentRequestController extends Controller
     }
 
     // --- FORM ---
-    public function create(Request $request): View
+    public function create(Request $request): View|RedirectResponse
     {
-        $this->studentOrFail($request);
+        // Posting a request is buying. A seller-only student turns buying on first.
+        if ($this->studentOrFail($request)->activeBuyer() === null) {
+            return redirect()->route('profile.edit')->with('problem', self::BUYING_OFF);
+        }
 
         return view('urgent-requests.create', [
             'categories' => Category::orderBy('categoryName')->get(),
@@ -78,6 +84,10 @@ class UrgentRequestController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $student = $this->studentOrFail($request);
+
+        if ($student->activeBuyer() === null) {
+            return redirect()->route('profile.edit')->with('problem', self::BUYING_OFF);
+        }
 
         $validated = $request->validate(
             [
@@ -99,9 +109,7 @@ class UrgentRequestController extends Controller
             ]
         );
 
-        // A write action may create the overlapping Buyer subtype if an old
-        // imported/student fixture somehow has no buyer row yet.
-        $buyer = $student->asBuyer();
+        $buyer = $student->activeBuyer();
 
         [$urgentRequest, $recipientIds] = DB::transaction(function () use ($buyer, $validated) {
             $urgentRequest = UrgentRequest::raise(
@@ -117,6 +125,9 @@ class UrgentRequestController extends Controller
 
             return [$urgentRequest, $sellerIds];
         });
+
+        // Telegram: every matching seller hears about it straight away.
+        app(TelegramAlerts::class)->urgentRequestPosted($urgentRequest, $recipientIds);
 
         $matchedCount = count($recipientIds);
         $sellerWord = $matchedCount === 1 ? 'seller' : 'sellers';

@@ -174,6 +174,8 @@ class TrackOrderTest extends TestCase
     {
         $farah = $this->student('Farah Nadia', 'farah@student.uitm.edu.my', '2021778899');
         $farah->student->buyer()->delete();
+        // Seller only (19 December 2026): a student always keeps one role.
+        $farah->student->seller()->create(['qrCodePath' => 'qr/farah.png']);
 
         $this->actingAs($farah->refresh())
             ->get('/orders')
@@ -185,25 +187,24 @@ class TrackOrderTest extends TestCase
     }
 
     /**
-     * ...but placing an order DOES make them a buyer. This is the same rule
-     * that will make a student a seller when they publish a first item.
+     * ...and ordering does not make them one either (19 December 2026): a
+     * seller-only student turns buying on in their profile first.
      */
-    public function test_placing_a_first_order_creates_the_buyer_role(): void
+    public function test_a_seller_only_student_is_told_to_turn_buying_on(): void
     {
         $farah = $this->student('Farah Nadia', 'farah@student.uitm.edu.my', '2021778899');
         $farah->student->buyer()->delete();
+        $farah->student->seller()->create(['qrCodePath' => 'qr/farah.png']);
         $farah = $farah->refresh();
-
-        $this->assertFalse($farah->student->isBuyer());
 
         $item = $this->item();
 
         $this->actingAs($farah)
             ->post("/items/{$item->itemID}/order", ['orderQuantity' => 3])
-            ->assertSessionHas('status');
+            ->assertSessionHas('problem', 'Turn on buying in your profile to order.');
 
-        $this->assertTrue($farah->student->refresh()->isBuyer());
-        $this->assertSame(1, Order::count());
+        $this->assertFalse($farah->student->refresh()->isBuyer());
+        $this->assertSame(0, Order::count());
     }
 
     /*

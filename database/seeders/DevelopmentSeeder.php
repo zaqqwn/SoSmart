@@ -34,9 +34,8 @@ class DevelopmentSeeder extends Seeder
         $this->admin('Encik Rahman', 'rahman@uitm.edu.my', 'STAFF001');
 
         $aina   = $this->student('Aina Sofea', 'aina@student.uitm.edu.my', '2021456789', buyer: true, seller: true);
-        // Every verified student is a buyer from the moment they register, so
-        // there is no such thing as a seller-only student. buyer: true on all
-        // of them mirrors what RegisterController actually does.
+        // Since 19 December 2026 a student registers as Buy, Sell or Both and
+        // can switch later. The demo people all chose Buy or Both.
         $danish = $this->student('Danish Haikal', 'danish@student.uitm.edu.my', '2021334455', buyer: true, seller: true);
         $mei    = $this->student('Mei Ling', 'meiling@student.uitm.edu.my', '2022112233', buyer: true, seller: true);
         $arif   = $this->student('Arif Iskandar', 'arif@student.uitm.edu.my', '2022998877', buyer: true);
@@ -144,10 +143,12 @@ class DevelopmentSeeder extends Seeder
     private function report(): void
     {
         $this->command->newLine();
-        $this->command->info('  Seeded accounts — password for all: '.self::PASSWORD);
+        $this->command->info('  Seeded accounts (log in with the ID) — password for all: '.self::PASSWORD);
         $this->command->newLine();
 
-        foreach (User::orderBy('userID')->get() as $user) {
+        // Login is by ID only (19 December 2026), so the ID a presenter types
+        // is printed beside the name they know.
+        foreach (User::with('student', 'admin')->orderBy('userID')->get() as $user) {
             $roles = [];
 
             if ($user->isAdmin()) {
@@ -163,8 +164,9 @@ class DevelopmentSeeder extends Seeder
             }
 
             $this->command->line(sprintf(
-                '    %-30s %-10s %s',
-                $user->userEmail,
+                '    %-16s %-12s %-10s %s',
+                $user->userName,
+                $user->student?->matricNo ?? $user->admin?->staffID ?? '-',
                 $user->accountStatus,
                 implode(' + ', $roles) ?: '-'
             ));

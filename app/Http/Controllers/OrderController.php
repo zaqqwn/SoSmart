@@ -6,6 +6,7 @@ use App\Exceptions\ItemNotOrderable;
 use App\Models\Item;
 use App\Models\Order;
 use App\Models\Student;
+use App\Services\TelegramAlerts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -70,13 +71,15 @@ class OrderController extends Controller
         }
 
         /*
-         | Placing an order is what makes you a buyer. Registration already
-         | creates the row, so this is normally just a read — but a student who
-         | does not have one acquires it here, in the same way publishing a
-         | item will make them a seller. Buyer and Seller are {overlapping}
-         | subtypes: each role appears when the student first acts in it.
+         | Ordering needs buying switched on (19 December 2026). A student who
+         | chose Sell only, or turned buying off, is told where to turn it on
+         | rather than silently made a buyer.
          */
-        $buyer = $student->asBuyer();
+        $buyer = $student->activeBuyer();
+
+        if ($buyer === null) {
+            return back()->with('problem', 'Turn on buying in your profile to order.');
+        }
 
         $optionId = isset($validated['itemOptionID'])
             ? (int) $validated['itemOptionID']
@@ -103,6 +106,9 @@ class OrderController extends Controller
                 ->withErrors(['itemOptionID' => 'That option is no longer available. Choose again.'])
                 ->withInput();
         }
+
+        // Telegram (19 December 2026): tell the seller a new order is waiting.
+        app(TelegramAlerts::class)->newOrder($order);
 
         return redirect()
             ->route('orders.show', $order)
@@ -196,6 +202,8 @@ class OrderController extends Controller
             return back()->with('problem', 'This order can no longer be cancelled. Message the seller instead.');
         }
 
+        app(TelegramAlerts::class)->orderCancelled($order);
+
         return back()->with('status', 'Order cancelled.');
     }
 
@@ -216,6 +224,8 @@ class OrderController extends Controller
         } catch (RuntimeException $e) {
             return back()->with('problem', 'That order is not waiting for your confirmation.');
         }
+
+        app(TelegramAlerts::class)->orderCompleted($order);
 
         return back()->with('status', 'Thanks — order completed. You can leave a review now.');
     }

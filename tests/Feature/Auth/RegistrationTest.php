@@ -19,12 +19,14 @@ class RegistrationTest extends TestCase
     use RefreshDatabase;
 
     private array $valid = [
-        'userName'                => 'Aina Sofea',
-        'matricNo'             => '2021456789',
-        'userEmail'                => 'aina@student.uitm.edu.my',
+        'userName'              => 'Aina Sofea',
+        'matricNo'              => '2021456789',
         'userPass'              => 'secret1234',
         'userPass_confirmation' => 'secret1234',
+        'roleChoice'            => 'buy',
     ];
+
+    private const EMAIL = '2021456789@student.uitm.edu.my';
 
     public function test_registration_creates_user_student_and_buyer(): void
     {
@@ -32,16 +34,87 @@ class RegistrationTest extends TestCase
 
         $this->post('/register', $this->valid)->assertRedirect('/verify');
 
-        $user = User::where('userEmail', 'aina@student.uitm.edu.my')->first();
+        $user = User::where('userEmail', self::EMAIL)->first();
 
         $this->assertNotNull($user);
         $this->assertSame('Aina Sofea', $user->userName);
         $this->assertInstanceOf(Student::class, $user->student);
         $this->assertSame('2021456789', $user->student->matricNo);
         $this->assertInstanceOf(Buyer::class, $user->student->buyer);
-
-        // A student becomes a seller by publishing an item, not at sign-up.
         $this->assertNull($user->student->seller);
+    }
+
+    public function test_email_is_built_from_matric(): void
+    {
+        Mail::fake();
+
+        $this->post('/register', array_merge($this->valid, ['matricNo' => '2025123456']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('users', ['userEmail' => '2025123456@student.uitm.edu.my']);
+        Mail::assertSent(OtpMail::class, fn (OtpMail $mail) => $mail->hasTo('2025123456@student.uitm.edu.my'));
+    }
+
+    public function test_a_typed_email_is_ignored(): void
+    {
+        Mail::fake();
+
+        $this->post('/register', $this->valid + ['userEmail' => 'someone@gmail.com'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('users', ['userEmail' => self::EMAIL]);
+        $this->assertDatabaseMissing('users', ['userEmail' => 'someone@gmail.com']);
+    }
+
+    public function test_buy_creates_buyer_only(): void
+    {
+        Mail::fake();
+
+        $this->post('/register', $this->valid);
+
+        $student = User::where('userEmail', self::EMAIL)->first()->student;
+        $this->assertNotNull($student->buyer);
+        $this->assertNull($student->seller);
+    }
+
+    public function test_sell_creates_seller_without_qr_only(): void
+    {
+        Mail::fake();
+
+        $this->post('/register', array_merge($this->valid, ['roleChoice' => 'sell']))
+            ->assertRedirect('/verify');
+
+        $student = User::where('userEmail', self::EMAIL)->first()->student;
+        $this->assertNull($student->buyer);
+        $this->assertNotNull($student->seller);
+        $this->assertNull($student->seller->qrCodePath);
+    }
+
+    public function test_both_creates_both_rows(): void
+    {
+        Mail::fake();
+
+        $this->post('/register', array_merge($this->valid, ['roleChoice' => 'both']));
+
+        $student = User::where('userEmail', self::EMAIL)->first()->student;
+        $this->assertNotNull($student->buyer);
+        $this->assertNotNull($student->seller);
+    }
+
+    public function test_role_choice_is_required(): void
+    {
+        Mail::fake();
+
+        $without = $this->valid;
+        unset($without['roleChoice']);
+
+        $this->post('/register', $without)->assertSessionHasErrors([
+            'roleChoice' => 'Choose whether you want to buy, sell or both.',
+        ]);
+        $this->post('/register', array_merge($this->valid, ['roleChoice' => 'admin']))
+            ->assertSessionHasErrors('roleChoice');
+
+        $this->assertSame(0, User::count());
     }
 
     public function test_new_account_is_unverified_and_not_an_admin(): void
@@ -50,11 +123,11 @@ class RegistrationTest extends TestCase
 
         // Privileged fields submitted with the form must be discarded.
         $this->post('/register', $this->valid + [
-            'role'           => 'admin',
+            'role'          => 'admin',
             'accountStatus' => 'verified',
         ]);
 
-        $user = User::where('userEmail', 'aina@student.uitm.edu.my')->first();
+        $user = User::where('userEmail', self::EMAIL)->first();
 
         $this->assertSame('student', $user->role);
         $this->assertSame('unverified', $user->accountStatus);
@@ -67,7 +140,7 @@ class RegistrationTest extends TestCase
 
         $this->post('/register', $this->valid);
 
-        $user = User::where('userEmail', 'aina@student.uitm.edu.my')->first();
+        $user = User::where('userEmail', self::EMAIL)->first();
 
         $this->assertNotSame('secret1234', $user->userPass);
         $this->assertTrue(password_verify('secret1234', $user->userPass));
@@ -80,46 +153,20 @@ class RegistrationTest extends TestCase
         $this->post('/register', $this->valid);
 
         Mail::assertSent(OtpMail::class, function (OtpMail $mail) {
-            return $mail->hasTo('aina@student.uitm.edu.my')
+            return $mail->hasTo(self::EMAIL)
                 && strlen($mail->code) === EmailOtp::LENGTH
                 && ctype_digit($mail->code);
         });
     }
 
-    public function test_only_uitm_student_addresses_are_accepted(): void
-    {
-        Mail::fake();
-
-        foreach (['aina@gmail.com', 'aina@uitm.edu.my', 'aina@student.um.edu.my'] as $email) {
-            $this->post('/register', array_merge($this->valid, ['userEmail' => $email]))
-                ->assertSessionHasErrors('userEmail');
-        }
-
-        $this->assertSame(0, User::count());
-    }
-
-    public function test_the_domain_check_is_case_insensitive(): void
-    {
-        Mail::fake();
-
-        $this->post('/register', array_merge($this->valid, ['userEmail' => 'Aina@Student.UiTM.edu.my']))
-            ->assertSessionHasNoErrors();
-
-        // Stored lower case so the address has one canonical form.
-        $this->assertDatabaseHas('users', ['userEmail' => 'aina@student.uitm.edu.my']);
-    }
-
-    public function test_email_and_matric_number_must_be_unique(): void
+    public function test_matric_already_registered_is_rejected(): void
     {
         Mail::fake();
 
         $this->post('/register', $this->valid);
 
-        $this->post('/register', array_merge($this->valid, ['matricNo' => '2029999999']))
-            ->assertSessionHasErrors('userEmail');
-
-        $this->post('/register', array_merge($this->valid, ['userEmail' => 'other@student.uitm.edu.my']))
-            ->assertSessionHasErrors('matricNo');
+        $this->post('/register', array_merge($this->valid, ['userName' => 'Someone Else']))
+            ->assertSessionHasErrors(['matricNo' => 'That matric number is already registered.']);
 
         $this->assertSame(1, User::count());
     }
@@ -161,8 +208,7 @@ class RegistrationTest extends TestCase
 
         foreach ($names as $i => $name) {
             $this->post('/register', array_merge($this->valid, [
-                'userName'      => $name,
-                'userEmail'     => "student{$i}@student.uitm.edu.my",
+                'userName' => $name,
                 'matricNo' => '20200000'.str_pad((string) $i, 2, '0', STR_PAD_LEFT),
             ]))->assertSessionHasNoErrors();
         }
@@ -189,12 +235,11 @@ class RegistrationTest extends TestCase
         // A request that skips the browser entirely — the server must still
         // apply every rule the JavaScript applies.
         $this->post('/register', [
-            'userName'                  => 'Hacker 99',
-            'matricNo'             => '1',
-            'userEmail'                 => 'attacker@gmail.com',
+            'userName'              => 'Hacker 99',
+            'matricNo'              => '1',
             'userPass'              => 'abc',
             'userPass_confirmation' => 'abc',
-        ])->assertSessionHasErrors(['userName', 'matricNo', 'userEmail', 'userPass']);
+        ])->assertSessionHasErrors(['userName', 'matricNo', 'userPass', 'roleChoice']);
 
         $this->assertSame(0, User::count());
     }
@@ -203,7 +248,7 @@ class RegistrationTest extends TestCase
     {
         Mail::fake();
 
-        $this->post('/register', array_merge($this->valid, ['userEmail' => 'aina@gmail.com']));
+        $this->post('/register', array_merge($this->valid, ['matricNo' => '12']));
 
         $this->assertSame(0, User::count());
         $this->assertSame(0, Student::count());

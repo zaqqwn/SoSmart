@@ -31,14 +31,15 @@
         <form method="POST" action="{{ route('login.store') }}" style="margin-top: 24px;">
             @csrf
 
-            {{-- --- EMAIL --- --}}
+            {{-- --- STUDENT ID --- --}}
             <div class="form-group">
-                <label for="userEmail">Email</label>
-                <input type="email" id="userEmail" name="userEmail"
-                       class="input-field @error('userEmail') input-error @enderror"
-                       value="{{ old('userEmail') }}" autocomplete="email" data-autofocus required>
-                <span class="error-msg @error('userEmail') show @enderror" id="userEmailError">
-                    @error('userEmail'){{ $message }}@enderror
+                <label for="loginID">Student ID</label>
+                <input type="text" id="loginID" name="loginID"
+                       class="input-field @error('loginID') input-error @enderror"
+                       value="{{ old('loginID') }}" autocomplete="username" autocapitalize="characters"
+                       placeholder="2021456789" data-autofocus required>
+                <span class="error-msg @error('loginID') show @enderror" id="loginIDError">
+                    @error('loginID'){{ $message }}@enderror
                 </span>
             </div>
 

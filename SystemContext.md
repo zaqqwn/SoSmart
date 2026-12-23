@@ -2,8 +2,11 @@
 
 Last consolidated: **12 October 2026**
 Current phase: **CSP650 development**  
-Current verified result (15 December 2026, after removing Web Push and redesigning the Admin
-dashboard): **348 tests, 1,994 assertions, all passing; 67 routes (`route:list --except-vendor`)**
+Current verified result (19 December 2026, after matric-only registration, ID-only login, the
+required Telegram link, Buy / Sell / Both roles and the 11 Telegram alerts): **405 tests, 2,165 assertions; 404 pass and 1
+fails that already failed before this work (`FormErrorDisplayTest::test_a_failed_urgent_request_lists_each_problem_and_marks_the_category_cards`
+expects the hint "Sellers see this price and accept it as it is.", which the page no longer shows);
+75 routes (`route:list --except-vendor`)**
 
 This is the single authoritative project context for **SoSmart — Student Marketplace with Urgent
 Request System**. Read this file before changing the system. When implementation changes,
@@ -41,6 +44,47 @@ in `.env`, the `minishlink/web-push` package and the `push_subscriptions` table 
 drop it on their next visit. Sellers find new requests in **Available work** and its navigation
 count, which was always the guaranteed channel. Routes went from 70 to 67. The CSP650 report
 still describes push and in-system notifications; that clash is for the user to settle.
+
+**Supervisor review changes, 19 December 2026 (the user's decisions after consulting the
+supervisor and lecturer).** Spec: `docs/superpowers/specs/2026-12-19-registration-roles-telegram-design.md`;
+plan: `docs/superpowers/plans/2026-12-19-registration-roles-telegram.md`.
+- **Telegram notifications (required).** Without notifications a buyer forgets an order or a
+  seller misses one, and phones silence email, so a one-way SoSmart Telegram bot (BotFather)
+  messages students. Linking is required: after the email OTP and login, `EnsureStudentIsSetUp`
+  (middleware alias `setup`) sends any student without `users.telegramChatID` to **Connect
+  Telegram** (`/setup/telegram`). The student opens `t.me/<bot>?start=<code>`, taps Start, then
+  "I've pressed Start"; `App\Services\Telegram` reads `getUpdates` (no webhook, works on Laragon),
+  saves the chat id and sends a welcome. Profile shows "Telegram connected" with **Send test
+  message**. A 403 from Telegram (bot blocked) clears the chat id, so the student links again.
+  `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_REQUIRED` (default true; only
+  `phpunit.xml` turns it off).
+  Live check 19 December 2026: the user created the bot, linked a real phone through Connect
+  Telegram, and the welcome message arrived.
+- **Telegram alerts (phase 2, the user chose all 11, 19 December 2026).** `App\Services\TelegramAlerts`
+  (singleton) words each alert as one line plus a link to the order page. To the seller: new
+  order; buyer uploaded a receipt; buyer cancelled; buyer confirmed received; new matching urgent
+  request (every matched seller). To the buyer: order accepted (pay now); declined; payment
+  verified; receipt rejected; marked delivered (confirm received); urgent request accepted.
+  Controllers call it only after the action succeeded; messages are queued and sent in
+  `app()->terminating`, after the response, so a slow or down Telegram never slows or blocks an
+  action, and each alert is sent once. Unlinked students are skipped. Timed reminders ("still not
+  paid after N minutes") are not built: they need the scheduler. Note: links use `APP_URL`
+  (`http://sosmart.test` locally), which a phone cannot open unless the site is served publicly.
+  Live check 19 December 2026: the user linked three accounts to Telegram and every account
+  received its alerts while running the order flow. Hosting is planned for later.
+- **Matric-only registration.** The email field is gone: the address is always
+  `<matricNo>@student.uitm.edu.my`, shown live under the matric field, and the OTP goes there.
+- **ID-only login.** Students type their matric number, admins their staff ID (`loginID` field).
+- **Buy / Sell / Both.** Registration asks "I want to: Buy / Sell / Both" (`roleChoice`). Buy
+  creates a `buyers` row; Sell creates a `sellers` row without a QR; Both creates both. After
+  Telegram, a Sell student must add the DuitNow QR on **Set up selling** (`/setup/selling`) or
+  choose "I only want to buy"; Both is offered the step once and may skip it. Profile has
+  **Buying** and **Selling** switches (`buyers.buyerActive`, `sellers.sellerActive`): one role must
+  stay on, and a role cannot be turned off with unfinished orders (or, for buying, a live urgent
+  request). Turning selling off hides the seller's items and urgent work; turning it on brings
+  them back. Ordering and posting a request need buying on; they no longer create a buyer row
+  silently. Past orders stay viewable. Viva line: a Student is a Buyer, a Seller or both, never
+  neither ({overlapping, complete}), and roles change without deleting history.
 
 The current code and migrations are authoritative for executable details. Files in `docs/`
 that predate implementation are design references, try to make the system look as similar as the web-prototype.
@@ -154,6 +198,11 @@ To rehearse UC01/UC02 with a real student email (added 15 December 2026), run
 and every order, payment, review and urgent request stays attached, so seller ratings survive.
 The account behind 2025140555 (user 8) was parked as `parked1-` on 15 December 2026.
 `php artisan sosmart:mail-test <address>` checks SMTP on its own.
+
+Telegram for a demo (19 December 2026): link one account through Connect Telegram on your own
+phone, then `php artisan sosmart:link-demo-telegram --from=<that matric>` links every student
+account to the same chat (or pass a numeric chat id). Local/testing only. The seeder report now
+prints each seeded name beside the ID to log in with.
 
 Before a demonstration (added 15 December 2026), `php artisan sosmart:reset-demo` wipes every
 item, option, order, payment, review and urgent request, deletes item photos and receipt files,
@@ -604,18 +653,21 @@ users.userID = admins.adminID
 So each subclass table has one key column that is both its PK and its FK (shown as "PK, FK" on
 the ERD); there is no separate `userID` column on `students` or `admins`.
 
-Registration creates `users`, `students`, and `buyers` together. Uploading a DuitNow QR from
-UC04 creates the `sellers` row. Admins have no `students` row, so they cannot buy or sell.
-A student may be both Buyer and Seller; the specialization is overlapping.
+Registration creates `users` and `students` together, plus `buyers` for Buy or Both and a
+`sellers` row without a QR for Sell or Both (19 December 2026). A buyer becomes a seller later by
+uploading a DuitNow QR (UC06); a seller becomes a buyer with Profile > Start buying. Admins have no
+`students` row, so they cannot buy or sell. The specialization is overlapping and complete: a
+student is always a Buyer, a Seller or both, and `buyerActive` / `sellerActive` switch a role off
+without deleting its row.
 
 ### Tables and columns
 
 | Table | Final columns |
 |---|---|
-| `users` | `userID` PK; `userName`; `userEmail` UNIQUE; `userVerifiedAt` NULL; `userPass` (hashed; `User::$authPasswordName`); `role` enum(student,admin) default student; `accountStatus` enum(unverified,verified,suspended) default unverified; `remember_token` NULL |
+| `users` | `userID` PK; `userName`; `userEmail` UNIQUE; `userVerifiedAt` NULL; `userPass` (hashed; `User::$authPasswordName`); `role` enum(student,admin) default student; `accountStatus` enum(unverified,verified,suspended) default unverified; `telegramChatID` VARCHAR(32) NULL, not unique (19 Dec 2026); `remember_token` NULL |
 | `students` | `studentID` PK/FK → users.userID CASCADE; `matricNo` VARCHAR(15) UNIQUE |
-| `buyers` | `buyerID` PK/FK → students.studentID CASCADE; `defaultLocation` NULL; `deliveryNotes` NULL |
-| `sellers` | `sellerID` PK/FK → students.studentID CASCADE; `qrCodePath` NULL; `isAvailable` BOOLEAN default true |
+| `buyers` | `buyerID` PK/FK → students.studentID CASCADE; `defaultLocation` NULL; `deliveryNotes` NULL; `buyerActive` BOOLEAN default true (19 Dec 2026) |
+| `sellers` | `sellerID` PK/FK → students.studentID CASCADE; `qrCodePath` NULL; `isAvailable` BOOLEAN default true; `sellerActive` BOOLEAN default true (19 Dec 2026) |
 | `admins` | `adminID` PK/FK → users.userID CASCADE; `staffID` VARCHAR(50) UNIQUE |
 | `categories` | `categoryID` PK; `categoryName` VARCHAR(100); `categorySlug` VARCHAR(100) UNIQUE; `categoryIcon` VARCHAR(50) NULL; `categoryType` enum(service,product) default service |
 | `items` | `itemID` PK; `sellerID` FK → sellers CASCADE; `categoryID` FK → categories RESTRICT; `itemTitle` VARCHAR(150); `itemDesc`; `itemPrice` DECIMAL(8,2); `itemPriceUnit` VARCHAR(30) NULL; `itemImage` NULL; `availabilityStatus` enum(available,unavailable) default available; `moderationStatus` enum(visible,removed) default visible; `itemDeletedAt` TIMESTAMP NULL (seller soft delete; `Item::DELETED_AT`) |
@@ -681,18 +733,25 @@ Meaningful times have explicit names: `userVerifiedAt`, `orderDate`, `orderDeliv
 
 ### Registration, OTP, and login
 
-- Registration normalizes email to lowercase.
+- Registration asks for name, matric number, password and Buy / Sell / Both; there is no email
+  field. The email is `<matricNo>@student.uitm.edu.my` (19 December 2026); any posted
+  `userEmail` is ignored.
 - Name: letters/marks/spaces and selected name punctuation; no digits.
 - Matric number: exactly 10 digits at validation time and unique.
-- Email: valid, unique, and ends with `@student.uitm.edu.my`.
+- `roleChoice`: required, one of buy, sell, both.
 - Password: at least eight characters with at least one letter and one number; confirmation must match.
-- Registration creates user + student + buyer atomically.
+- Registration creates user + student + the chosen role rows atomically.
 - OTP is six digits, generated with `random_int`, stored hashed in cache for 10 minutes, and
   destroyed after success or five wrong attempts.
 - Successful OTP verification redirects to login with “Account verified. You may log in.”;
   it does not auto-login.
+- Login is by ID only (`loginID`): ten digits look up `students.matricNo`, anything else
+  `admins.staffID`. One message ("Those details do not match our records.") covers an unknown ID
+  and a wrong password. An email is not accepted.
 - Login uses no remember-me option, regenerates the session ID, blocks suspended accounts,
   and redirects unverified accounts back to OTP.
+- After login, `EnsureStudentIsSetUp` sends a student to Connect Telegram (no chat id) and then to
+  Set up selling (no usable role) before any marketplace page.
 - `EnsureAccountIsActive` rechecks account status on every protected request, so a suspended
   current session is removed on its next request.
 - Successful login redirects students to `/browse` and administrators to the dashboard at `/admin`.
@@ -904,6 +963,9 @@ a consistent visual anchor.
   and the accepting seller lands on the generated order (also in **Incoming orders**).
 - There is no notification setting. Web Push for new matching urgent requests was removed on
   15 December 2026 (top of file).
+- **Telegram (19 December 2026):** every student links the SoSmart bot before using the
+  marketplace (top of file). Eleven order and request events send a Telegram alert (top of file,
+  "Telegram alerts").
 
 ### Urgent Request design
 
@@ -1014,6 +1076,8 @@ Apply these consistently in new controllers:
 | Manual receipt confirmation | Seller marks Delivered; buyer confirms Received. The planned 60-minute fallback prevents indefinite stalling but requires a real scheduler before it is promised in UI. |
 | Urgent request category via items | A seller's offered categories already exist through items, so another seller-category join table would duplicate data. |
 | No phone push | Web Push was removed on 15 December 2026: background delivery on Android was never reliable, and the Available work feed with its navigation count was always the guaranteed way a seller finds new requests. |
+| Telegram bot, required | Supervisor review (19 Dec 2026): students forget orders without a reminder and phones silence email. Telegram bots are free and students already live in Telegram; WhatsApp's official API needs Meta business verification and per-message fees. Linking is required so every student can be reached. `getUpdates` polling instead of a webhook needs no public URL. |
+| Buy / Sell / Both, switchable | Lecturer's question (19 Dec 2026): a student who only wants to sell should not have to be a buyer. Roles are chosen at registration and switched on the profile; a flag, not a delete, because orders and reviews point at the role rows. |
 | No in-app notification inbox | Every event already appears on the page where the user acts on it (Available work, request page, Incoming orders), so a separate inbox duplicated information and added a use case without a new user goal. |
 | Seller soft delete | Stamping `itemDeletedAt` lets a seller permanently withdraw any item while every order keeps an intact record of what was bought; a hard delete was impossible once an item had sold. |
 | Fixed buyer price, first seller accepts | In a five-minute urgent request the buyer wants help fast, not a comparison task; one price that sellers accept as it is gives both sides one decision each, and removed a whole table (`broadcast_responses`) and a use case. |
@@ -1084,12 +1148,16 @@ every route group with its use case(s), so it doubles as the traceability index 
 | UC32 | View Order and Payment | Admin | `AdminTransactionController` |
 | UC33 | View Urgent Request Details | Admin | `AdminUrgentRequestMonitorController` |
 
-Phone notifications (Web Push) were removed from the system on 15 December 2026.
+Phone notifications (Web Push) were removed from the system on 15 December 2026. Telegram
+linking, matric-only registration, ID-only login and Buy / Sell / Both (19 December 2026) are not
+yet in the use-case inventory, SSDs, ADs or the report; that is phase 3 of the plan.
 
 `include` means always; `extend` means optional/conditional.
 
 ### Next build order
 
+0. Phase 3 for the 19 December 2026 changes: the report, use cases, SSDs, ADs and ERD
+   (Telegram link and alerts, matric-only registration, ID-only login, Buy / Sell / Both).
 1. Review Buyer 06 Confirm Order because its extra confirmation screen changes the current UC10 Place Order
    direct-submit flow; do not introduce it as a silent styling change.
 2. Continue visual alignment through the remaining use cases; when a prototype sketch is absent,
@@ -2021,6 +2089,9 @@ Focused UC19 + login redirect regression: **20 tests, 148 assertions**.
 | `ModerateMarketplaceContentTest` | UC18 admin gate, 10-row item pagination, item/review tombstones, rating, urgent request targeting, category CRUD and stale actions | 14 |
 | `MonitorTransactionsTest` | UC19 dashboard KPIs, exact totals, order/payment filters, effective urgent request expiry, private evidence and read-only boundaries | 11 |
 | `SystemRegressionTest` | malformed input, suspended sellers, replacement-file safety | 7 |
+| `TelegramLinkTest` | (19 Dec 2026) Connect Telegram gate, admin exempt, link code and URL, getUpdates linking, codes kept for other students, offset confirmation, Telegram down, blocked bot clears the chat, Profile test message, demo link command | 15 |
+| `TelegramAlertsTest` | (19 Dec 2026) each of the 11 alerts reaches the right person with the right words and a link, matched sellers only, refused actions and unlinked students send nothing, one send per event across requests, Telegram down does not stop an order | 16 |
+| `SwitchRolesTest` | (19 Dec 2026) Set up selling for Sell-only students, QR upload, buy instead, Both may skip, last-role and unfinished-order rules, live request blocks stop buying, stopped seller hidden from Home and urgent work, start again, seller-only cannot order/post, item page notice | 18 |
 | Feature + Unit example smoke tests | base application | 2 |
 
 Browser checks have covered auth, Buyer Home, category/search results, profile, buyer orders,

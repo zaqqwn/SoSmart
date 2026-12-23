@@ -374,6 +374,11 @@ class ItemController extends Controller
                 'Add your DuitNow QR before you list anything. Buyers need it to pay you.');
         }
 
+        if (! $seller->sellerActive) {
+            return redirect()->route('profile.edit')->with('problem',
+                'Turn on selling in your profile before you list anything.');
+        }
+
         return $seller;
     }
 

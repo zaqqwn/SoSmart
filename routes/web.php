@@ -17,6 +17,8 @@ use App\Http\Controllers\ItemController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SetupSellingController;
+use App\Http\Controllers\TelegramLinkController;
 use App\Http\Controllers\ReviewController;
 // Aliased: there are two ItemController classes, one for browsing and one
 // for the seller's own items.
@@ -77,7 +79,20 @@ Route::middleware('guest')->group(function () {
  | Every screen from here on - orders, payments, reviews, urgent requests - belongs
  | inside this group.
  */
+/*
+ | Setting up (19 December 2026). Outside the `setup` gate, because the gate
+ | sends an unfinished student here.
+ */
 Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/setup/telegram', [TelegramLinkController::class, 'show'])->name('setup.telegram');
+    Route::post('/setup/telegram/check', [TelegramLinkController::class, 'check'])
+        ->middleware('throttle:20,1')->name('setup.telegram.check');
+    Route::get('/setup/selling', [SetupSellingController::class, 'show'])->name('setup.selling');
+    Route::post('/setup/selling', [SetupSellingController::class, 'store'])->name('setup.selling.store');
+    Route::post('/setup/selling/buy-instead', [SetupSellingController::class, 'buyInstead'])->name('setup.selling.buy-instead');
+});
+
+Route::middleware(['auth', 'active', 'setup'])->group(function () {
     // There is no in-app notification inbox and no phone notifications: every
     // event shows on the page where the user acts on it.
 
@@ -112,6 +127,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::post('/profile/qr', [ProfileController::class, 'updateQr'])->name('profile.qr');
     Route::post('/profile/availability', [ProfileController::class, 'updateAvailability'])->name('profile.availability');
+    Route::post('/profile/roles/buying', [ProfileController::class, 'toggleBuying'])->name('profile.roles.buying');
+    Route::post('/profile/roles/selling', [ProfileController::class, 'toggleSelling'])->name('profile.roles.selling');
+    Route::post('/profile/telegram/test', [TelegramLinkController::class, 'test'])
+        ->middleware('throttle:5,1')->name('profile.telegram.test');
 
     /*
      | UC18 Manage Product and Service — the seller's own items: UC18a Add

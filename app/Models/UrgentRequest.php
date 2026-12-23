@@ -263,7 +263,7 @@ class UrgentRequest extends Model
 
     public function scopeMatchingSeller(Builder $query, Seller $seller): Builder
     {
-        if (! $seller->isAvailable) {
+        if (! $seller->isAvailable || ! $seller->sellerActive) {
             return $query->whereRaw('1 = 0');
         }
 

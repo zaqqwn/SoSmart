@@ -92,7 +92,10 @@ class Student extends Model
      */
     public function asBuyer(): Buyer
     {
-        return $this->buyer()->firstOrCreate([]);
+        $buyer = $this->buyer()->firstOrCreate([]);
+        $this->setRelation('buyer', $buyer);
+
+        return $buyer;
     }
 
     /**
@@ -109,6 +112,101 @@ class Student extends Model
      */
     public function asSeller(): Seller
     {
-        return $this->seller()->firstOrCreate([]);
+        $seller = $this->seller()->firstOrCreate([]);
+        $this->setRelation('seller', $seller);
+
+        return $seller;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Switching roles (19 December 2026)
+    |--------------------------------------------------------------------------
+    | A student is always a buyer, a seller or both ({overlapping, complete}),
+    | chosen at registration and switchable on the profile. Turning a role off
+    | keeps its row, because past orders and reviews point at it; the flag only
+    | stops new activity. Two rules guard every switch-off: one role must stay
+    | on, and nobody walks away from an unfinished order.
+    */
+
+    /** The buyer row, if this student currently buys. */
+    public function activeBuyer(): ?Buyer
+    {
+        $buyer = $this->buyer;
+
+        return $buyer !== null && $buyer->buyerActive ? $buyer : null;
+    }
+
+    /** The seller row, if this student currently sells (QR on file). */
+    public function activeSeller(): ?Seller
+    {
+        $seller = $this->seller;
+
+        return $seller !== null && $seller->sellerActive && $seller->qrCodePath !== null ? $seller : null;
+    }
+
+    /** Has at least one usable role. EnsureStudentIsSetUp checks this. */
+    public function hasActiveRole(): bool
+    {
+        return $this->activeBuyer() !== null || $this->activeSeller() !== null;
+    }
+
+    /** Why buying cannot be turned off now, or null when it can. */
+    public function stopBuyingBlockReason(): ?string
+    {
+        if ($this->activeSeller() === null) {
+            return 'You need to keep buying or selling on.';
+        }
+
+        if (Order::where('buyerID', $this->studentID)->open()->exists()) {
+            return 'Finish your open orders as a buyer first.';
+        }
+
+        if (UrgentRequest::where('buyerID', $this->studentID)->live()->exists()) {
+            return 'Wait for your urgent request to end first.';
+        }
+
+        return null;
+    }
+
+    /** Why selling cannot be turned off now, or null when it can. */
+    public function stopSellingBlockReason(): ?string
+    {
+        if ($this->activeBuyer() === null) {
+            return 'You need to keep buying or selling on.';
+        }
+
+        if (Order::where('sellerID', $this->studentID)->open()->exists()) {
+            return 'Finish your open orders as a seller first.';
+        }
+
+        return null;
+    }
+
+    public function startBuying(): Buyer
+    {
+        $buyer = $this->asBuyer();
+        $buyer->update(['buyerActive' => true]);
+
+        // A loaded relation would still say "no buyer" for the rest of this request.
+        $this->setRelation('buyer', $buyer);
+
+        return $buyer;
+    }
+
+    public function stopBuying(): void
+    {
+        $this->buyer?->update(['buyerActive' => false]);
+    }
+
+    /** Only a seller with a QR on file can sell; the caller checks that. */
+    public function startSelling(): void
+    {
+        $this->seller?->update(['sellerActive' => true]);
+    }
+
+    public function stopSelling(): void
+    {
+        $this->seller?->update(['sellerActive' => false]);
     }
 }

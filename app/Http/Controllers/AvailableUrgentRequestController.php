@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\UrgentRequest;
 use App\Models\Seller;
+use App\Models\UrgentRequest;
+use App\Services\TelegramAlerts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -57,7 +58,10 @@ class AvailableUrgentRequestController extends Controller
                 ->with('problem', $exception->getMessage());
         }
 
-        // The buyer sees "Accepted" on their request page, linked to this order.
+        // The buyer sees "Accepted" on their request page, linked to this order,
+        // and hears it on Telegram.
+        app(TelegramAlerts::class)->urgentRequestAccepted($order);
+
         return redirect()
             ->route('selling.orders.show', $order)
             ->with('status', 'Request accepted. Wait for the buyer to pay RM'.$order->agreedPrice.'.');

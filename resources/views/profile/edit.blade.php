@@ -88,6 +88,63 @@
         </form>
     </section>
 
+    {{-- ================= BUYING AND SELLING (19 December 2026) =================
+         A student is always a buyer, a seller or both. Each switch says why it
+         cannot move when an unfinished order or the last-role rule holds it. --}}
+    <section class="panel">
+        <h2>@include('partials.ui-icon', ['name' => 'users']) Buying and selling</h2>
+
+        <div class="role-switches">
+            @foreach ([
+                ['Buying', $buying, $stopBuyingReason, 'profile.roles.buying', 'Order items and post urgent requests.'],
+                ['Selling', $selling, $stopSellingReason, 'profile.roles.selling', 'List items and take urgent requests.'],
+            ] as [$roleName, $roleOn, $roleBlock, $roleRoute, $roleWhat])
+                <div class="role-switch {{ $roleOn ? 'is-on' : '' }}">
+                    <div>
+                        <p class="role-switch-name">
+                            {{ $roleName }}
+                            <span class="role-switch-state">{{ $roleOn ? 'On' : 'Off' }}</span>
+                        </p>
+                        <p class="field-hint">{{ $roleWhat }}</p>
+                        @if ($roleBlock)
+                            <p class="field-hint role-switch-block">{{ $roleBlock }}</p>
+                        @endif
+                    </div>
+
+                    @if ($roleName === 'Selling' && ! $roleOn && ! $seller?->qrCodePath)
+                        <a href="#qr_code" class="btn btn-secondary">Add QR to sell</a>
+                    @else
+                        <form method="POST" action="{{ route($roleRoute) }}">
+                            @csrf
+                            <button type="submit" class="btn {{ $roleOn ? 'btn-secondary' : 'btn-primary' }}"
+                                    @disabled($roleBlock)>
+                                {{ $roleOn ? 'Stop '.strtolower($roleName) : 'Start '.strtolower($roleName) }}
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    </section>
+
+    {{-- ================= TELEGRAM (19 December 2026) ================= --}}
+    <section class="panel">
+        <h2>@include('partials.ui-icon', ['name' => 'bell']) Notifications</h2>
+
+        @if ($user->telegramChatID)
+            <p class="qr-status">Telegram connected</p>
+            <p class="field-hint">SoSmart sends your order and request updates to your Telegram.</p>
+
+            <form method="POST" action="{{ route('profile.telegram.test') }}" style="margin-top: 14px;">
+                @csrf
+                <button type="submit" class="btn btn-secondary">@include('partials.ui-icon', ['name' => 'send']) Send test message</button>
+            </form>
+        @else
+            <p class="field-hint">Telegram is not connected.</p>
+            <a href="{{ route('setup.telegram') }}" class="btn btn-primary" style="margin-top: 14px;">Connect Telegram</a>
+        @endif
+    </section>
+
     {{-- ================= SELLING ================= --}}
     <section class="panel">
         <h2>@include('partials.ui-icon', ['name' => 'store']) Selling</h2>

@@ -18,10 +18,23 @@ class Buyer extends Model
 
     public $incrementing = false;
 
+    /** Matches the column default, so a buyer made in memory is active too. */
+    protected $attributes = [
+        'buyerActive' => true,
+    ];
+
     protected $fillable = [
         'defaultLocation',
         'deliveryNotes',
+        'buyerActive',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'buyerActive' => 'boolean',
+        ];
+    }
 
     /*
     |--------------------------------------------------------------------------

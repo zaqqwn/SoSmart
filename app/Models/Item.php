@@ -123,6 +123,8 @@ class Item extends Model
     {
         return $query->where('availabilityStatus', 'available')
             ->where('moderationStatus', 'visible')
+            // A seller who turned selling off keeps their items, hidden.
+            ->whereHas('seller', fn (Builder $seller) => $seller->where('sellerActive', true))
             ->whereHas('seller.user', fn (Builder $user) => $user->where('accountStatus', 'verified'));
     }
 
@@ -193,7 +195,7 @@ class Item extends Model
             return self::REFUSED_WITHDRAWN;
         }
 
-        if (! $this->seller->user->isVerified()) {
+        if (! $this->seller->sellerActive || ! $this->seller->user->isVerified()) {
             return self::REFUSED_SELLER_UNAVAILABLE;
         }
 

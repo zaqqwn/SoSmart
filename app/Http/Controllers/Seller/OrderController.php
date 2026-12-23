@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Seller;
 use App\Models\Student;
+use App\Services\TelegramAlerts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -108,6 +109,8 @@ class OrderController extends Controller
             return back()->with('problem', 'That order is no longer waiting to be accepted.');
         }
 
+        app(TelegramAlerts::class)->orderAccepted($order);
+
         return back()->with('status',
             'Accepted. '.$order->buyer->user->userName.' can now pay you '.$order->displayTotal().'.');
     }
@@ -122,6 +125,8 @@ class OrderController extends Controller
             return back()->with('problem', 'That order can no longer be declined.');
         }
 
+        app(TelegramAlerts::class)->orderDeclined($order);
+
         return back()->with('status', 'Order declined. Nothing has been charged.');
     }
 
@@ -135,6 +140,8 @@ class OrderController extends Controller
             return back()->with('problem',
                 'Only an order that is in progress can be marked delivered. Payment has to clear first.');
         }
+
+        app(TelegramAlerts::class)->orderDelivered($order);
 
         return back()->with('status',
             'Marked as delivered. '.$order->buyer->user->userName.' has '

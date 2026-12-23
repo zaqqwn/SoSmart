@@ -55,6 +55,6 @@ class EnsureAccountIsActive
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->withErrors(['userEmail' => $reason]);
+        return redirect()->route('login')->withErrors(['loginID' => $reason]);
     }
 }

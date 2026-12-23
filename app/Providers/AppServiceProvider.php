@@ -14,7 +14,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One per request, so every alert a page triggers is sent once,
+        // after the response (TelegramAlerts).
+        $this->app->singleton(\App\Services\TelegramAlerts::class);
     }
 
     /**
@@ -57,6 +59,14 @@ class AppServiceProvider extends ServiceProvider
 
             $view->with('sellingActionCount', $request->attributes->get('sellingActionCount'));
             $view->with('buyerOpenOrderCount', $request->attributes->get('buyerOpenOrderCount'));
+
+            // Buy / Sell / Both (19 December 2026): a tab shows once the
+            // student has that role at all, so a role turned off still leads
+            // to its past orders. A student who never sold sees no Selling tab;
+            // they start selling from their profile.
+            $student = $request->user()?->student;
+            $view->with('navBuying', $student?->buyer !== null);
+            $view->with('navSelling', $student?->seller !== null);
             $view->with('urgentRequestOpportunityCount', $request->attributes->get('urgentRequestOpportunityCount'));
         });
     }

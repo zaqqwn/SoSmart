@@ -4,14 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Student;
+use App\Services\TelegramAlerts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
-use Throwable;
 use Illuminate\View\View;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * UC13 Make Payment - create(), store()  (the buyer's side)
@@ -120,6 +121,8 @@ class PaymentController extends Controller
         if ($oldPath) {
             Storage::disk(self::DISK)->delete($oldPath);
         }
+
+        app(TelegramAlerts::class)->paymentUploaded($order);
 
         return redirect()
             ->route('orders.show', $order)

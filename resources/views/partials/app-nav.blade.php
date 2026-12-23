@@ -43,6 +43,7 @@
                     Home
                 </a>
 
+                @if ($navBuying)
                 <a href="{{ route('orders.index') }}"
                    class="main-nav-link @if (request()->routeIs('orders.*', 'payments.*')) is-active @endif"
                    @if (request()->routeIs('orders.*', 'payments.*')) aria-current="page" @endif>
@@ -55,6 +56,7 @@
                         </span>
                     @endif
                 </a>
+                @endif
 
                 <a href="{{ route('urgent-requests.index') }}"
                    class="main-nav-link urgent-request-link @if (request()->routeIs('urgent-requests.*')) is-active @endif"
@@ -69,6 +71,7 @@
                     @endif
                 </a>
 
+                @if ($navSelling)
                 <a href="{{ route('selling.index') }}"
                    class="main-nav-link @if (request()->routeIs('selling.*')) is-active @endif"
                    @if (request()->routeIs('selling.*')) aria-current="page" @endif>
@@ -78,6 +81,7 @@
                         <span class="nav-count" aria-label="{{ $sellingActionCount }} orders need your attention">{{ $sellingActionCount }}</span>
                     @endif
                 </a>
+                @endif
 
                 {{-- Phone only: the fifth tab. On desktop the name in the
                      user box is the way to the profile, so this is hidden. --}}

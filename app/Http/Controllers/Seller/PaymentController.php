@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
+use App\Services\TelegramAlerts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -51,6 +52,10 @@ class PaymentController extends Controller
         } catch (RuntimeException $e) {
             return back()->with('problem', 'This order or receipt changed while the page was open. Check the latest receipt below before reviewing it.');
         }
+
+        $approve
+            ? app(TelegramAlerts::class)->paymentVerified($order)
+            : app(TelegramAlerts::class)->paymentRejected($order);
 
         return redirect()->route('selling.orders.show', $order)->with('status', $approve
             ? 'Payment verified. The order is now in progress; you can start the work.'

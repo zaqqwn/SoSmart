@@ -25,14 +25,14 @@
 
         <h1>Create your account</h1>
         <p class="page-intro">
-            Open to UiTM students. We will email you a six-digit code to confirm the address
-            belongs to you.
+            Open to UiTM students. Enter your matric number and we will email a six-digit code
+            to your UiTM student address.
         </p>
 
         <form method="POST" action="{{ route('register.store') }}" style="margin-top: 28px;">
             @csrf
 
-            @include('partials.error-summary', ['fields' => ['userName', 'matricNo', 'userEmail', 'userPass', 'userPass_confirmation']])
+            @include('partials.error-summary', ['fields' => ['userName', 'matricNo', 'roleChoice', 'userPass', 'userPass_confirmation']])
 
             {{-- --- FULL NAME --- --}}
             <div class="form-group">
@@ -44,7 +44,7 @@
                 </span>
             </div>
 
-            {{-- --- MATRIC NUMBER --- --}}
+            {{-- --- MATRIC NUMBER (the email is built from it) --- --}}
             <div class="form-group">
                 <label for="matricNo">
                     Matric number <span class="label-hint">(10 digits)</span>
@@ -52,23 +52,39 @@
                 <input type="text" id="matricNo" name="matricNo"
                        class="input-field @error('matricNo') input-error @enderror"
                        value="{{ old('matricNo') }}" inputmode="numeric" maxlength="10"
-                       placeholder="2021456789" required>
-                <span class="error-msg @error('matricNo') show @enderror" id="matric_noError">
+                       placeholder="2021456789" autocomplete="username" required>
+                <span class="error-msg @error('matricNo') show @enderror" id="matricNoError">
                     @error('matricNo'){{ $message }}@enderror
                 </span>
+                <p class="email-preview" id="emailPreview" aria-live="polite">
+                    Your code goes to <strong><span data-email-matric>{{ old('matricNo') ?: 'your matric' }}</span>@student.uitm.edu.my</strong>
+                </p>
             </div>
 
-            {{-- --- EMAIL --- --}}
-            <div class="form-group">
-                <label for="userEmail">UiTM student email</label>
-                <input type="email" id="userEmail" name="userEmail"
-                       class="input-field @error('userEmail') input-error @enderror"
-                       value="{{ old('userEmail') }}" autocomplete="email"
-                       placeholder="name@student.uitm.edu.my" required>
-                <span class="error-msg @error('userEmail') show @enderror" id="userEmailError">
-                    @error('userEmail'){{ $message }}@enderror
+            {{-- --- WHAT THEY WANT TO DO: a student is a buyer, a seller or both --- --}}
+            <fieldset id="roleChoice" class="form-group role-choice @error('roleChoice') has-error @enderror">
+                <legend>I want to</legend>
+                <div class="role-choice-grid">
+                    @foreach ([
+                        'buy'  => ['Buy', 'Order from other students'],
+                        'sell' => ['Sell', 'Offer your goods or services'],
+                        'both' => ['Both', 'Buy and sell'],
+                    ] as $roleValue => [$roleTitle, $roleHint])
+                        <label class="role-choice-card">
+                            <input type="radio" name="roleChoice" value="{{ $roleValue }}"
+                                   @checked(old('roleChoice') === $roleValue) required>
+                            <span>
+                                <strong>{{ $roleTitle }}</strong>
+                                <small>{{ $roleHint }}</small>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                <span class="error-msg @error('roleChoice') show @enderror" id="roleChoiceError">
+                    @error('roleChoice'){{ $message }}@enderror
                 </span>
-            </div>
+                <p class="label-hint role-choice-note">You can change this later in your profile.</p>
+            </fieldset>
 
             {{-- --- PASSWORD AND CONFIRMATION --- --}}
             @include('partials.password-field', [

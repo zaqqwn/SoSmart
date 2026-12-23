@@ -40,7 +40,7 @@ class LoginTest extends TestCase
         $user = $this->student();
 
         $this->post('/login', [
-            'userEmail'    => 'aina@student.uitm.edu.my',
+            'loginID'  => '2021456789',
             'userPass' => 'secret1234',
         ])->assertRedirect('/browse');
 
@@ -64,7 +64,7 @@ class LoginTest extends TestCase
         $this->get('/browse')->assertRedirect('/login');
 
         $this->post('/login', [
-            'userEmail' => 'rahman@uitm.edu.my',
+            'loginID'  => 'STAFF001',
             'userPass' => 'secret1234',
         ])->assertRedirect('/admin');
 
@@ -76,9 +76,9 @@ class LoginTest extends TestCase
         $this->student();
 
         $this->post('/login', [
-            'userEmail'    => 'aina@student.uitm.edu.my',
+            'loginID'  => '2021456789',
             'userPass' => 'wrong-password',
-        ])->assertSessionHasErrors('userEmail');
+        ])->assertSessionHasErrors('loginID');
 
         $this->assertGuest();
     }
@@ -88,19 +88,19 @@ class LoginTest extends TestCase
         $this->student();
 
         $unknown = $this->post('/login', [
-            'userEmail'    => 'nobody@student.uitm.edu.my',
+            'loginID'  => '2099999999',
             'userPass' => 'secret1234',
-        ])->assertSessionHasErrors('userEmail');
+        ])->assertSessionHasErrors('loginID');
 
         $wrongPassword = $this->from('/login')->post('/login', [
-            'userEmail'    => 'aina@student.uitm.edu.my',
+            'loginID'  => '2021456789',
             'userPass' => 'wrong-password',
-        ])->assertSessionHasErrors('userEmail');
+        ])->assertSessionHasErrors('loginID');
 
         // Identical wording, so a stranger cannot enumerate valid addresses.
         $this->assertSame(
-            $unknown->getSession()->get('errors')->first('userEmail'),
-            $wrongPassword->getSession()->get('errors')->first('userEmail'),
+            $unknown->getSession()->get('errors')->first('loginID'),
+            $wrongPassword->getSession()->get('errors')->first('loginID'),
         );
     }
 
@@ -111,7 +111,7 @@ class LoginTest extends TestCase
         $this->student('unverified');
 
         $this->post('/login', [
-            'userEmail'    => 'aina@student.uitm.edu.my',
+            'loginID'  => '2021456789',
             'userPass' => 'secret1234',
         ])->assertRedirect('/verify');
 
@@ -127,9 +127,9 @@ class LoginTest extends TestCase
         $this->student('suspended');
 
         $this->post('/login', [
-            'userEmail'    => 'aina@student.uitm.edu.my',
+            'loginID'  => '2021456789',
             'userPass' => 'secret1234',
-        ])->assertSessionHasErrors('userEmail');
+        ])->assertSessionHasErrors('loginID');
 
         $this->assertGuest();
 
@@ -145,7 +145,7 @@ class LoginTest extends TestCase
         $before = session()->getId();
 
         $this->post('/login', [
-            'userEmail'    => 'aina@student.uitm.edu.my',
+            'loginID'  => '2021456789',
             'userPass' => 'secret1234',
         ]);
 
@@ -166,6 +166,47 @@ class LoginTest extends TestCase
         $this->actingAs($this->student());
 
         $this->post('/logout')->assertRedirect('/');
+
+        $this->assertGuest();
+    }
+
+    public function test_student_logs_in_with_matric(): void
+    {
+        $user = $this->student();
+
+        $this->post('/login', ['loginID' => '2021456789', 'userPass' => 'secret1234'])
+            ->assertRedirect('/browse');
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_email_is_not_accepted_as_login_id(): void
+    {
+        $this->student();
+
+        $this->post('/login', ['loginID' => 'aina@student.uitm.edu.my', 'userPass' => 'secret1234'])
+            ->assertSessionHasErrors(['loginID' => 'Those details do not match our records.']);
+
+        $this->assertGuest();
+    }
+
+    public function test_login_id_is_trimmed(): void
+    {
+        $user = $this->student();
+
+        $this->post('/login', ['loginID' => ' 2021456789 ', 'userPass' => 'secret1234'])
+            ->assertRedirect('/browse');
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_student_cannot_log_in_through_an_admin_staff_id_shape(): void
+    {
+        $this->student();
+
+        // The matric is only looked up as a matric; a staff ID never finds a student.
+        $this->post('/login', ['loginID' => 'STAFF001', 'userPass' => 'secret1234'])
+            ->assertSessionHasErrors('loginID');
 
         $this->assertGuest();
     }

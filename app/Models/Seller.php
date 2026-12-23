@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 /**
  * A student who publishes items and accepts urgent requests. Overlaps with
@@ -20,16 +23,23 @@ class Seller extends Model
 
     public $incrementing = false;
 
+    /** Matches the column default, so a seller made in memory is active too. */
+    protected $attributes = [
+        'sellerActive' => true,
+    ];
+
     protected $fillable = [
         'qrCodePath',
         'isAvailable',
+        'sellerActive',
     ];
 
     protected function casts(): array
     {
         // MySQL stores this as tinyint(1); the cast returns a real boolean.
         return [
-            'isAvailable' => 'boolean',
+            'isAvailable'  => 'boolean',
+            'sellerActive' => 'boolean',
         ];
     }
 
@@ -123,6 +133,47 @@ class Seller extends Model
      */
     public function scopeAvailable(Builder $query): Builder
     {
-        return $query->where('isAvailable', true);
+        // A seller who turned selling off (sellerActive) gets no requests either.
+        return $query->where('isAvailable', true)->where('sellerActive', true);
+    }
+
+    /**
+     * Store a new DuitNow QR image and point this seller at it, removing the
+     * old file only once the new path is saved. False when the file could not
+     * be written. Shared by UC06 Upload DuitNow QR and the Set up selling step.
+     */
+    public function replaceQr(UploadedFile $file): bool
+    {
+        $oldPath = $this->qrCodePath;
+
+        /*
+         | store() generates a random file name and ignores the one the browser
+         | sent. That matters: a client supplied name like "../../.env" or
+         | "shell.php" is how uploads become a way in.
+         |
+         | The 'public' disk is storage/app/public, which is OUTSIDE the web
+         | root. It is reachable only through the public/storage symlink that
+         | `php artisan storage:link` creates, so the web server serves these
+         | files as files and never executes them.
+         */
+        $path = $file->store('qr', 'public');
+
+        if (! $path) {
+            return false;
+        }
+
+        try {
+            $this->update(['qrCodePath' => $path]);
+        } catch (Throwable $e) {
+            Storage::disk('public')->delete($path);
+            throw $e;
+        }
+
+        // Keep the working QR until its replacement is safely recorded.
+        if ($oldPath) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        return true;
     }
 }

@@ -225,7 +225,7 @@ class ManageUserAccountsTest extends TestCase
         // the database-fresh account the real next HTTP request would load.
         $this->actingAs($student->fresh())->get('/browse')
             ->assertRedirect('/login')
-            ->assertSessionHasErrors('userEmail');
+            ->assertSessionHasErrors('loginID');
         $this->assertGuest();
     }
 
@@ -241,7 +241,7 @@ class ManageUserAccountsTest extends TestCase
         $this->assertSame('verified', $student->fresh()->accountStatus);
 
         $this->post('/logout');
-        $this->post('/login', ['userEmail' => $student->userEmail, 'userPass' => 'password123'])
+        $this->post('/login', ['loginID' => $student->student->matricNo, 'userPass' => 'password123'])
             ->assertRedirect('/browse');
         $this->assertAuthenticatedAs($student);
     }

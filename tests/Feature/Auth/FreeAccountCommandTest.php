@@ -19,7 +19,7 @@ class FreeAccountCommandTest extends TestCase
     private array $form = [
         'userName'              => 'Aina Sofea',
         'matricNo'              => '2021456789',
-        'userEmail'             => '2021456789@student.uitm.edu.my',
+        'roleChoice'            => 'buy',
         'userPass'              => 'secret1234',
         'userPass_confirmation' => 'secret1234',
     ];

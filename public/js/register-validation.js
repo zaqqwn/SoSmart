@@ -6,9 +6,9 @@
    RegisterController::store(), because anyone can switch JavaScript off or
    post straight to the endpoint. If you change a rule here, change it there
    too.
+   The email is not typed: it is always <matric>@student.uitm.edu.my
+   (19 December 2026), so the page only previews it.
    ========================================================================== */
-
-var STUDENT_DOMAIN = '@student.uitm.edu.my';
 
 // Letters, spaces, and the punctuation that appears in real Malaysian names:
 // apostrophes (Nur'ain), hyphens (Siti-Aishah), full stops (Md.) and the
@@ -40,24 +40,6 @@ function checkMatric(value) {
     }
     if (value.length !== 10) {
         return 'A matric number is exactly 10 digits - you have ' + value.length + '.';
-    }
-    return null;
-}
-
-function checkEmail(value) {
-    var address = value.trim().toLowerCase();
-
-    if (address === '') {
-        return 'Enter your UiTM student email.';
-    }
-    if (address.indexOf('@') === -1) {
-        return 'That does not look like an email address.';
-    }
-    if (address.slice(-STUDENT_DOMAIN.length) !== STUDENT_DOMAIN) {
-        return 'Your address must end with ' + STUDENT_DOMAIN;
-    }
-    if (address.slice(0, address.length - STUDENT_DOMAIN.length) === '') {
-        return 'Add the part before the @.';
     }
     return null;
 }
@@ -113,13 +95,25 @@ document.addEventListener('DOMContentLoaded', function () {
     var fields = [
         { id: 'userName', check: checkName },
         { id: 'matricNo', check: checkMatric },
-        { id: 'userEmail', check: checkEmail },
         { id: 'userPass', check: checkPassword },
         { id: 'userPass_confirmation', check: checkConfirmation }
     ];
 
     for (var i = 0; i < fields.length; i++) {
         wireField(fields[i].id, fields[i].check);
+    }
+
+    // --- SHOW WHERE THE CODE WILL GO ---
+    // The address is always <matric>@student.uitm.edu.my, so it is shown,
+    // never typed.
+    var matric = document.getElementById('matricNo');
+    var preview = document.querySelector('[data-email-matric]');
+
+    if (matric !== null && preview !== null) {
+        matric.addEventListener('input', function () {
+            var digits = matric.value.trim();
+            preview.textContent = digits === '' ? 'your matric' : digits;
+        });
     }
 
     function wireField(id, check) {

@@ -225,6 +225,16 @@
                             <p>This seller is not currently accepting orders.</p>
                         </div>
                     </div>
+                @elseif (auth()->user()?->student && auth()->user()->student->activeBuyer() === null)
+                    {{-- Selling only (19 December 2026): buying is switched on in Profile. --}}
+                    <div class="item-order-notice">
+                        <span>@include('partials.ui-icon', ['name' => 'bag'])</span>
+                        <div>
+                            <strong>Buying is off</strong>
+                            <p>Turn on buying in your profile to order.</p>
+                        </div>
+                    </div>
+                    <a href="{{ route('profile.edit') }}" class="btn btn-secondary btn-block">Go to profile</a>
                 @else
                     <form method="POST" action="{{ route('orders.store', $item) }}" class="order-form">
                         @csrf

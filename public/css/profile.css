@@ -548,3 +548,59 @@ input[type="file"].input-field::file-selector-button:hover {
         aspect-ratio: 2.4;
     }
 }
+
+/* --- Buying and selling switches (19 Dec 2026) --- */
+.role-switches {
+    display: grid;
+    gap: 12px;
+}
+
+.role-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+}
+
+.role-switch.is-on {
+    border-color: var(--tint-border);
+    background: var(--tint);
+}
+
+.role-switch-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+}
+
+.role-switch-state {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--base);
+    color: var(--soft);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.role-switch.is-on .role-switch-state {
+    background: var(--ok-tint);
+    color: var(--ok);
+}
+
+.role-switch-block {
+    color: var(--warm-dark);
+}
+
+@media (max-width: 520px) {
+    .role-switch {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

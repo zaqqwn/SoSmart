@@ -35,4 +35,16 @@ return [
         ],
     ],
 
+    /*
+     | The SoSmart Telegram bot (19 December 2026), created with BotFather.
+     | Students must link it before using the marketplace, because it is how
+     | they are told about orders and requests. `required` is switched off
+     | only by the test suite, whose other tests are not about Telegram.
+     */
+    'telegram' => [
+        'token'    => env('TELEGRAM_BOT_TOKEN'),
+        'username' => env('TELEGRAM_BOT_USERNAME'),
+        'required' => (bool) env('TELEGRAM_REQUIRED', true),
+    ],
+
 ];

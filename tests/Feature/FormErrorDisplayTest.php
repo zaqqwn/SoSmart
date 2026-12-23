@@ -123,7 +123,7 @@ class FormErrorDisplayTest extends TestCase
             ->assertOk()
             // The confirmation rule reports on `password`, so four, not five.
             ->assertSee('4 things need fixing')
-            ->assertSeeInOrder(['href="#userName"', 'href="#matricNo"', 'href="#userEmail"', 'href="#userPass"'], false)
+            ->assertSeeInOrder(['href="#userName"', 'href="#matricNo"', 'href="#roleChoice"', 'href="#userPass"'], false)
             ->assertSee('js/form-errors.js', false);
     }
 

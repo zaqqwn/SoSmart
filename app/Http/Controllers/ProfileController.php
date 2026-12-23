@@ -5,9 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Throwable;
 
 /**
  * UC03 View Profile - edit()
@@ -45,6 +43,13 @@ class ProfileController extends Controller
             'liveItems' => $seller ? $seller->items()->available()->count() : 0,
             'rating'       => $seller?->averageRating(),
             'reviewCount'  => $seller ? $seller->reviewCount() : 0,
+
+            // The Buying and Selling switches, with the reason a switch is
+            // stuck (unfinished order, last role) shown under it.
+            'buying'            => $student->activeBuyer() !== null,
+            'selling'           => $student->activeSeller() !== null,
+            'stopBuyingReason'  => $student->activeBuyer() ? $student->stopBuyingBlockReason() : null,
+            'stopSellingReason' => $student->activeSeller() ? $student->stopSellingBlockReason() : null,
         ]);
     }
 
@@ -145,48 +150,12 @@ class ProfileController extends Controller
          | The extension list is a second, narrower gate, and max: caps the
          | size so an upload cannot fill the disk.
          */
-        $request->validate(
-            [
-                'qr_code' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:'.self::MAX_QR_KILOBYTES],
-            ],
-            [
-                'qr_code.required' => 'Choose the image of your DuitNow QR first.',
-                'qr_code.image' => 'That file is not an image.',
-                'qr_code.mimes' => 'Save your QR as a JPG or PNG.',
-                'qr_code.max'   => 'That image is larger than 2MB. A screenshot is usually much smaller.',
-            ]
-        );
+        $request->validate(self::qrRules(), self::qrMessages());
 
         $seller = $this->studentOrFail($request)->asSeller();
 
-        $oldPath = $seller->qrCodePath;
-
-        /*
-         | store() generates a random file name and ignores the one the browser
-         | sent. That matters: a client supplied name like "../../.env" or
-         | "shell.php" is how uploads become a way in.
-         |
-         | The 'public' disk is storage/app/public, which is OUTSIDE the web
-         | root. It is reachable only through the public/storage symlink that
-         | `php artisan storage:link` creates, so the web server serves these
-         | files as files and never executes them.
-         */
-        $path = $request->file('qr_code')->store('qr', 'public');
-
-        if (! $path) {
+        if (! $seller->replaceQr($request->file('qr_code'))) {
             return back()->with('problem', 'Your QR was not saved. Choose the image again and upload it.');
-        }
-
-        try {
-            $seller->update(['qrCodePath' => $path]);
-        } catch (Throwable $e) {
-            Storage::disk('public')->delete($path);
-            throw $e;
-        }
-
-        // Keep the working QR until its replacement is safely recorded.
-        if ($oldPath) {
-            Storage::disk('public')->delete($oldPath);
         }
 
         return back()->with('status', 'Your DuitNow QR has been saved. You can publish items now.');
@@ -229,5 +198,79 @@ class ProfileController extends Controller
         abort_if($student === null, 403, 'Only student accounts have a marketplace profile.');
 
         return $student;
+    }
+
+    /**
+     * The DuitNow QR upload rules, shared with the Set up selling step.
+     *
+     * 'image' checks the actual file contents, not the name. A file called
+     * payload.png that is really a PHP script fails here. The extension list
+     * is a second, narrower gate, and max: caps the size so an upload cannot
+     * fill the disk.
+     */
+    public static function qrRules(): array
+    {
+        return ['qr_code' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:'.self::MAX_QR_KILOBYTES]];
+    }
+
+    public static function qrMessages(): array
+    {
+        return [
+            'qr_code.required' => 'Choose the image of your DuitNow QR first.',
+            'qr_code.image'    => 'That file is not an image.',
+            'qr_code.mimes'    => 'Save your QR as a JPG or PNG.',
+            'qr_code.max'      => 'That image is larger than 2MB. A screenshot is usually much smaller.',
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Roles: the Buying and Selling switches (19 December 2026)
+    |--------------------------------------------------------------------------
+    | Each POST flips one role. The rules (keep one role on, no unfinished
+    | orders) live on Student, so the page and this action give one answer.
+    */
+
+    public function toggleBuying(Request $request): RedirectResponse
+    {
+        $student = $this->studentOrFail($request);
+
+        if ($student->activeBuyer() === null) {
+            $student->startBuying();
+
+            return back()->with('status', 'Buying is on. You can order and post urgent requests.');
+        }
+
+        if ($reason = $student->stopBuyingBlockReason()) {
+            return back()->with('problem', $reason);
+        }
+
+        $student->stopBuying();
+
+        return back()->with('status', 'Buying is off. Your past orders are still here.');
+    }
+
+    public function toggleSelling(Request $request): RedirectResponse
+    {
+        $student = $this->studentOrFail($request);
+        $seller  = $student->seller;
+
+        if ($student->activeSeller() === null) {
+            if ($seller?->qrCodePath === null) {
+                return back()->with('problem', 'Add your DuitNow QR below to start selling.');
+            }
+
+            $student->startSelling();
+
+            return back()->with('status', 'Selling is on. Your items are back on the market.');
+        }
+
+        if ($reason = $student->stopSellingBlockReason()) {
+            return back()->with('problem', $reason);
+        }
+
+        $student->stopSelling();
+
+        return back()->with('status', 'Selling is off. Your items are hidden and you get no urgent requests.');
     }
 }

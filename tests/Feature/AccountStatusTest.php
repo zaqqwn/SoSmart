@@ -61,7 +61,7 @@ class AccountStatusTest extends TestCase
         // Their very next click ends it.
         $this->get('/browse')
             ->assertRedirect('/login')
-            ->assertSessionHasErrors('userEmail');
+            ->assertSessionHasErrors('loginID');
 
         $this->assertGuest();
     }

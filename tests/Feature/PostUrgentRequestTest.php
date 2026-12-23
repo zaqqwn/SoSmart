@@ -161,16 +161,20 @@ class PostUrgentRequestTest extends TestCase
         $this->assertLessThanOrEqual(300, now()->diffInSeconds($urgentRequest->urgentReqExpiresAt, false));
     }
 
-    public function test_posting_creates_a_missing_buyer_subtype_but_viewing_does_not(): void
+    public function test_a_seller_only_student_must_turn_buying_on_before_posting(): void
     {
-        $student = $this->student('Farah Nadia', '2021000003', buyer: false);
+        // Buy / Sell / Both (19 December 2026): posting no longer makes a
+        // student a buyer silently; a seller-only student is sent to Profile.
+        $student = $this->student('Farah Nadia', '2021000003', buyer: false, seller: true);
+        $student->student->seller->update(['qrCodePath' => 'qr/farah.png']);
 
         $this->actingAs($student)->get('/urgent-requests')->assertOk();
-        $this->assertFalse($student->student->isBuyer());
 
         $this->actingAs($student)->post('/urgent-requests', ['categoryID' => $this->printing->categoryID, 'urgentReqCompensation' => '5.00'])
-            ->assertRedirect();
-        $this->assertTrue($student->student->refresh()->isBuyer());
+            ->assertRedirect('/profile')
+            ->assertSessionHas('problem', 'Turn on buying in your profile to post an urgent request.');
+        $this->assertFalse($student->student->refresh()->isBuyer());
+        $this->assertSame(0, UrgentRequest::count());
     }
 
     // --- MATCHING SELLERS ---
