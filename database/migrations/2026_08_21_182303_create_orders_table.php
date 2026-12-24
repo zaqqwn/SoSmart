@@ -49,9 +49,8 @@ return new class extends Migration
 
             $table->timestamp('order_date')->useCurrent();
 
-            // Set when the seller marks delivery. The scheduled auto-complete job
-            // measures the buyer-confirmation window from this column — with no
-            // updated_at, the elapsed time is recorded nowhere else.
+            // Set when the seller marks delivery. With no updated_at, the
+            // time of delivery is recorded nowhere else.
             $table->timestamp('delivered_at')->nullable();
         });
 

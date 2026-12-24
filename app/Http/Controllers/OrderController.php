@@ -211,9 +211,8 @@ class OrderController extends Controller
      * UC14 Mark as Received: the buyer confirming they received what they
      * paid for, which closes the order.
      *
-     * A scheduled job that completes a silent buyer's order after
-     * Order::AUTO_COMPLETE_AFTER_MINUTES is planned but NOT built yet, so
-     * today this button is the only way an order reaches completed.
+     * This button is the only way an order reaches completed. Nothing closes
+     * an order for the buyer, because only they know whether it arrived.
      */
     public function confirmReceipt(Request $request, int $order): RedirectResponse
     {

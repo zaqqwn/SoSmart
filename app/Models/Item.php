@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -92,6 +93,16 @@ class Item extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class, 'itemID', 'itemID');
+    }
+
+    /**
+     * This item's visible reviews, reached through its orders. The product
+     * rating is their average; the seller's rating is Seller::reviews().
+     */
+    public function reviews(): HasManyThrough
+    {
+        return $this->hasManyThrough(Review::class, Order::class, 'itemID', 'orderID', 'itemID', 'orderID')
+            ->where('reviews.reviewStatus', 'visible');
     }
 
     public function options(): HasMany

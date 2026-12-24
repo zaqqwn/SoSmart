@@ -144,8 +144,8 @@ class OrderController extends Controller
         app(TelegramAlerts::class)->orderDelivered($order);
 
         return back()->with('status',
-            'Marked as delivered. '.$order->buyer->user->userName.' has '
-            .Order::AUTO_COMPLETE_AFTER_MINUTES.' minutes to confirm before it closes automatically.');
+            'Marked as delivered. '.$order->buyer->user->userName
+            .' can now confirm that the order was received.');
     }
 
     /*

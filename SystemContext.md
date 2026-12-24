@@ -2,7 +2,9 @@
 
 Last consolidated: **12 October 2026**
 Current phase: **CSP650 development**  
-Current verified result (19 December 2026, after matric-only registration, ID-only login, the
+Latest run (23 December 2026, after product ratings on Browse and the removal of automatic
+completion, on a temporary MySQL 8.4 in four parallel parts): **408 tests; 407 pass and the same 1 older failure described below.**
+Previous result (19 December 2026, after matric-only registration, ID-only login, the
 required Telegram link, Buy / Sell / Both roles and the 11 Telegram alerts): **405 tests, 2,165 assertions; 404 pass and 1
 fails that already failed before this work (`FormErrorDisplayTest::test_a_failed_urgent_request_lists_each_problem_and_marks_the_category_cards`
 expects the hint "Sellers see this price and accept it as it is.", which the page no longer shows);
@@ -603,6 +605,11 @@ is the only loud thing.
   lived "More reviews of <seller>" section was removed the same day. The seller's overall
   rating stays in the seller box beside the price. Own, paused and unavailable states replace the form with an accurate
   contextual notice. Removed reviews never appear or contribute to the derived rating.
+- **Product rating on Browse (23 December 2026, lecturer's comment).** The star on a Browse card is
+  now that product's own average (`Item::reviews()`), not the seller's; a new product of a rated
+  seller says "No reviews yet". The item page's seller box labels its star "Seller rating". Reviews
+  of urgent request orders have no item, so they count only towards the seller rating. Viva line: the
+  star sits beside the product, so it must describe the product.
 - The next prototype screen is **Buyer 06 Confirm Order**, but the prototype adds a separate
   confirmation step while the implemented UC07 currently creates the pending order from Buyer 05.
   Treat that as a flow decision, not a CSS-only change, before implementing it.
@@ -716,6 +723,7 @@ Delete behaviour expresses UML ownership:
 | Value | Source | Reason |
 |---|---|---|
 | Seller rating | average reviews through the seller's orders | a stored rating would drift from its reviews |
+| Product rating | average visible reviews through the item's orders (`Item::reviews()`) | same reason; shown on Browse cards and the item page |
 | Accepted urgent request seller | the seller on the order created from it (`orders.urgentReqID`) | no duplicate `urgent_requests.accepted_by` state |
 | Order total | `orderQuantity × agreedPrice` via `bcmul` | exact and already derivable |
 | Payment amount | order total | buyer never types an amount into SoSmart |
@@ -883,9 +891,10 @@ pending ──seller declines──> cancelled
 - Once payment is verified, cancellation is refused.
 - After acceptance, seller cancellation is deliberately not supported; exceptional cases are
   handled personally outside the system to keep the normal flow simple.
-- Seller marks Delivered; buyer marks Received. The agreed 60-minute automatic completion is
-  designed but its scheduled job is not built, so current screens correctly require manual buyer
-  confirmation.
+- Seller marks Delivered; buyer marks Received, and that is the only way an order completes. The
+  planned 60-minute automatic completion was dropped on 23 December 2026 (the user's decision after
+  the lecturer asked where the hour came from): its constant, scope and seller message are gone.
+  Viva line: only the buyer knows whether the order arrived, so only the buyer closes it.
 - UC10 permits the owning buyer to leave one final 1–5 star review only after completion. Written
   text is optional and limited to 1,000 characters. The buyer order page owns the form; both buyer
   and seller order details show the submitted read-only review.
@@ -1097,8 +1106,9 @@ Apply these consistently in new controllers:
 ## 9. Use cases and implementation status
 
 On 8 December 2026 the inventory was split so that each use case holds one activity (SRS review
-checklist, MyDEBT/CometCrew format). It is now **33 numbered use cases, UC01–UC33**, where the two
-Manage use cases are groups split into a/b/c/d leaves (UC18a–d, UC29a–d), giving 39 leaf use cases.
+checklist, MyDEBT/CometCrew format). On 23 December 2026 UC34 and UC35 were added at the end, without
+renumbering. It is now **35 numbered use cases, UC01–UC35**, where the two
+Manage use cases are groups split into a/b/c/d leaves (UC18a–d, UC29a–d), giving 41 leaf use cases.
 New: UC02 Verify Account («include» of UC01), UC05 Change Password, UC06 Upload DuitNow QR and UC07
 Update Urgent Request Availability (each «extend» UC03 View Profile). Renamed: Accept Incoming Order →
 **Verify Incoming Order** (accept or decline), Moderate Product and Service → **Update Product and
@@ -1114,8 +1124,8 @@ every route group with its use case(s), so it doubles as the traceability index 
 
 | UC | Use case | Actor(s) | Main implementation |
 |---|---|---|---|
-| UC01 | Register Account «include» UC02 | Buyer | `AuthRegisterController`, `EmailOtp` |
-| UC02 | Verify Account | Buyer | `AuthVerifyOtpController` |
+| UC01 | Register Account «include» UC02 (matric only; Buy / Sell / Both) | Buyer, Seller | `AuthRegisterController`, `EmailOtp` |
+| UC02 | Verify Account | Buyer, Seller | `AuthVerifyOtpController` |
 | UC03 | View Profile | Buyer, Seller | `ProfileController@edit` |
 | UC04 | Edit Profile «extend» UC03 | Buyer, Seller | `ProfileController@updateDetails` |
 | UC05 | Change Password «extend» UC03 | Buyer, Seller | `ProfileController@updatePassword` |
@@ -1147,22 +1157,26 @@ every route group with its use case(s), so it doubles as the traceability index 
 | UC31 | Update Review Status (remove, restore) | Admin | `AdminReviewModerationController@remove/restore` |
 | UC32 | View Order and Payment | Admin | `AdminTransactionController` |
 | UC33 | View Urgent Request Details | Admin | `AdminUrgentRequestMonitorController` |
+| UC34 | Connect Telegram | Buyer, Seller | `TelegramLinkController@show/check` |
+| UC35 | Update Buying and Selling Role «extend» UC03 | Buyer, Seller | `ProfileController@toggleBuying/toggleSelling` |
 
 Phone notifications (Web Push) were removed from the system on 15 December 2026. Telegram
-linking, matric-only registration, ID-only login and Buy / Sell / Both (19 December 2026) are not
-yet in the use-case inventory, SSDs, ADs or the report; that is phase 3 of the plan.
+notifications are not a use case: no actor starts them. They are a system step in the nine use cases
+that cause them (UC10, UC12, UC13, UC14, UC16, UC20, UC21, UC22, UC24; eleven alerts), like the OTP
+email in UC01. The 19 December 2026 changes are in every diagram page (draw.io) and in the SRS and
+SDD documents since 24 December 2026.
 
 `include` means always; `extend` means optional/conditional.
 
 ### Next build order
 
-0. Phase 3 for the 19 December 2026 changes: the report, use cases, SSDs, ADs and ERD
-   (Telegram link and alerts, matric-only registration, ID-only login, Buy / Sell / Both).
+0. Documents: the diagrams, SRS, SDD and report Chapters 4 and 5 follow the final system since
+   24 December 2026. Left in the report: the abstract and the last Gantt weeks.
 1. Review Buyer 06 Confirm Order because its extra confirmation screen changes the current UC10 Place Order
    direct-submit flow; do not introduce it as a silent styling change.
 2. Continue visual alignment through the remaining use cases; when a prototype sketch is absent,
    extend its established theme without inventing new system behaviour.
-3. Scheduled jobs: delivered-order completion after 60 minutes and lapsed urgent request expiry.
+3. Scheduled job: lapsed urgent request expiry.
 
 Do not mistake an existing model method for a completed use case. A use case is complete only
 when its controller, authorization, routes, views, invalid paths, and tests exist.
@@ -1187,7 +1201,6 @@ when its controller, authorization, routes, views, invalid paths, and tests exis
 | `$order->needsSellerAction()` / query scope | `step()->whoseMove() === 'seller'`; the SQL scope serves the badge, tabs and filter and is tested against `step()` |
 | `$order->needsBuyerAction()` | `step()->whoseMove() === 'buyer'` (pay, re-upload, confirm receipt); row marker and next-step panel only |
 | `Order::total()` | exact `bcmul`, never float money arithmetic |
-| `Order::autoCompletable()` scope | selects delivered orders older than 60 minutes; no job runs it yet |
 | `Order::leaveReview()` | locks completed order and creates its one final buyer review |
 | `Payment::verify($receiptVersion)` | accepted+pending only; atomic verify/start-work |
 | `Payment::reject($receiptVersion)` | accepted+pending only; leaves order accepted |
@@ -2157,10 +2170,10 @@ and `files-before-reset-2026-12-15/`).
 
 ## 14. Known gaps
 
-1. **Scheduled jobs are not built:**
-   - delivered order older than 60 minutes → completed;
-   - active urgent request past five minutes → expired status.
-   Scopes exist, but no job/scheduler invokes them.
+1. **The scheduled job is not built:** active urgent request past five minutes → expired status.
+   The scope exists, but no job/scheduler invokes it. The five-minute limit is supported by a
+   student Google Form (23 December 2026, 51 responses): 87.5% of buyers would still wait and
+   69.2% of sellers could respond (report section 4.1.3).
 2. Desktop remains the primary FYP target. The main student screens were checked at 390px and
    360px on 2 November 2026 (navigation, order lists, Selling, Urgent request, Profile, an order page);
    the Admin workspace and the remaining forms have not been checked at phone width.

@@ -23,22 +23,22 @@ implementation changes. Preserve unrelated worktree changes.
   and can switch on Profile, and every student must link the SoSmart **Telegram** bot
   (`/setup/telegram`) before using the marketplace. Eleven order/request events send a Telegram
   alert (`App\Services\TelegramAlerts`); timed reminders are not built. See the top of `SystemContext.md` and the spec/plan in `docs/superpowers/`.
-- CSP650 development: the use-case inventory is 33 use cases (UC01–UC33, with Manage split into
-  UC18a–d and UC29a–d), one activity each, since 8 December 2026; see `SystemContext.md` §9. The latest recorded full MySQL run (19 December 2026): 405 tests, 2,165 assertions,
-  404 passing and 1 failure that predates this work; 75 routes (`route:list --except-vendor`). These are documented results, not a
+- CSP650 development: the use-case inventory is 35 use cases (UC01–UC35, with Manage split into
+  UC18a–d and UC29a–d), one activity each; UC34 Connect Telegram and UC35 Update Buying and Selling Role were added on 23 December 2026; see `SystemContext.md` §9. The latest recorded full MySQL run (23 December 2026): 408 tests,
+  407 passing and 1 failure that predates this work; 75 routes (`route:list --except-vendor`). These are documented results, not a
   claim that a later session reran them.
 - The marketplace, buyer and seller flows and the custom Admin workspace are implemented. The
   in-app notification inbox and urgent request offers were removed: a buyer posts a request with a
   price, the first matching seller accepts it, and the order is created. Seller item Delete is
   a soft delete.
   Phone notifications (Web Push) were removed on 15 December 2026; sellers see new requests in
-  Available work. Scheduled order-completion and urgent-request-expiry jobs are not built.
+  Available work. The scheduled urgent-request-expiry job is not built; automatic order completion was dropped on 23 December 2026.
 - Before a demo: link your phone once, then `php artisan sosmart:link-demo-telegram --from=<matric>`.
   `php artisan sosmart:reset-demo` reseeds the marketplace (18 Melaka-flavoured items, 17 on Home; 14 completed
   orders) and `php artisan sosmart:free-account <matric>` frees an email for a live registration.
   Upload files for the demo are in `samples/`.
 - The next planned work is the Buyer 06 Confirm Order flow decision, continued prototype visual
-  alignment, and the two scheduled jobs. See `SystemContext.md` §9 and §14 before starting.
+  alignment, and the urgent-request-expiry job. See `SystemContext.md` §9 and §14 before starting.
 
 ## Coding and verification route
 

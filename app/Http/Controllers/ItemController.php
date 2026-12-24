@@ -56,18 +56,13 @@ class ItemController extends Controller
              | seller, seller's user - which is the N+1 problem. with() fetches
              | all of them in a fixed number of queries instead.
              |
-             | withAvg / withCount add the rating as a subquery on the seller
-             | row. Calling $seller->averageRating() in the view would be a
-             | fresh query per card, which is the same problem again.
+             | withAvg / withCount add each item's own rating as a subquery.
+             | Averaging in the view would be a fresh query per card, which is
+             | the same problem again.
              */
-            ->with([
-                'category',
-                'seller' => fn ($query) => $query
-                    ->withAvg('reviews', 'reviewRating')
-                    ->withCount('reviews'),
-                'seller.user',
-            ])
-            ->withCount('options')
+            ->with(['category', 'seller.user'])
+            ->withAvg('reviews', 'reviewRating')
+            ->withCount(['options', 'reviews'])
 
             // when() only applies the scope if the condition holds, so the
             // unfiltered marketplace and a filtered one are the same code path.
@@ -121,21 +116,18 @@ class ItemController extends Controller
         /*
          | Only this item's reviews (15 Dec 2026). Reviews of the seller's other
          | items are not shown on this page, so a review is always about the
-         | item it sits under. Seller::reviews() already hides admin-removed
-         | reviews; the join through orders lets us filter on orders.itemID.
+         | item it sits under. Item::reviews() already hides admin-removed ones.
          */
-        $forThisItem = fn () => $item->seller->reviews()->where('orders.itemID', $item->itemID);
-
         return view('items.show', [
             'item' => $item,
-            'itemReviews' => $forThisItem()
+            'itemReviews' => $item->reviews()
                 ->with('order.buyer.user')
                 ->orderByDesc('reviewDate')
                 ->orderByDesc('reviews.reviewID')
                 ->limit(self::REVIEWS_SHOWN)
                 ->get(),
-            'itemReviewCount' => $forThisItem()->count(),
-            'itemRating' => $forThisItem()->avg('reviewRating'),
+            'itemReviewCount' => $item->reviews()->count(),
+            'itemRating' => $item->reviews()->avg('reviewRating'),
         ]);
     }
 }

@@ -46,13 +46,6 @@ class Order extends Model
     }
 
     /**
-     * How long a delivered order waits for the buyer to confirm before it is
-     * completed on their behalf. The scheduled job that will do this is
-     * planned but NOT built yet, so today the buyer must confirm by hand.
-     */
-    public const AUTO_COMPLETE_AFTER_MINUTES = 60;
-
-    /**
      * The only moves the lifecycle permits. The database constrains the set of
      * valid values; this constrains the order they may be reached in, which a
      * CHECK constraint cannot express because it cannot see the previous value.
@@ -524,13 +517,6 @@ class Order extends Model
     | Scopes
     |--------------------------------------------------------------------------
     */
-
-    /** Delivered orders the buyer never confirmed. The query for the planned (not yet built) scheduled job. */
-    public function scopeAutoCompletable(Builder $query): Builder
-    {
-        return $query->where('orderStatus', 'delivered')
-                     ->where('orderDeliveredAt', '<=', now()->subMinutes(self::AUTO_COMPLETE_AFTER_MINUTES));
-    }
 
     /** Still in play — neither finished nor called off. */
     public function scopeOpen(Builder $query): Builder

@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\Order;
+use App\Models\Review;
 use App\Models\Seller;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -309,6 +311,57 @@ class BrowseItemsTest extends TestCase
             ->get('/browse')
             ->assertOk()
             ->assertSee('No reviews yet');
+    }
+
+    /** The star on a card is about that product, so one seller's two items differ. */
+    public function test_each_card_shows_its_own_product_rating_not_the_sellers(): void
+    {
+        $danish   = $this->danish();
+        $printing = $this->item($danish, $this->printing, 'Cheap Printing');
+        $ride     = $this->item($danish, $this->transport, 'Airport Run');
+        $this->item($danish, $this->transport, 'Campus Shuttle');
+        $buyer    = $this->buyer();
+
+        $this->reviewed($buyer, $printing, 5);
+        $this->reviewed($buyer, $printing, 4);
+        $this->reviewed($buyer, $ride, 2);
+
+        $this->actingAs($buyer)->get('/browse?q=Cheap')->assertOk()
+            ->assertSeeInOrder(['Cheap Printing', '4.5', '(2)'])->assertDontSee('&#9733; 3.7', false);
+        $this->actingAs($buyer)->get('/browse?q=Airport')->assertOk()
+            ->assertSeeInOrder(['Airport Run', '2.0', '(1)']);
+
+        // A new product of a rated seller has no rating of its own yet.
+        $this->actingAs($buyer)->get('/browse?q=Shuttle')->assertOk()
+            ->assertSeeInOrder(['Campus Shuttle', 'No reviews yet']);
+
+        // The item page keeps both, and says which one is the seller's.
+        $this->actingAs($buyer)->get(route('items.show', $ride))->assertOk()
+            ->assertSee('2.0 average')
+            ->assertSee('Seller rating 3.7 out of 5');
+    }
+
+    public function test_a_removed_review_does_not_count_towards_the_product_rating(): void
+    {
+        $item  = $this->item($this->danish(), $this->printing, 'Cheap Printing');
+        $buyer = $this->buyer();
+
+        $this->reviewed($buyer, $item, 5);
+        $this->reviewed($buyer, $item, 1)->forceFill(['reviewStatus' => 'removed'])->save();
+
+        $this->actingAs($buyer)->get('/browse')->assertOk()->assertSeeInOrder(['Cheap Printing', '5.0', '(1)']);
+    }
+
+    /** A completed order for this item, reviewed by its buyer. */
+    private function reviewed(User $buyer, Item $item, int $rating): Review
+    {
+        $order = new Order;
+        $order->forceFill([
+            'buyerID' => $buyer->userID, 'sellerID' => $item->sellerID, 'itemID' => $item->itemID,
+            'agreedPrice' => '5.00', 'orderStatus' => 'completed',
+        ])->save();
+
+        return $order->refresh()->leaveReview($rating, null);
     }
 
     /**

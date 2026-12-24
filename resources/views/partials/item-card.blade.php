@@ -34,17 +34,17 @@
 
         <p class="item-description">{{ $item->itemDesc }}</p>
 
-        {{-- --- WHO IS SELLING, AND HOW THEY RATE --- --}}
+        {{-- --- THIS PRODUCT'S RATING, NOT THE SELLER'S --- --}}
         <div class="item-review-row">
-            @if ($item->seller->reviews_count > 0)
+            @if ($item->reviews_count > 0)
                 {{--
                     reviews_avg_reviewrating comes from withAvg() in the controller.
                     MySQL returns an average as a string, so it is cast before
                     formatting - 4.3333 becomes 4.3.
                 --}}
                 <span class="item-rating">
-                    &#9733; {{ number_format((float) $item->seller->reviews_avg_reviewrating, 1) }}
-                    <span class="rating-count">({{ $item->seller->reviews_count }})</span>
+                    &#9733; {{ number_format((float) $item->reviews_avg_reviewrating, 1) }}
+                    <span class="rating-count">({{ $item->reviews_count }})</span>
                 </span>
             @else
                 <span class="item-rating rating-none">No reviews yet</span>

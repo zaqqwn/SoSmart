@@ -211,6 +211,22 @@ class ManageIncomingOrderTest extends TestCase
      * Payment has to clear first: in_progress is reached by Payment::verify(),
      * never by a button on this screen.
      */
+    /** Only the buyer completes an order, so the seller is not promised a deadline. */
+    public function test_a_delivered_order_waits_for_the_buyer_however_long_it_takes(): void
+    {
+        $order = $this->order('in_progress');
+
+        $this->actingAs($this->danish)
+            ->post("/selling/orders/{$order->orderID}/delivered")
+            ->assertSessionHas('status', fn (string $message) => str_contains($message, 'can now confirm that the order was received.')
+                && ! str_contains($message, 'automatically'));
+
+        $this->travel(7)->days();
+        $this->actingAs($this->danish)->get("/selling/orders/{$order->orderID}")->assertOk();
+
+        $this->assertSame('delivered', $order->refresh()->orderStatus);
+    }
+
     public function test_an_accepted_order_cannot_be_marked_delivered(): void
     {
         $order = $this->order('accepted');

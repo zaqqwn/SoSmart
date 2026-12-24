@@ -190,8 +190,8 @@
                             @endif
                             @if ($item->seller->reviews_count > 0)
                                 <span aria-hidden="true">&middot;</span>
-                                <span aria-label="Average rating {{ number_format((float) $item->seller->reviews_avg_reviewrating, 1) }} out of 5">
-                                    &#9733; {{ number_format((float) $item->seller->reviews_avg_reviewrating, 1) }}
+                                <span aria-label="Seller rating {{ number_format((float) $item->seller->reviews_avg_reviewrating, 1) }} out of 5">
+                                    Seller rating &#9733; {{ number_format((float) $item->seller->reviews_avg_reviewrating, 1) }}
                                 </span>
                             @endif
                         </p>
