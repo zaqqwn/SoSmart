@@ -27,7 +27,7 @@
 </form>
 
 <nav class="category-tabs filter-tabs admin-filter-tabs" aria-label="Filter urgent requests by status">
-    @foreach (['all' => 'All', 'active' => 'Live', 'closed' => 'Closed', 'expired' => 'Expired'] as $value => $label)
+    @foreach (['all' => 'All', 'active' => 'Live', 'closed' => 'Closed', 'cancelled' => 'Cancelled', 'expired' => 'Expired'] as $value => $label)
         <a href="{{ route('admin.urgent-requests.index', array_filter(['status' => $value, 'q' => $term])) }}" class="category-tab @if ($statusFilter === $value) is-active @endif">{{ $label }} <span class="tab-count">{{ $summary[$value] }}</span></a>
     @endforeach
 </nav>

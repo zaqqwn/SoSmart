@@ -99,7 +99,7 @@ class TelegramAlertsTest extends TestCase
         $this->actingAs($this->buyer)->post("/items/{$this->item->itemID}/order", ['orderQuantity' => 2])
             ->assertSessionHas('status');
 
-        $this->assertMessage(self::SELLER_CHAT, 'New order: A4 Printing x2 from Arif. Accept or decline it on SoSmart.');
+        $this->assertMessage(self::SELLER_CHAT, "🛒 NEW ORDER\nA4 Printing - 2 from Arif.\nAccept or decline it on SoSmart.");
         $this->assertSame(0, $this->messagesTo(self::BUYER_CHAT));
     }
 
@@ -109,7 +109,7 @@ class TelegramAlertsTest extends TestCase
         $order = Order::first();
 
         Http::assertSent(fn (HttpRequest $r) => $r['chat_id'] === self::SELLER_CHAT
-            && str_ends_with($r['text'], "\n".route('selling.orders.show', $order)));
+            && str_ends_with($r['text'], "\n\n🔗 ".route('selling.orders.show', $order)));
     }
 
     public function test_payment_upload_alerts_the_seller(): void
@@ -120,7 +120,7 @@ class TelegramAlertsTest extends TestCase
             'receipt' => UploadedFile::fake()->image('transfer.png', 800, 1200),
         ])->assertSessionHas('status');
 
-        $this->assertMessage(self::SELLER_CHAT, 'Arif uploaded a payment receipt for A4 Printing. Check it and verify the payment.');
+        $this->assertMessage(self::SELLER_CHAT, "🧾 RECEIPT UPLOADED\nArif paid for A4 Printing.\nCheck the receipt and verify it.");
     }
 
     public function test_cancel_alerts_the_seller(): void
@@ -129,7 +129,7 @@ class TelegramAlertsTest extends TestCase
 
         $this->actingAs($this->buyer)->post("/orders/{$order->orderID}/cancel")->assertSessionHas('status');
 
-        $this->assertMessage(self::SELLER_CHAT, 'Arif cancelled the order for A4 Printing.');
+        $this->assertMessage(self::SELLER_CHAT, "❌ ORDER CANCELLED\nArif cancelled A4 Printing.\nNo action needed.");
     }
 
     public function test_confirming_receipt_alerts_the_seller(): void
@@ -138,7 +138,7 @@ class TelegramAlertsTest extends TestCase
 
         $this->actingAs($this->buyer)->post("/orders/{$order->orderID}/received")->assertSessionHas('status');
 
-        $this->assertMessage(self::SELLER_CHAT, 'Arif confirmed receiving A4 Printing. The order is complete.');
+        $this->assertMessage(self::SELLER_CHAT, "✅ ORDER COMPLETED\nArif received A4 Printing.\nThis order is done.");
     }
 
     public function test_new_urgent_request_alerts_every_matching_seller_only(): void
@@ -149,7 +149,7 @@ class TelegramAlertsTest extends TestCase
             'categoryID' => $this->printing->categoryID, 'urgentReqCompensation' => '5.00',
         ])->assertSessionHas('status');
 
-        $this->assertMessage(self::SELLER_CHAT, 'New urgent request: Printing, RM5.00. The first seller to accept gets it. It closes in 5 minutes.');
+        $this->assertMessage(self::SELLER_CHAT, "🚨 URGENT REQUEST\nPrinting - RM5.00\nFirst seller to accept gets it.\nCloses in 5 minutes.");
         $this->assertSame(0, $this->messagesTo('333'));
         $this->assertSame(0, $this->messagesTo(self::BUYER_CHAT));
         $this->assertNotNull($other);
@@ -167,7 +167,7 @@ class TelegramAlertsTest extends TestCase
 
         $this->actingAs($this->seller)->post("/selling/orders/{$order->orderID}/accept")->assertSessionHas('status');
 
-        $this->assertMessage(self::BUYER_CHAT, 'Danish accepted your order for A4 Printing. Pay RM5.00 with their DuitNow QR and upload the receipt.');
+        $this->assertMessage(self::BUYER_CHAT, "👍 ORDER ACCEPTED\nDanish accepted A4 Printing.\nPay RM5.00 with their DuitNow QR.\nThen upload your receipt.");
         $this->assertSame(0, $this->messagesTo(self::SELLER_CHAT));
     }
 
@@ -177,7 +177,7 @@ class TelegramAlertsTest extends TestCase
 
         $this->actingAs($this->seller)->post("/selling/orders/{$order->orderID}/decline")->assertSessionHas('status');
 
-        $this->assertMessage(self::BUYER_CHAT, 'Danish declined your order for A4 Printing. Nothing has been charged.');
+        $this->assertMessage(self::BUYER_CHAT, "🚫 ORDER DECLINED\nDanish declined A4 Printing.\nYou have not been charged.");
     }
 
     public function test_verifying_payment_alerts_the_buyer(): void
@@ -188,7 +188,7 @@ class TelegramAlertsTest extends TestCase
             'receipt_version' => $order->payment->receiptVersion(),
         ])->assertSessionHas('status');
 
-        $this->assertMessage(self::BUYER_CHAT, 'Danish verified your payment for A4 Printing. They are working on it now.');
+        $this->assertMessage(self::BUYER_CHAT, "💰 PAYMENT VERIFIED\nDanish confirmed your payment for A4 Printing.\nThey are working on it now.");
     }
 
     public function test_rejecting_payment_alerts_the_buyer(): void
@@ -199,7 +199,7 @@ class TelegramAlertsTest extends TestCase
             'receipt_version' => $order->payment->receiptVersion(),
         ])->assertSessionHas('status');
 
-        $this->assertMessage(self::BUYER_CHAT, 'Danish rejected your receipt for A4 Printing. Upload a new one on SoSmart.');
+        $this->assertMessage(self::BUYER_CHAT, "⚠️ RECEIPT REJECTED\nDanish rejected your receipt for A4 Printing.\nUpload a new one on SoSmart.");
     }
 
     public function test_marking_delivered_alerts_the_buyer(): void
@@ -208,7 +208,7 @@ class TelegramAlertsTest extends TestCase
 
         $this->actingAs($this->seller)->post("/selling/orders/{$order->orderID}/delivered")->assertSessionHas('status');
 
-        $this->assertMessage(self::BUYER_CHAT, 'Danish marked A4 Printing as delivered. Confirm you received it on SoSmart.');
+        $this->assertMessage(self::BUYER_CHAT, "📦 ORDER DELIVERED\nDanish delivered A4 Printing.\nConfirm you received it on SoSmart.");
     }
 
     public function test_accepting_an_urgent_request_alerts_the_buyer(): void
@@ -217,7 +217,7 @@ class TelegramAlertsTest extends TestCase
 
         $this->actingAs($this->seller)->post("/urgent-requests/{$request->urgentReqID}/accept")->assertSessionHas('status');
 
-        $this->assertMessage(self::BUYER_CHAT, 'Danish accepted your urgent request (Printing). Pay RM5.00 with their DuitNow QR and upload the receipt.');
+        $this->assertMessage(self::BUYER_CHAT, "⚡ URGENT REQUEST ACCEPTED\nDanish accepted your Printing request.\nPay RM5.00 with their DuitNow QR.\nThen upload your receipt.");
     }
 
     /*

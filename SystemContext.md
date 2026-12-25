@@ -2,7 +2,9 @@
 
 Last consolidated: **12 October 2026**
 Current phase: **CSP650 development**  
-Latest run (23 December 2026, after product ratings on Browse and the removal of automatic
+Latest run (25 December 2026, after cancelled urgent requests show as Cancelled, on a temporary
+MySQL 8.4 in four parallel parts): **409 tests; 408 pass and the same 1 older failure described below.**
+Previous run (23 December 2026, after product ratings on Browse and the removal of automatic
 completion, on a temporary MySQL 8.4 in four parallel parts): **408 tests; 407 pass and the same 1 older failure described below.**
 Previous result (19 December 2026, after matric-only registration, ID-only login, the
 required Telegram link, Buy / Sell / Both roles and the 11 Telegram alerts): **405 tests, 2,165 assertions; 404 pass and 1
@@ -67,6 +69,10 @@ plan: `docs/superpowers/plans/2026-12-19-registration-roles-telegram.md`.
   order; buyer uploaded a receipt; buyer cancelled; buyer confirmed received; new matching urgent
   request (every matched seller). To the buyer: order accepted (pay now); declined; payment
   verified; receipt rejected; marked delivered (confirm received); urgent request accepted.
+  Layout (25 December 2026, the user's design): an emoji and a capitalised heading, then short
+  lines, then a blank line and "🔗 <link>", e.g. "🛒 NEW ORDER / Nasi lemak ayam - 2 from Arif. /
+  Accept or decline it on SoSmart." `TelegramAlerts::compose()` builds every message; the welcome
+  ("🎉 TELEGRAM CONNECTED") and test ("🔔 TEST MESSAGE") messages follow the same layout.
   Controllers call it only after the action succeeded; messages are queued and sent in
   `app()->terminating`, after the response, so a slow or down Telegram never slows or blocks an
   action, and each alert is sent once. Unlinked students are skipped. Timed reminders ("still not
@@ -243,6 +249,10 @@ QR, all marked SAMPLE) are in `samples/`.
   wipe the development data.
 
 ---
+
+- Hosting (24 December 2026, planned, not live): `docs/hostinger-deployment-guide.md` covers a shared
+  Hostinger plan. Migrations use `DROP CONSTRAINT`, not the MySQL-only `DROP CHECK`, so they should also run on
+  MariaDB (tested on MySQL 8.4.3 only). One Telegram bot is enough if accounts are not linked on both copies at once.
 
 ## 4. Code and visual style
 
@@ -1032,6 +1042,10 @@ buyer no longer compares and chooses offers.
   “{Seller} accepted · Order #n for RMx” with a View order button.
 - The Urgent request navigation count is the number of live matching requests (accepted ones close,
   so they drop out).
+- When that order is cancelled, the buyer's request list and page and Admin monitoring show the
+  request as **Cancelled** (own filter tab, not counted as Accepted/Closed). The stored status stays
+  `closed`; `UrgentRequest::effectiveStatus()` and the `accepted()` / `cancelled()` scopes read
+  `orders.orderStatus`, so nothing is stored twice (25 December 2026).
 - An unaccepted request simply expires; the buyer can post again.
 - Five-minute status-expiry automation still needs a scheduled job.
 
@@ -1254,6 +1268,7 @@ These are resolved behaviours that must not regress:
 | Deleting an abusive review would allow a replacement review | review is tombstoned, hidden and excluded from rating while UNIQUE(`orderID`) remains occupied |
 | Category rename could break bookmarked links | update changes display fields but preserves the original generated slug |
 | Administrator had no cross-system operational overview | UC19 dashboard and read-only order/payment/urgent request monitoring now expose accurate KPIs and evidence without adding mutation authority |
+| An urgent request still said Accepted after its order was cancelled | Cancelled is derived from the linked order in `UrgentRequest::effectiveStatus()`; buyer and Admin lists have a Cancelled tab (25 December 2026) |
 | A stale `active` urgent request looked live to an administrator | monitoring uses the semantic expiry time as well as the stored status |
 | Numeric order/urgent request search could call an unavailable query helper | explicit primary-key comparison is used and regression-tested |
 | Item detail omitted the reputation evidence shown in the prototype | only this item's reviews (15 Dec 2026), loaded with buyer identity; removed reviews stay hidden and no rating is stored redundantly |

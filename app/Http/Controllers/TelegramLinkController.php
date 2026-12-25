@@ -18,9 +18,9 @@ use Illuminate\View\View;
  */
 class TelegramLinkController extends Controller
 {
-    public const WELCOME = "SoSmart is connected. You'll get your order and request updates here.";
+    public const WELCOME = "🎉 TELEGRAM CONNECTED\nSoSmart is now linked to this chat.\nYour order and request updates will come here.";
 
-    public const TEST = 'Test message from SoSmart. Notifications are working.';
+    public const TEST = "🔔 TEST MESSAGE\nNotifications are working.\nYou're all set.";
 
     public function __construct(private readonly Telegram $telegram) {}
 

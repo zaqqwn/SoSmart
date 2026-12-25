@@ -36,6 +36,10 @@
            class="category-tab @if ($filter === 'closed') is-active @endif">
             Accepted <span class="tab-count">{{ $counts['closed'] }}</span>
         </a>
+        <a href="{{ route('urgent-requests.index', ['filter' => 'cancelled']) }}"
+           class="category-tab @if ($filter === 'cancelled') is-active @endif">
+            Cancelled <span class="tab-count">{{ $counts['cancelled'] }}</span>
+        </a>
         <a href="{{ route('urgent-requests.index', ['filter' => 'expired']) }}"
            class="category-tab @if ($filter === 'expired') is-active @endif">
             Expired <span class="tab-count">{{ $counts['expired'] }}</span>
@@ -82,7 +86,9 @@
 
                     <div class="urgent-request-card-bottom">
                         <span>
-                            @if ($urgentRequest->order)
+                            @if ($effectiveStatus === 'cancelled')
+                                Order with {{ $urgentRequest->order->seller->user->userName }} was cancelled
+                            @elseif ($urgentRequest->order)
                                 Accepted by {{ $urgentRequest->order->seller->user->userName }}
                             @elseif ($effectiveStatus === 'active')
                                 Waiting for a seller
@@ -90,7 +96,7 @@
                                 No seller accepted
                             @endif
                         </span>
-                        @if ($urgentRequest->urgentReqCompensation !== null)
+                        @if ($urgentRequest->urgentReqCompensation !== null && $effectiveStatus !== 'cancelled')
                             <span class="urgent-request-price">You pay RM{{ $urgentRequest->urgentReqCompensation }}</span>
                         @endif
                     </div>

@@ -364,6 +364,44 @@ class AcceptUrgentRequestTest extends TestCase
             ->assertSee('Accepted by Aina Sofea');
     }
 
+    public function test_a_cancelled_order_shows_its_request_as_cancelled_not_accepted(): void
+    {
+        $buyer = $this->student('Arif Iskandar', '2021000001');
+        $seller = $this->student('Aina Sofea', '2021000002', buyer: false, seller: true);
+        $this->item($seller, $this->printing);
+        $urgentRequest = $this->urgentRequest($buyer, $this->printing, 'Print my slides');
+        $order = $urgentRequest->acceptBy($seller->student->seller);
+
+        $this->assertSame('closed', $urgentRequest->fresh()->effectiveStatus());
+
+        $this->actingAs($buyer)->post(route('orders.cancel', $order))->assertSessionHasNoErrors();
+
+        $this->assertSame('cancelled', $order->fresh()->orderStatus);
+        $this->assertSame('cancelled', $urgentRequest->fresh()->effectiveStatus());
+
+        // Buyer: its own tab, and no longer counted as accepted.
+        $this->get('/urgent-requests?filter=cancelled')
+            ->assertSee('Print my slides')
+            ->assertSee('urgent-request-status-cancelled', false)
+            ->assertViewHas('counts', ['active' => 0, 'closed' => 0, 'cancelled' => 1, 'expired' => 0]);
+        $this->get('/urgent-requests?filter=closed')->assertDontSee('Print my slides');
+        $this->get(route('urgent-requests.show', $urgentRequest))
+            ->assertSee('data-live-status="cancelled"', false)
+            ->assertDontSee('data-stamp', false);
+
+        // Admin monitoring says the same.
+        $admin = User::create(['userName' => 'Admin', 'userEmail' => 'admin@uitm.edu.my', 'userPass' => 'password123']);
+        $admin->role = 'admin';
+        $admin->accountStatus = 'verified';
+        $admin->userVerifiedAt = now();
+        $admin->save();
+
+        $this->actingAs($admin)->get('/admin/urgent-requests?status=cancelled')
+            ->assertSee('Print my slides')
+            ->assertSee('transaction-urgent-request-cancelled', false);
+        $this->get('/admin/urgent-requests?status=closed')->assertDontSee('Print my slides');
+    }
+
     public function test_the_second_seller_is_told_the_request_was_taken(): void
     {
         $buyer = $this->student('Arif Iskandar', '2021000001');

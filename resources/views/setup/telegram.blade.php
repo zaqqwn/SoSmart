@@ -30,7 +30,7 @@
             <span class="tg-preview-avatar">S</span>
             <div class="tg-preview-bubble">
                 <strong>SoSmart</strong>
-                <span>New order: Nasi lemak ayam x2 from Arif. Open SoSmart to accept it.</span>
+                <span>🛒 NEW ORDER<br>Nasi lemak ayam - 2 from Arif.<br>Accept or decline it on SoSmart.</span>
             </div>
         </div>
 

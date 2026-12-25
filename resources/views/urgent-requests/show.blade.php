@@ -21,7 +21,7 @@
     {{--
         The live block. While the request is active it is pink-red with the
         countdown as its hero: the one moment in the app that is allowed to
-        be loud. Once accepted or expired it calms down to lilac.
+        be loud. Once accepted, cancelled or expired it calms down to lilac.
     --}}
     {{-- data-live-status: urgent-request-live.js re-checks this page while the
          request is active, and reloads once the server says otherwise. --}}
@@ -29,7 +29,7 @@
         <p class="live-block-line">
             @include('partials.category-icon', ['icon' => $urgentRequest->category->categoryIcon])
             {{ $urgentRequest->category->categoryName }}
-            @if ($urgentRequest->urgentReqCompensation !== null)
+            @if ($urgentRequest->urgentReqCompensation !== null && $effectiveStatus !== 'cancelled')
                 &middot; you pay RM{{ $urgentRequest->urgentReqCompensation }}
             @endif
         </p>
@@ -58,6 +58,9 @@
         @elseif ($effectiveStatus === 'expired')
             <h1 class="live-word">Time's up</h1>
             <p class="live-block-sub">Deadline was {{ $urgentRequest->urgentReqExpiresAt->format('g:ia, j M') }}</p>
+        @elseif ($effectiveStatus === 'cancelled')
+            <h1 class="live-word">Cancelled</h1>
+            <p class="live-block-sub">The order for this request was cancelled</p>
         @else
             {{-- A stamp. It lands once per request (urgent-request-live.js);
                  after that, and without JavaScript, it is simply there. --}}
@@ -71,13 +74,13 @@
     </article>
 
     @if ($order)
-        {{-- The buyer's next move is to pay, so the card links straight to the order. --}}
+        {{-- The buyer's next move is on the order, so the card links straight to it. --}}
         <section class="taken-card">
             <span class="seller-initials" aria-hidden="true">
                 {{ collect(explode(' ', $order->seller->user->userName))->map(fn ($part) => mb_substr($part, 0, 1))->take(2)->join('') }}
             </span>
             <div class="taken-card-text">
-                <h2>{{ $order->seller->user->userName }} accepted</h2>
+                <h2>{{ $order->seller->user->userName }} {{ $effectiveStatus === 'cancelled' ? 'had accepted' : 'accepted' }}</h2>
                 <p>Order #{{ $order->orderID }} for RM{{ $order->agreedPrice }}</p>
             </div>
             <a href="{{ route('orders.show', $order) }}" class="btn btn-primary">View order</a>

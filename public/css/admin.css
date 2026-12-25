@@ -1555,6 +1555,7 @@ a.admin-menu-link:hover {
 }
 
 .transaction-order-cancelled,
+.transaction-urgent-request-cancelled,
 .transaction-payment-rejected {
     background: var(--danger-light);
     color: var(--danger);

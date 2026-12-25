@@ -202,8 +202,8 @@ return new class extends Migration
 
     private function dropChecks(): void
     {
-        DB::statement('ALTER TABLE orders DROP CHECK orders_source_xor');
-        DB::statement('ALTER TABLE reviews DROP CHECK reviews_rating_range');
+        DB::statement('ALTER TABLE orders DROP CONSTRAINT orders_source_xor');
+        DB::statement('ALTER TABLE reviews DROP CONSTRAINT reviews_rating_range');
     }
 
     /** A foreign key written with the new names, translated back to the old ones. */

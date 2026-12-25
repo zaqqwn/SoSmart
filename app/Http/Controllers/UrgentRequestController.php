@@ -33,7 +33,7 @@ class UrgentRequestController extends Controller
         $buyer  = $this->studentOrFail($request)->buyer;
         $filter = $request->query('filter', 'active');
 
-        if (! in_array($filter, ['active', 'closed', 'expired', 'all'], true)) {
+        if (! in_array($filter, ['active', 'closed', 'cancelled', 'expired', 'all'], true)) {
             $filter = 'active';
         }
 
@@ -41,7 +41,7 @@ class UrgentRequestController extends Controller
             return view('urgent-requests.index', [
                 'urgentRequests' => UrgentRequest::whereRaw('1 = 0')->paginate(self::PER_PAGE),
                 'filter'     => $filter,
-                'counts'     => ['active' => 0, 'closed' => 0, 'expired' => 0],
+                'counts'     => ['active' => 0, 'closed' => 0, 'cancelled' => 0, 'expired' => 0],
             ]);
         }
 
@@ -50,7 +50,8 @@ class UrgentRequestController extends Controller
         $urgentRequests = (clone $base)
             ->with(['category', 'order.seller.user'])
             ->when($filter === 'active', fn ($query) => $query->live())
-            ->when($filter === 'closed', fn ($query) => $query->where('urgentReqStatus', 'closed'))
+            ->when($filter === 'closed', fn ($query) => $query->accepted())
+            ->when($filter === 'cancelled', fn ($query) => $query->cancelled())
             ->when($filter === 'expired', fn ($query) => $query->effectivelyExpired())
             ->orderByDesc('urgentReqID')
             ->paginate(self::PER_PAGE)
@@ -61,7 +62,8 @@ class UrgentRequestController extends Controller
             'filter'     => $filter,
             'counts'     => [
                 'active'  => (clone $base)->live()->count(),
-                'closed'  => (clone $base)->where('urgentReqStatus', 'closed')->count(),
+                'closed'  => (clone $base)->accepted()->count(),
+                'cancelled' => (clone $base)->cancelled()->count(),
                 'expired' => (clone $base)->effectivelyExpired()->count(),
             ],
         ]);

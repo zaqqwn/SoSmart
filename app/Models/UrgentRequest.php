@@ -132,6 +132,20 @@ class UrgentRequest extends Model
         });
     }
 
+    /** A seller accepted, and the order that followed was not cancelled. */
+    public function scopeAccepted(Builder $query): Builder
+    {
+        return $query->where('urgentReqStatus', 'closed')
+            ->whereDoesntHave('order', fn (Builder $order) => $order->where('orderStatus', 'cancelled'));
+    }
+
+    /** A seller accepted, but the order that followed was cancelled. */
+    public function scopeCancelled(Builder $query): Builder
+    {
+        return $query->where('urgentReqStatus', 'closed')
+            ->whereHas('order', fn (Builder $order) => $order->where('orderStatus', 'cancelled'));
+    }
+
     public function isLive(): bool
     {
         return $this->urgentReqStatus === 'active' && $this->urgentReqExpiresAt->isFuture();
@@ -147,11 +161,16 @@ class UrgentRequest extends Model
         return max(0, (int) now()->diffInSeconds($this->urgentReqExpiresAt, false));
     }
 
-    /** Status shown to users; the deadline outranks a stale active column. */
+    /**
+     * Status shown to users; the deadline outranks a stale active column.
+     *
+     * "cancelled" is read from the order, not stored here, so the request
+     * and its order can never disagree. Lists should eager load `order`.
+     */
     public function effectiveStatus(): string
     {
         if ($this->urgentReqStatus === 'closed') {
-            return 'closed';
+            return $this->order?->orderStatus === 'cancelled' ? 'cancelled' : 'closed';
         }
 
         return ($this->urgentReqStatus === 'expired' || $this->hasLapsed()) ? 'expired' : 'active';

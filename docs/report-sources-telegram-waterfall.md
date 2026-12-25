@@ -273,3 +273,23 @@ Use this only if it is true of the project. If requirements changed after superv
 7. **Royce (1970)**: original proceedings volume and pages not checked against the 1970 publication; no DOI confirmed.
 8. **Waterfall for a single developer**: no source from 2020 or later found.
 9. **Peer review**: assumed from journal publication. Each journal's review policy and indexing were not checked.
+
+---
+
+# Part C. Model figures in Section 2.9 (checked 25 December 2026)
+
+All three figures were redrawn, not copied, so each is captioned "Adapted from".
+
+| Report figure | Source figure | Licence | What was changed |
+|---|---|---|---|
+| 2.7 Waterfall | Figure 1, Saravanos and Curinga (2023) | CC BY 4.0 | "Analysis" written as "Requirement Analysis" |
+| 2.8 Modified Waterfall | Figure 2 (p. 360), Hamid et al. (2022) | CC BY-SA 4.0 | Return arrows dashed |
+| 2.9 Agile | Figure 1 (p. 100), Diansyah et al. (2023) | CC BY-SA | Arrows follow the order in the paper's text (requirements, design, coding); the arrow in the paper's own figure points from design to requirements. "Elication" corrected to "Elicitation" |
+
+> Hamid, J. N., Adnan, A., & Mohd Ekhsan, H. (2022). e-Runner: A mobile application for campus food delivery service. *Journal of Computing Research and Innovation*, *7*(2), 357–365. https://doi.org/10.24191/jcrinn.v7i2.331
+
+> Diansyah, A. F., Rahman, M. R., Handayani, R., Nur Cahyo, D. D., & Utami, E. (2023). Comparative analysis of software development lifecycle methods in software development: A systematic literature review. *International Journal of Advances in Data and Information Systems*, *4*(2), 97–106. https://doi.org/10.25008/ijadis.v4i2.1295
+
+**Confidence:** Opened (both PDFs, the figure and the text around it).
+
+**To check:** Section 2.9.2 cites Leong et al. (2023) for returning to a previous phase. No such statement was found in the part of that article that was read (the later part was seen only as a summary). Hamid et al. (2022, p. 360) says it directly.

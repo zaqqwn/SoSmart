@@ -117,7 +117,7 @@ class TelegramLinkTest extends TestCase
         $this->assertSame('555', $user->fresh()->telegramChatID);
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/botTEST-TOKEN/sendMessage')
             && $r['chat_id'] === '555'
-            && $r['text'] === "SoSmart is connected. You'll get your order and request updates here.");
+            && $r['text'] === "🎉 TELEGRAM CONNECTED\nSoSmart is now linked to this chat.\nYour order and request updates will come here.");
         $this->get('/browse')->assertOk();
     }
 
@@ -196,7 +196,7 @@ class TelegramLinkTest extends TestCase
             ->assertSessionHas('status');
 
         Http::assertSent(fn (HttpRequest $r) => $r['chat_id'] === '555'
-            && $r['text'] === 'Test message from SoSmart. Notifications are working.');
+            && $r['text'] === "🔔 TEST MESSAGE\nNotifications are working.\nYou're all set.");
     }
 
     public function test_blocked_bot_clears_chat_id(): void

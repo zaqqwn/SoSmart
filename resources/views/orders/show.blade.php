@@ -72,7 +72,6 @@
                                       rows="4" maxlength="1000"
                                       placeholder="What went well? What should another student know?">{{ old('reviewDesc') }}</textarea>
                             @error('reviewDesc')<span class="error-msg show">{{ $message }}</span>@enderror
-                            <span class="field-hint">Keep it honest and relevant to this order. Your review is final after submission.</span>
                         </div>
 
                         <button type="submit" class="btn btn-primary">

@@ -47,7 +47,7 @@
     @php($seller = $urgentRequest->order->seller->user)
     <section class="admin-linked-order">
         <span>@include('partials.ui-icon', ['name' => 'check'])</span>
-        <div><strong>Accepted by {{ $seller->userName }} ({{ $seller->student?->matricNo }}) as Order #{{ $urgentRequest->order->orderID }}</strong><p>The request entered the normal payment and delivery lifecycle at RM{{ $urgentRequest->order->agreedPrice }}.</p></div>
+        <div><strong>Accepted by {{ $seller->userName }} ({{ $seller->student?->matricNo }}) as Order #{{ $urgentRequest->order->orderID }}</strong><p>{{ $urgentRequest->effectiveStatus() === 'cancelled' ? 'The order was later cancelled. The agreed price was' : 'The request entered the normal payment and delivery lifecycle at' }} RM{{ $urgentRequest->order->agreedPrice }}.</p></div>
         @include('partials.admin-order-status', ['status' => $urgentRequest->order->orderStatus])
         <a href="{{ route('admin.orders.show', $urgentRequest->order) }}" class="btn btn-secondary btn-small">Inspect order</a>
     </section>

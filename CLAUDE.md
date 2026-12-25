@@ -24,8 +24,8 @@ implementation changes. Preserve unrelated worktree changes.
   (`/setup/telegram`) before using the marketplace. Eleven order/request events send a Telegram
   alert (`App\Services\TelegramAlerts`); timed reminders are not built. See the top of `SystemContext.md` and the spec/plan in `docs/superpowers/`.
 - CSP650 development: the use-case inventory is 35 use cases (UC01–UC35, with Manage split into
-  UC18a–d and UC29a–d), one activity each; UC34 Connect Telegram and UC35 Update Buying and Selling Role were added on 23 December 2026; see `SystemContext.md` §9. The latest recorded full MySQL run (23 December 2026): 408 tests,
-  407 passing and 1 failure that predates this work; 75 routes (`route:list --except-vendor`). These are documented results, not a
+  UC18a–d and UC29a–d), one activity each; UC34 Connect Telegram and UC35 Update Buying and Selling Role were added on 23 December 2026; see `SystemContext.md` §9. The latest recorded full MySQL run (25 December 2026): 409 tests,
+  408 passing and 1 failure that predates this work; 75 routes (`route:list --except-vendor`). These are documented results, not a
   claim that a later session reran them.
 - The marketplace, buyer and seller flows and the custom Admin workspace are implemented. The
   in-app notification inbox and urgent request offers were removed: a buyer posts a request with a

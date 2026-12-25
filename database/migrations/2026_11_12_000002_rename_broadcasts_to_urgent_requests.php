@@ -18,7 +18,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement('ALTER TABLE orders DROP CHECK orders_source_xor');
+        DB::statement('ALTER TABLE orders DROP CONSTRAINT orders_source_xor');
 
         Schema::table('orders', function (Blueprint $table) {
             // The UNIQUE index also serves the foreign key (MySQL dropped the
@@ -60,7 +60,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        DB::statement('ALTER TABLE orders DROP CHECK orders_source_xor');
+        DB::statement('ALTER TABLE orders DROP CONSTRAINT orders_source_xor');
 
         Schema::table('orders', function (Blueprint $table) {
             $table->dropForeign(['urgent_request_id']);

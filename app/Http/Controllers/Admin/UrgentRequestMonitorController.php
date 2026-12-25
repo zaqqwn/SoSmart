@@ -20,7 +20,7 @@ class UrgentRequestMonitorController extends Controller
 
         $status = is_string($statusInput) && in_array(
             $statusInput,
-            ['all', 'active', 'closed', 'expired'],
+            ['all', 'active', 'closed', 'cancelled', 'expired'],
             true
         ) ? $statusInput : 'all';
         $term = is_string($searchInput) ? mb_substr(trim($searchInput), 0, 100) : '';
@@ -28,7 +28,8 @@ class UrgentRequestMonitorController extends Controller
         $urgentRequests = UrgentRequest::query()
             ->with(['buyer.user', 'category', 'order.seller.user'])
             ->when($status === 'active', fn (Builder $query) => $query->live())
-            ->when($status === 'closed', fn (Builder $query) => $query->where('urgentReqStatus', 'closed'))
+            ->when($status === 'closed', fn (Builder $query) => $query->accepted())
+            ->when($status === 'cancelled', fn (Builder $query) => $query->cancelled())
             ->when($status === 'expired', fn (Builder $query) => $query->effectivelyExpired())
             ->when($term !== '', fn (Builder $query) => $this->applySearch($query, $term))
             ->orderByDesc('urgentReqID')
@@ -42,7 +43,8 @@ class UrgentRequestMonitorController extends Controller
             'summary' => [
                 'all' => UrgentRequest::count(),
                 'active' => UrgentRequest::live()->count(),
-                'closed' => UrgentRequest::where('urgentReqStatus', 'closed')->count(),
+                'closed' => UrgentRequest::accepted()->count(),
+                'cancelled' => UrgentRequest::cancelled()->count(),
                 'expired' => UrgentRequest::effectivelyExpired()->count(),
                 'converted' => UrgentRequest::whereHas('order')->count(),
             ],
