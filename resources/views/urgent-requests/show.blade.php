@@ -1,5 +1,7 @@
 @extends('layouts.app')
 
+@use('App\Enums\UrgentRequestStatus')
+
 @section('title', 'Urgent request #'.$urgentRequest->urgentReqID)
 
 @section('styles')
@@ -13,7 +15,7 @@
     <p class="back-link"><a href="{{ route('urgent-requests.index') }}">&larr; My urgent requests</a></p>
 
     @php
-        $effectiveStatus = $urgentRequest->effectiveStatus();
+        $status = $urgentRequest->effectiveStatus();
         $seconds = $urgentRequest->secondsRemaining();
         $order = $urgentRequest->order;
     @endphp
@@ -25,16 +27,16 @@
     --}}
     {{-- data-live-status: urgent-request-live.js re-checks this page while the
          request is active, and reloads once the server says otherwise. --}}
-    <article class="live-block live-block-{{ $effectiveStatus }}" data-live-status="{{ $effectiveStatus }}">
+    <article class="live-block live-block-{{ $status->value }}" data-live-status="{{ $status->value }}">
         <p class="live-block-line">
             @include('partials.category-icon', ['icon' => $urgentRequest->category->categoryIcon])
             {{ $urgentRequest->category->categoryName }}
-            @if ($urgentRequest->urgentReqCompensation !== null && $effectiveStatus !== 'cancelled')
+            @if ($urgentRequest->urgentReqCompensation !== null && $status !== UrgentRequestStatus::Cancelled)
                 &middot; you pay RM{{ $urgentRequest->urgentReqCompensation }}
             @endif
         </p>
 
-        @if ($effectiveStatus === 'active')
+        @if ($status === UrgentRequestStatus::Active)
             {{--
                 The dial: a ring that empties as the five minutes run out
                 (urgent-request-countdown.js moves it with the digits; data-total
@@ -55,10 +57,10 @@
                 </time>
             </div>
             <p class="live-block-sub">left for a seller to accept</p>
-        @elseif ($effectiveStatus === 'expired')
+        @elseif ($status === UrgentRequestStatus::Expired)
             <h1 class="live-word">Time's up</h1>
             <p class="live-block-sub">Deadline was {{ $urgentRequest->urgentReqExpiresAt->format('g:ia, j M') }}</p>
-        @elseif ($effectiveStatus === 'cancelled')
+        @elseif ($status === UrgentRequestStatus::Cancelled)
             <h1 class="live-word">Cancelled</h1>
             <p class="live-block-sub">The order for this request was cancelled</p>
         @else
@@ -80,7 +82,7 @@
                 {{ collect(explode(' ', $order->seller->user->userName))->map(fn ($part) => mb_substr($part, 0, 1))->take(2)->join('') }}
             </span>
             <div class="taken-card-text">
-                <h2>{{ $order->seller->user->userName }} {{ $effectiveStatus === 'cancelled' ? 'had accepted' : 'accepted' }}</h2>
+                <h2>{{ $order->seller->user->userName }} {{ $status === UrgentRequestStatus::Cancelled ? 'had accepted' : 'accepted' }}</h2>
                 <p>Order #{{ $order->orderID }} for RM{{ $order->agreedPrice }}</p>
             </div>
             <a href="{{ route('orders.show', $order) }}" class="btn btn-primary">View order</a>
@@ -89,7 +91,7 @@
         <section class="urgent-request-response-placeholder">
             <span class="attention-symbol">@include('partials.ui-icon', ['name' => 'clock'])</span>
             <div>
-                @if ($effectiveStatus === 'active')
+                @if ($status === UrgentRequestStatus::Active)
                     <h2>Waiting for a seller to accept</h2>
                 @else
                     <h2>No seller accepted in time</h2>

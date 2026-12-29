@@ -130,7 +130,7 @@
     box-shadow: var(--shadow-card-hover);
 }
 
-.urgent-request-card-closed,
+.urgent-request-card-accepted,
 .urgent-request-card-cancelled,
 .urgent-request-card-expired {
     border-color: var(--border);
@@ -172,7 +172,7 @@
     background: currentColor;
 }
 
-.urgent-request-status-closed {
+.urgent-request-status-accepted {
     background: var(--forest-light);
     color: var(--forest-dark);
 }
@@ -476,7 +476,7 @@
     text-align: center;
 }
 
-.live-block-closed,
+.live-block-accepted,
 .live-block-cancelled,
 .live-block-expired {
     background: var(--tint);
@@ -512,7 +512,7 @@
 
 /* Accepted or expired: the request is over, so the word is calm-sized and
    the next step below it is what draws the eye. */
-.live-block-closed .live-word,
+.live-block-accepted .live-word,
 .live-block-cancelled .live-word,
 .live-block-expired .live-word {
     font-size: 2.2rem;
@@ -696,7 +696,7 @@
     overflow-wrap: anywhere;
 }
 
-.live-block-closed .live-note,
+.live-block-accepted .live-note,
 .live-block-cancelled .live-note,
 .live-block-expired .live-note {
     border-top-color: var(--tint-border);

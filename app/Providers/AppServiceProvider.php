@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\UrgentRequestStatus;
 use App\Models\UrgentRequest;
 use App\Models\Order;
 use Illuminate\Support\Facades\View;
@@ -51,7 +52,7 @@ class AppServiceProvider extends ServiceProvider
 
                 // The same rule as the Available work feed, so they always agree.
                 $count = $seller
-                    ? UrgentRequest::matchingSeller($seller)->live()->count()
+                    ? UrgentRequest::matchingSeller($seller)->withStatus(UrgentRequestStatus::Active)->count()
                     : 0;
 
                 $request->attributes->set('urgentRequestOpportunityCount', $count);

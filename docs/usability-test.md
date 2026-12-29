@@ -38,7 +38,7 @@ Start timing when you finish reading; stop when they finish or give up.
 |---|---|---|---|
 | 1 | "You want Aina's Nasi Lemak Run delivered tomorrow. Order 2 of them, and tell her 'no sambal'." | Order page shows "Waiting for Aina" | UC05, UC06 |
 | 2 | "You ordered printing from Danish earlier. Find out what you need to do next, and go to where you would upload your payment receipt. Stop there." | Pay page is open | UC07, UC09 |
-| 3 | "You urgently need someone to buy you lunch from the cafeteria. Ask nearby sellers for help, and offer RM5." | Live request page with the countdown | UC12, UC13 |
+| 3 | "You urgently need someone to buy you lunch from the cafeteria. Ask nearby sellers for help, and offer RM5." | Active request page with the countdown | UC12, UC13 |
 | 4 | *(Hand over the seller device, logged in as Aina.)* "You are now Aina. Someone just asked for urgent food help. Take the job." Must be done **within 5 minutes of task 3**. | "Request accepted" message on the new order | UC19, UC20 |
 | 5 | "Still as Aina: another order is waiting for you. Accept it." | Order page shows "Waiting for payment" | UC15, UC16 |
 | 6 | *(Back to their phone as Arif.)* "Go back to your lunch request and find out who is helping you." | Order page opened from the request | UC13 |

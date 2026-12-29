@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\UrgentRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Item;
@@ -49,7 +50,7 @@ class DashboardController extends Controller
                 'open_orders' => Order::whereIn('orderStatus', ['pending', 'accepted', 'in_progress', 'delivered'])->count(),
                 'transactions' => (clone $completed)->count(),
                 'transaction_value' => $this->money((clone $completed)->selectRaw('COALESCE(SUM(orderQuantity * agreedPrice), 0) AS v')->value('v')),
-                'live_urgent_requests' => UrgentRequest::live()->count(),
+                'active_urgent_requests' => UrgentRequest::withStatus(UrgentRequestStatus::Active)->count(),
             ],
             'topSellers' => $this->topSellers(),
             'topItems' => $this->topItems(),

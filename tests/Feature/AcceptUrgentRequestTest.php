@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\UrgentRequest;
+use App\Enums\UrgentRequestStatus;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Order;
@@ -117,7 +118,7 @@ class AcceptUrgentRequestTest extends TestCase
         $expired->forceFill(['urgentReqExpiresAt' => now()->subMinute()])->save();
 
         $taken = $this->urgentRequest($buyer, $this->printing, 'Taken printing');
-        $taken->close();
+        $taken->markAccepted();
 
         $own = $this->urgentRequest($seller, $this->printing, 'My own request');
 
@@ -326,7 +327,7 @@ class AcceptUrgentRequestTest extends TestCase
         $this->assertSame(1, $order->orderQuantity);
         $this->assertSame('7.50', $order->agreedPrice);
         $this->assertSame('accepted', $order->orderStatus);
-        $this->assertSame('closed', $urgentRequest->fresh()->urgentReqStatus);
+        $this->assertSame('accepted', $urgentRequest->fresh()->urgentReqStatus);
     }
 
     public function test_the_buyer_sees_who_accepted_and_a_link_to_the_order(): void
@@ -359,7 +360,7 @@ class AcceptUrgentRequestTest extends TestCase
             ->assertSee('Order #'.$order->orderID.' for RM5.00')
             ->assertSee(route('orders.show', $order), false);
 
-        $this->actingAs($buyer)->get('/urgent-requests?filter=closed')
+        $this->actingAs($buyer)->get('/urgent-requests?filter=accepted')
             ->assertOk()
             ->assertSee('Accepted by Aina Sofea');
     }
@@ -372,19 +373,19 @@ class AcceptUrgentRequestTest extends TestCase
         $urgentRequest = $this->urgentRequest($buyer, $this->printing, 'Print my slides');
         $order = $urgentRequest->acceptBy($seller->student->seller);
 
-        $this->assertSame('closed', $urgentRequest->fresh()->effectiveStatus());
+        $this->assertSame(UrgentRequestStatus::Accepted, $urgentRequest->fresh()->effectiveStatus());
 
         $this->actingAs($buyer)->post(route('orders.cancel', $order))->assertSessionHasNoErrors();
 
         $this->assertSame('cancelled', $order->fresh()->orderStatus);
-        $this->assertSame('cancelled', $urgentRequest->fresh()->effectiveStatus());
+        $this->assertSame(UrgentRequestStatus::Cancelled, $urgentRequest->fresh()->effectiveStatus());
 
         // Buyer: its own tab, and no longer counted as accepted.
         $this->get('/urgent-requests?filter=cancelled')
             ->assertSee('Print my slides')
             ->assertSee('urgent-request-status-cancelled', false)
-            ->assertViewHas('counts', ['active' => 0, 'closed' => 0, 'cancelled' => 1, 'expired' => 0]);
-        $this->get('/urgent-requests?filter=closed')->assertDontSee('Print my slides');
+            ->assertViewHas('counts', ['active' => 0, 'accepted' => 0, 'cancelled' => 1, 'expired' => 0]);
+        $this->get('/urgent-requests?filter=accepted')->assertDontSee('Print my slides');
         $this->get(route('urgent-requests.show', $urgentRequest))
             ->assertSee('data-live-status="cancelled"', false)
             ->assertDontSee('data-stamp', false);
@@ -399,7 +400,7 @@ class AcceptUrgentRequestTest extends TestCase
         $this->actingAs($admin)->get('/admin/urgent-requests?status=cancelled')
             ->assertSee('Print my slides')
             ->assertSee('transaction-urgent-request-cancelled', false);
-        $this->get('/admin/urgent-requests?status=closed')->assertDontSee('Print my slides');
+        $this->get('/admin/urgent-requests?status=accepted')->assertDontSee('Print my slides');
     }
 
     public function test_the_second_seller_is_told_the_request_was_taken(): void
@@ -484,7 +485,7 @@ class AcceptUrgentRequestTest extends TestCase
         $this->urgentRequest($seller, $this->printing, 'My own job');
         $this->urgentRequest($buyer, $this->printing, 'Expired job')
             ->forceFill(['urgentReqExpiresAt' => now()->subMinute()])->save();
-        $this->urgentRequest($buyer, $this->printing, 'Closed job')->close();
+        $this->urgentRequest($buyer, $this->printing, 'Closed job')->markAccepted();
 
         // The count and the feed come from the same rule, so they agree.
         $this->actingAs($seller)->get('/urgent-requests/available')

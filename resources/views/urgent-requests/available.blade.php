@@ -18,7 +18,7 @@
         <span class="urgent-request-hero-icon">@include('partials.ui-icon', ['name' => 'send'])</span>
         <div>
             <h1>Available urgent work</h1>
-            <p>Live requests matching your item categories. The first seller to accept the buyer's price gets the job.</p>
+            <p>Active requests matching your item categories. The first seller to accept the buyer's price gets the job.</p>
         </div>
     </header>
 
@@ -32,7 +32,7 @@
     @elseif ($urgentRequests->isEmpty())
         <div class="empty-state urgent-request-empty">
             @include('partials.empty-scene', ['scene' => 'megaphone'])
-            <h2>No matching live requests</h2>
+            <h2>No matching active requests</h2>
         </div>
     @else
         <div class="urgent-request-list seller-urgent-request-list">
@@ -40,7 +40,7 @@
                 <article class="urgent-request-card seller-urgent-request-card">
                     @include('partials.urgent-time-bar')
                     <div class="urgent-request-card-top">
-                        <span class="urgent-request-status urgent-request-status-active">Live</span>
+                        <span class="urgent-request-status urgent-request-status-active">{{ $urgentRequest->effectiveStatus()->label() }}</span>
                         <span class="urgent-request-category">
                             @include('partials.category-icon', ['icon' => $urgentRequest->category->categoryIcon])
                             {{ $urgentRequest->category->categoryName }}

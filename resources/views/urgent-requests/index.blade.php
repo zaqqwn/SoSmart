@@ -1,5 +1,7 @@
 @extends('layouts.app')
 
+@use('App\Enums\UrgentRequestStatus')
+
 @section('title', 'Urgent requests')
 
 @section('styles')
@@ -28,48 +30,37 @@
     <nav class="category-tabs filter-tabs urgent-request-tabs" aria-label="Filter your urgent requests">
         <a href="{{ route('urgent-requests.index', ['filter' => 'all']) }}"
            class="category-tab @if ($filter === 'all') is-active @endif">All</a>
-        <a href="{{ route('urgent-requests.index', ['filter' => 'active']) }}"
-           class="category-tab @if ($filter === 'active') is-active @endif">
-            Active <span class="tab-count">{{ $counts['active'] }}</span>
-        </a>
-        <a href="{{ route('urgent-requests.index', ['filter' => 'closed']) }}"
-           class="category-tab @if ($filter === 'closed') is-active @endif">
-            Accepted <span class="tab-count">{{ $counts['closed'] }}</span>
-        </a>
-        <a href="{{ route('urgent-requests.index', ['filter' => 'cancelled']) }}"
-           class="category-tab @if ($filter === 'cancelled') is-active @endif">
-            Cancelled <span class="tab-count">{{ $counts['cancelled'] }}</span>
-        </a>
-        <a href="{{ route('urgent-requests.index', ['filter' => 'expired']) }}"
-           class="category-tab @if ($filter === 'expired') is-active @endif">
-            Expired <span class="tab-count">{{ $counts['expired'] }}</span>
-        </a>
+        @foreach (UrgentRequestStatus::cases() as $tab)
+            <a href="{{ route('urgent-requests.index', ['filter' => $tab->value]) }}"
+               class="category-tab @if ($filter === $tab->value) is-active @endif">
+                {{ $tab->label() }} <span class="tab-count">{{ $counts[$tab->value] }}</span>
+            </a>
+        @endforeach
     </nav>
 
     @if ($urgentRequests->isEmpty())
         <div class="empty-state urgent-request-empty">
             @include('partials.empty-scene', ['scene' => 'megaphone'])
-            <h2>{{ $filter === 'all' ? 'No requests here' : 'No '.($filter === 'closed' ? 'accepted' : $filter).' requests here' }}</h2>
+            <h2>{{ $filter === 'all' ? 'No requests here' : 'No '.$filter.' requests here' }}</h2>
             <a href="{{ route('urgent-requests.create') }}" class="btn btn-amber">Post an urgent request</a>
         </div>
     @else
         <div class="urgent-request-list">
             @foreach ($urgentRequests as $urgentRequest)
-                @php($effectiveStatus = $urgentRequest->effectiveStatus())
-                <article class="urgent-request-card urgent-request-card-{{ $effectiveStatus }}">
-                    @if ($effectiveStatus === 'active')
+                @php($status = $urgentRequest->effectiveStatus())
+                <article class="urgent-request-card urgent-request-card-{{ $status->value }}">
+                    @if ($status === UrgentRequestStatus::Active)
                         @include('partials.urgent-time-bar')
                     @endif
                     <div class="urgent-request-card-top">
-                        <span class="urgent-request-status urgent-request-status-{{ $effectiveStatus }}">
-                            {{-- Stored as "closed"; to the buyer that means a seller accepted. --}}
-                            {{ $effectiveStatus === 'closed' ? 'Accepted' : ucfirst($effectiveStatus) }}
+                        <span class="urgent-request-status urgent-request-status-{{ $status->value }}">
+                            {{ $status->label() }}
                         </span>
                         <span class="urgent-request-category">
                             @include('partials.category-icon', ['icon' => $urgentRequest->category->categoryIcon])
                             {{ $urgentRequest->category->categoryName }}
                         </span>
-                        @if ($effectiveStatus === 'active')
+                        @if ($status === UrgentRequestStatus::Active)
                             <time class="urgent-request-countdown" data-expires-at="{{ $urgentRequest->urgentReqExpiresAt->toIso8601String() }}">
                                 {{ intdiv($urgentRequest->secondsRemaining(), 60) }}m {{ $urgentRequest->secondsRemaining() % 60 }}s left
                             </time>
@@ -86,17 +77,17 @@
 
                     <div class="urgent-request-card-bottom">
                         <span>
-                            @if ($effectiveStatus === 'cancelled')
+                            @if ($status === UrgentRequestStatus::Cancelled)
                                 Order with {{ $urgentRequest->order->seller->user->userName }} was cancelled
                             @elseif ($urgentRequest->order)
                                 Accepted by {{ $urgentRequest->order->seller->user->userName }}
-                            @elseif ($effectiveStatus === 'active')
+                            @elseif ($status === UrgentRequestStatus::Active)
                                 Waiting for a seller
                             @else
                                 No seller accepted
                             @endif
                         </span>
-                        @if ($urgentRequest->urgentReqCompensation !== null && $effectiveStatus !== 'cancelled')
+                        @if ($urgentRequest->urgentReqCompensation !== null && $status !== UrgentRequestStatus::Cancelled)
                             <span class="urgent-request-price">You pay RM{{ $urgentRequest->urgentReqCompensation }}</span>
                         @endif
                     </div>

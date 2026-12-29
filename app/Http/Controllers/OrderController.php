@@ -186,10 +186,9 @@ class OrderController extends Controller
     /**
      * UC12 Cancel Order.
      *
-     * Order::canBeCancelled() is the real rule: only before the payment has
-     * been verified. Once the money has landed the seller has already started,
-     * and letting the buyer walk away is exactly the abuse this system exists
-     * to prevent.
+     * Order::canBeCancelled() is the real rule: only until a receipt is
+     * uploaded, and again if the seller rejects it. SoSmart cannot return
+     * money, so an order the buyer says they paid for must be checked first.
      */
     public function cancel(Request $request, int $order): RedirectResponse
     {
@@ -198,7 +197,7 @@ class OrderController extends Controller
         try {
             $order->cancel();
         } catch (RuntimeException $e) {
-            // Reached if the seller verified payment while this page was open.
+            // Reached if a receipt was uploaded or verified while this page was open.
             return back()->with('problem', 'This order can no longer be cancelled. Message the seller instead.');
         }
 

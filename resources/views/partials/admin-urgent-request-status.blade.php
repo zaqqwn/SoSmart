@@ -1,6 +1,4 @@
-@php
-    $effectiveStatus = $urgentRequest->effectiveStatus();
-@endphp
-<span class="transaction-status transaction-urgent-request-{{ $effectiveStatus }}">
-    {{ ucfirst($effectiveStatus) }}
+@php($status = $urgentRequest->effectiveStatus())
+<span class="transaction-status transaction-urgent-request-{{ $status->value }}">
+    {{ $status->label() }}
 </span>

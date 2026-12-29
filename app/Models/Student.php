@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UrgentRequestStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -162,7 +163,7 @@ class Student extends Model
             return 'Finish your open orders as a buyer first.';
         }
 
-        if (UrgentRequest::where('buyerID', $this->studentID)->live()->exists()) {
+        if (UrgentRequest::where('buyerID', $this->studentID)->withStatus(UrgentRequestStatus::Active)->exists()) {
             return 'Wait for your urgent request to end first.';
         }
 

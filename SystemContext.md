@@ -2,7 +2,13 @@
 
 Last consolidated: **12 October 2026**
 Current phase: **CSP650 development**  
-Latest run (25 December 2026, after cancelled urgent requests show as Cancelled, on a temporary
+Latest run (25 December 2026, after cancelling was blocked once a receipt is uploaded, on a temporary
+MySQL 8.4 in four parallel parts): **417 tests, 2,359 assertions; all pass.**
+Earlier run (25 December 2026, after the urgent request status module, on a temporary MySQL 8.4 in
+four parallel parts): **414 tests, 2,349 assertions; all pass.** The two older failures were tests
+that still expected hint sentences the user had removed on purpose from the review and urgent request
+forms; the tests were updated on 25 December 2026.
+Earlier run (25 December 2026, after cancelled urgent requests show as Cancelled, on a temporary
 MySQL 8.4 in four parallel parts): **409 tests; 408 pass and the same 1 older failure described below.**
 Previous run (23 December 2026, after product ratings on Browse and the removal of automatic
 completion, on a temporary MySQL 8.4 in four parallel parts): **408 tests; 407 pass and the same 1 older failure described below.**
@@ -389,7 +395,7 @@ is the only loud thing.
     `data-live-status="active"` and re-fetches itself every 5 s (only while the tab is visible);
     when the fetched copy is no longer active it reloads, so the buyer sees the acceptance without
     a new route or API. Accepted shows a purple **stamp** that lands once per request
-    (`sessionStorage` key `urgent-stamp-{id}`). Live cards on My requests and Available work carry
+    (`sessionStorage` key `urgent-stamp-{id}`). Active cards on My requests and Available work carry
     `partials/urgent-time-bar`, a CSS-only bar that drains over the seconds left. Confirming Accept
     buzzes an Android phone (`navigator.vibrate(40)`; browsers allow it only after a tap).
   - **Order lights** (`partials/order-lights`, `orders.css` ORDER LIGHTS): an order's progress is
@@ -620,9 +626,10 @@ is the only loud thing.
   seller says "No reviews yet". The item page's seller box labels its star "Seller rating". Reviews
   of urgent request orders have no item, so they count only towards the seller rating. Viva line: the
   star sits beside the product, so it must describe the product.
-- The next prototype screen is **Buyer 06 Confirm Order**, but the prototype adds a separate
-  confirmation step while the implemented UC07 currently creates the pending order from Buyer 05.
-  Treat that as a flow decision, not a CSS-only change, before implementing it.
+- **Buyer 06 Confirm Order was dropped (25 December 2026, the user's decision).** The prototype shows
+  a separate confirmation page; the system creates the pending order straight from the item page
+  (UC10 Place Order), which already takes the quantity and notes. Do not re-propose it. Viva line: no
+  money moves when an order is placed, and the buyer can still cancel until they upload a receipt.
 - UC17–UC19 use a separate desktop administration layout with a sidebar, dashboard, account and
   marketplace tools, and read-only transaction monitoring. It is built in readable Blade/plain
   CSS rather than Filament, which would reintroduce the Tailwind/build stack this project
@@ -689,7 +696,7 @@ without deleting its row.
 | `categories` | `categoryID` PK; `categoryName` VARCHAR(100); `categorySlug` VARCHAR(100) UNIQUE; `categoryIcon` VARCHAR(50) NULL; `categoryType` enum(service,product) default service |
 | `items` | `itemID` PK; `sellerID` FK → sellers CASCADE; `categoryID` FK → categories RESTRICT; `itemTitle` VARCHAR(150); `itemDesc`; `itemPrice` DECIMAL(8,2); `itemPriceUnit` VARCHAR(30) NULL; `itemImage` NULL; `availabilityStatus` enum(available,unavailable) default available; `moderationStatus` enum(visible,removed) default visible; `itemDeletedAt` TIMESTAMP NULL (seller soft delete; `Item::DELETED_AT`) |
 | `item_options` | `itemOptionID` PK; `itemID` FK → items CASCADE; `optionName` VARCHAR(100); `optionPrice` DECIMAL(8,2); UNIQUE(`itemID`, `optionName`) |
-| `urgent_requests` | `urgentReqID` PK; `buyerID` FK → buyers CASCADE; `categoryID` FK → categories RESTRICT; `urgentReqDesc` NULL; `urgentReqCompensation` DECIMAL(8,2) NULL in the schema but required by the application since 12 November 2026 (the buyer's fixed price; older rows may be NULL); `urgentReqStatus` enum(active,closed,expired) default active, where closed = a seller accepted; `urgentReqExpiresAt` default NOW()+5 minutes |
+| `urgent_requests` | `urgentReqID` PK; `buyerID` FK → buyers CASCADE; `categoryID` FK → categories RESTRICT; `urgentReqDesc` NULL; `urgentReqCompensation` DECIMAL(8,2) NULL in the schema but required by the application since 12 November 2026 (the buyer's fixed price; older rows may be NULL); `urgentReqStatus` enum(active,accepted,expired) default active, where accepted = a seller accepted (it was `closed` until migration `2026_12_25_000001_rename_closed_urgent_requests_to_accepted`); `urgentReqExpiresAt` default NOW()+5 minutes |
 | `orders` | `orderID` PK; `buyerID` FK → buyers RESTRICT; `sellerID` FK → sellers RESTRICT; `itemID` FK NULL RESTRICT; `urgentReqID` FK NULL UNIQUE RESTRICT; `orderQuantity` default 1; `agreedPrice` DECIMAL(8,2); `selectedOption` VARCHAR(100) NULL; `orderNotes` NULL; `orderStatus` enum(pending,accepted,in_progress,delivered,completed,cancelled) default pending; `orderDate` default NOW(); `orderDeliveredAt` NULL |
 | `payments` | `paymentID` PK; `orderID` FK UNIQUE CASCADE; `receiptPath`; `paymentStatus` enum(pending,verified,rejected) default pending; `paymentVerifiedAt` NULL; **no amount**. An order has zero or one payment: the row appears when the buyer uploads a receipt |
 | `reviews` | `reviewID` PK; `orderID` FK UNIQUE CASCADE; `reviewRating` TINYINT; `reviewDesc` NULL; `reviewDate` default NOW(); `reviewStatus` enum(visible,removed) default visible (admin moderation) |
@@ -852,8 +859,8 @@ Meaningful times have explicit names: `userVerifiedAt`, `orderDate`, `orderDeliv
 - Orders and payments can be searched by order ID or participant identity and filtered by order
   status, payment status and item/urgent request source. Admin can inspect the source, participants,
   timeline, review and privately stored receipt, but cannot change transaction state.
-- Urgent request monitoring distinguishes a stored `active` value from an effectively expired request,
-  so a request past `urgentReqExpiresAt` is reported correctly before the scheduled cleanup job exists.
+- Urgent request monitoring shows the same one status the buyer sees (Active, Accepted, Cancelled or
+  Expired), so a request past `urgentReqExpiresAt` is reported as Expired straight away.
 - Admin sees each request's buyer price and, once accepted, the accepting seller and linked order.
   There is no Admin close/accept action; buyer and seller lifecycle authority remains unchanged.
 - Every UC19 route remains behind authenticated, active-account and Admin middleware. Numeric IDs,
@@ -879,7 +886,7 @@ accepted ──buyer uploads receipt; seller verifies──> in_progress
 in_progress ──seller marks delivered──> delivered
 delivered ──buyer confirms received──> completed
 
-pending/accepted ──buyer cancels before verified payment──> cancelled
+pending/accepted ──buyer cancels before uploading a receipt, or after it is rejected──> cancelled
 pending ──seller declines──> cancelled
 ```
 
@@ -898,7 +905,12 @@ pending ──seller declines──> cancelled
   Later seller edits therefore cannot rewrite historical order wording or value. Single-price
   items and older open forms continue through the original path unchanged.
 - Payment must be verified before `in_progress`; there is no separate Start button.
-- Once payment is verified, cancellation is refused.
+- **No cancelling once a receipt is uploaded (25 December 2026, the user's decision).** The buyer can
+  cancel until they upload a receipt, and again if the seller rejects it; a waiting or verified
+  receipt refuses it (`Order::canBeCancelled()`, checked again on the locked row). SoSmart cannot
+  return money, so an order the buyer says they paid for must be checked first. Trade-off: if the
+  seller is slow to check, the buyer waits and messages them. Viva line: once a buyer says they have
+  paid, the order cannot be cancelled until the seller checks the receipt.
 - After acceptance, seller cancellation is deliberately not supported; exceptional cases are
   handled personally outside the system to keep the normal flow simple.
 - Seller marks Delivered; buyer marks Received, and that is the only way an order completes. The
@@ -996,17 +1008,27 @@ buyer no longer compares and chooses offers.
 - Buyer must choose a category **and a price** (`compensation`, chips RM3/5/10/Other). The
   description is optional. Sellers accept the price as it is; there is no counter-offer.
 - Every urgent request expires after five minutes at database level.
-- UC12/UC13 provide the buyer's own Active/Accepted/Expired list, creation form, detail page and
-  live countdown. Stored `closed` is shown to the buyer as “Accepted”. The browser never supplies
+- UC12/UC13 provide the buyer's own Active/Accepted/Cancelled/Expired list, creation form, detail
+  page and live countdown. The browser never supplies
   owner, status or expiry.
-- Queries treat `urgentReqExpiresAt` as truth even before a scheduled job updates status.
+- **One status, four words (25 December 2026).** Every screen, filter, count and test uses
+  `App\Enums\UrgentRequestStatus`: **Active, Accepted, Cancelled, Expired** (meanings in
+  `GLOSSARY.md`). The database stores active or accepted; `UrgentRequest::effectiveStatus()` adds
+  the deadline and the linked order for one request, and `UrgentRequest::withStatus()` applies the
+  same rule in SQL. `UrgentRequestStatusTest` checks that both agree. "Live", "Closed" and the
+  separate "Stored status" row are gone; filter links use `accepted`, and an old `closed` link opens
+  the default tab. Viva line: the status rule lives in one place, so the buyer, the seller and the
+  administrator can never see different words for the same request.
+- A request past `urgentReqExpiresAt` is Expired at once, because every query checks the deadline. No
+  scheduled job is needed; the planned one was dropped on 25 December 2026 (the user's decision). The
+  stored value `expired` stays in the enum but nothing writes it.
 - Targets are verified sellers who:
   - enabled `sellers.isAvailable`;
   - are not the buyer; and
   - have an available item in that category (`Item::available()`: not paused, not
     admin-removed, not deleted, seller verified).
 - The buyer who posted it must still be verified (10 December 2026). A buyer suspended while
-  their request is live could never pay, so the request leaves every feed, targeting and accept
+  their request is Active could never pay, so the request leaves every feed, targeting and accept
   path, and `acceptBy()` refuses with “This request is no longer available.” (checked on the
   share-locked account row).
 - This matching rule lives in one section of `UrgentRequest` with three ways in, all built from
@@ -1020,7 +1042,7 @@ buyer no longer compares and chooses offers.
 - Posting lists the request in every matching seller's Available work feed. There is no phone
   alert (Web Push removed 15 December 2026).
 - A seller cannot accept their own urgent request.
-- UC19 is the seller-only Available work feed: each live matching request shows “Buyer pays
+- UC19 is the seller-only Available work feed: each Active matching request shows “Buyer pays
   RMx” and one **Accept** button, which opens a confirm dialog (“Accept for RMx?”). The POST
   `/urgent-requests/{id}/accept` returns 404 only for the seller's own request or an unknown id.
   Eligibility is enforced by `acceptBy()` under the lock, so guessing a URL cannot bypass it; a
@@ -1028,11 +1050,11 @@ buyer no longer compares and chooses offers.
   after the feed loaded gets a message instead of a 404 (user's decision, 1 December 2026; it
   reveals only that a request id exists).
 - UC20 Accept Request (`UrgentRequest::acceptBy()`) locks the urgent request row, then refuses a request
-  that is already closed (“Another seller has already accepted this request.”), expired (“This
+  that is already accepted (“Another seller has already accepted this request.”), expired (“This
   request has expired.”), the seller's own, or without a price, and finally a seller who no longer
   matches (“You can no longer accept this request. You need urgent requests turned on and an
-  available item in this category.”). Otherwise it closes the urgent request
-  and creates one order at `accepted` with `agreedPrice` = the buyer's price and quantity `1`.
+  available item in this category.”). Otherwise it marks the urgent request
+  accepted and creates one order at `accepted` with `agreedPrice` = the buyer's price and quantity `1`.
   First seller wins: a second seller who taps at the same moment waits on the lock and then gets
   the “already accepted” message. UNIQUE(`orders.urgentReqID`) is the database backstop.
 - The order starts at `accepted` because both sides already agreed (buyer named the price,
@@ -1040,14 +1062,13 @@ buyer no longer compares and chooses offers.
   quantity never come from form input.
 - The accepting seller is redirected to the new order; the buyer's request page shows
   “{Seller} accepted · Order #n for RMx” with a View order button.
-- The Urgent request navigation count is the number of live matching requests (accepted ones close,
-  so they drop out).
+- The Urgent request navigation count is the number of Active matching requests (accepted ones
+  drop out).
 - When that order is cancelled, the buyer's request list and page and Admin monitoring show the
-  request as **Cancelled** (own filter tab, not counted as Accepted/Closed). The stored status stays
-  `closed`; `UrgentRequest::effectiveStatus()` and the `accepted()` / `cancelled()` scopes read
+  request as **Cancelled** (own filter tab, not counted as Accepted). The stored status stays
+  `accepted`; `UrgentRequest::effectiveStatus()` and the `withStatus()` scope read
   `orders.orderStatus`, so nothing is stored twice (25 December 2026).
 - An unaccepted request simply expires; the buyer can post again.
-- Five-minute status-expiry automation still needs a scheduled job.
 
 ---
 
@@ -1180,17 +1201,21 @@ that cause them (UC10, UC12, UC13, UC14, UC16, UC20, UC21, UC22, UC24; eleven al
 email in UC01. The 19 December 2026 changes are in every diagram page (draw.io) and in the SRS and
 SDD documents since 24 December 2026.
 
+On 25 December 2026 the SRS and SDD were formatted to be bound with the report as appendices: A4,
+the report's margins (3 / 2 / 4 / 2.5 cm), Times New Roman and bold headings. SDD section 2.4 is now
+the Detailed Design Class Diagram, section 7 uses the reference project's matrix format, and each
+use case in the SDD appendix shows its actor and use case, First Cut DDCD and MLSD in that order.
+Since 26 December 2026 the DDCD and First Cut DDCDs leave out the service classes (EmailOtp,
+TelegramAlerts, Telegram); the MLSDs, the package diagram and the matrix still show them.
+
 `include` means always; `extend` means optional/conditional.
 
 ### Next build order
 
-0. Documents: the diagrams, SRS, SDD and report Chapters 4 and 5 follow the final system since
-   24 December 2026. Left in the report: the abstract and the last Gantt weeks.
-1. Review Buyer 06 Confirm Order because its extra confirmation screen changes the current UC10 Place Order
-   direct-submit flow; do not introduce it as a silent styling change.
+1. Finish the report: the abstract and the last Gantt weeks. The diagrams, SRS, SDD and report
+   Chapters 4 and 5 follow the final system since 24 December 2026.
 2. Continue visual alignment through the remaining use cases; when a prototype sketch is absent,
    extend its established theme without inventing new system behaviour.
-3. Scheduled job: lapsed urgent request expiry.
 
 Do not mistake an existing model method for a completed use case. A use case is complete only
 when its controller, authorization, routes, views, invalid paths, and tests exist.
@@ -1208,7 +1233,7 @@ when its controller, authorization, routes, views, invalid paths, and tests exis
 | `ItemNotOrderable` (`app/Exceptions`) | carries `reason` and the buyer-facing message; separate from the plain `RuntimeException` used for an invalid option |
 | `Order::fromUrgentRequest(UrgentRequest, Seller)` | creates urgent-request-derived order at accepted, quantity 1, price = buyer's `compensation`; call through `UrgentRequest::acceptBy()` |
 | `Order::transitionTo(...)` | locks/reloads and is the only lifecycle gate |
-| `Order::canBeCancelled()` | false after verified payment |
+| `Order::canBeCancelled()` | pending or accepted, with no receipt or a rejected one; `transitionTo('cancelled')` asks it again on the locked row |
 | `Order::decline()` | seller decline only from current pending state |
 | `Order::step()` → `OrderStep` | the one combination of order and payment status into eight moments; `whoseMove()`, `light()`, `lightLabel()` |
 | `$order->stepWords($viewer)` | word, row (null = nothing), panel and `yours` for 'buyer'/'seller', from `lang/en/order-steps.php` |
@@ -1224,9 +1249,11 @@ when its controller, authorization, routes, views, invalid paths, and tests exis
 | `Item::removeByAdmin()` / `restoreByAdmin()` | changes guarded visibility without deleting history or seller availability |
 | `Review::removeByAdmin()` / `restoreByAdmin()` | hides/restores feedback while retaining the one-review audit row |
 | `UrgentRequest::raise(Buyer, categoryId, price, ?description)` | creates and refreshes so database defaults are available; price is required |
-| `UrgentRequest::acceptBy(Seller)` | locks the request; refuses closed/expired/own/unpriced/no-longer-matching; closes it and creates one order atomically (first seller wins) |
-| `UrgentRequest::live()` / `lapsed()` | checks both status and expiry truth |
-| `UrgentRequest::matchingSeller(Seller)` scope | requests this seller matches (not expiry-filtered; add `live()`); Available work and the navigation count |
+| `UrgentRequest::acceptBy(Seller)` | locks the request; refuses accepted/expired/own/unpriced/no-longer-matching; marks it accepted and creates one order atomically (first seller wins) |
+| `UrgentRequest::effectiveStatus()` → `UrgentRequestStatus` | the one status of a request, from the stored value, the deadline and the linked order |
+| `UrgentRequest::withStatus(UrgentRequestStatus)` scope / `statusCounts($requests)` | the same rule in SQL, for lists and tab counts |
+| `UrgentRequest::isActive()` / `markAccepted()` | shorthand for Active / stores `accepted` (used by `acceptBy()`) |
+| `UrgentRequest::matchingSeller(Seller)` scope | requests this seller matches (not expiry-filtered; add `withStatus(UrgentRequestStatus::Active)`); Available work and the navigation count |
 | `UrgentRequest::targetSellers()` | verified, opted-in, matching-item sellers except buyer; the posted "matched N sellers" count |
 | `UrgentRequest::matchesSeller(int)` | fresh yes/no for one seller; `acceptBy()` re-check |
 | `Item::delete()` (SoftDeletes) | seller soft delete; stamps `itemDeletedAt`; `Item::withTrashed()` reads deleted rows |
@@ -1269,6 +1296,7 @@ These are resolved behaviours that must not regress:
 | Category rename could break bookmarked links | update changes display fields but preserves the original generated slug |
 | Administrator had no cross-system operational overview | UC19 dashboard and read-only order/payment/urgent request monitoring now expose accurate KPIs and evidence without adding mutation authority |
 | An urgent request still said Accepted after its order was cancelled | Cancelled is derived from the linked order in `UrgentRequest::effectiveStatus()`; buyer and Admin lists have a Cancelled tab (25 December 2026) |
+| The same urgent request was Active/Accepted to the buyer but Live/Closed to the administrator | `UrgentRequestStatus` enum used by every screen; stored `closed` renamed to `accepted` (25 December 2026) |
 | A stale `active` urgent request looked live to an administrator | monitoring uses the semantic expiry time as well as the stored status |
 | Numeric order/urgent request search could call an unavailable query helper | explicit primary-key comparison is used and regression-tested |
 | Item detail omitted the reputation evidence shown in the prototype | only this item's reviews (15 Dec 2026), loaded with buyer identity; removed reviews stay hidden and no rating is stored redundantly |
@@ -1303,6 +1331,8 @@ These are resolved behaviours that must not regress:
 | Seller submits form for an old replaced receipt | refused; latest receipt remains pending |
 | Order save fails during verification | payment remains pending and order accepted |
 | Stale cancellation after verification | refused; order remains in progress |
+| Buyer cancels while the receipt waits (button hidden; old open page posts anyway) | refused with “This order can no longer be cancelled. Message the seller instead.”; order remains accepted |
+| Buyer cancels after the seller rejects the receipt | order cancelled |
 | New order + pending receipt + in-progress work | Selling action badge shows 3 |
 | Final actionable order is delivered | badge disappears; buyer can complete receipt confirmation |
 | QR/photo/receipt replacement save fails | original file and database path remain intact |
@@ -2112,6 +2142,7 @@ Focused UC19 + login redirect regression: **20 tests, 148 assertions**.
 | `VerifyPaymentTest` | UC13, stale actions, rollback, badges and themed confirmation | 20 |
 | `PostUrgentRequestTest` | Create Urgent Request: expiry ownership, targeting via Available work, no notification table, privacy | 11 |
 | `AcceptUrgentRequestTest` (replaced `RespondToBroadcastTest` and `AcceptBroadcastResponseTest` on 12 November) | UC19/UC20: matching feed with buyer price, direct-URL guards, exact order at buyer's price, first seller wins, expired refusal, UNIQUE backstop, buyer sees who accepted, nav count | 15 |
+| `UrgentRequestStatusTest` | (25 Dec 2026) PHP and SQL give the same status in eight situations, counts add up, buyer and Admin tabs agree, old `closed` link falls back, one status on the Admin page | 5 |
 | `LeaveReviewTest` | UC10 validation, ownership, finality, safe display and derived seller rating | 12 |
 | `ManageUserAccountsTest` | UC17 admin gate, 10-row pagination, search/filter, profile, transitions, stale forms and account protection | 13 |
 | `ModerateMarketplaceContentTest` | UC18 admin gate, 10-row item pagination, item/review tombstones, rating, urgent request targeting, category CRUD and stale actions | 14 |
@@ -2185,8 +2216,8 @@ and `files-before-reset-2026-12-15/`).
 
 ## 14. Known gaps
 
-1. **The scheduled job is not built:** active urgent request past five minutes → expired status.
-   The scope exists, but no job/scheduler invokes it. The five-minute limit is supported by a
+1. Not a gap, but often asked: urgent
+   requests expire without a scheduled job (§6), and the five-minute limit is supported by a
    student Google Form (23 December 2026, 51 responses): 87.5% of buyers would still wait and
    69.2% of sellers could respond (report section 4.1.3).
 2. Desktop remains the primary FYP target. The main student screens were checked at 390px and

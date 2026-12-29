@@ -292,4 +292,4 @@ All three figures were redrawn, not copied, so each is captioned "Adapted from".
 
 **Confidence:** Opened (both PDFs, the figure and the text around it).
 
-**To check:** Section 2.9.2 cites Leong et al. (2023) for returning to a previous phase. No such statement was found in the part of that article that was read (the later part was seen only as a summary). Hamid et al. (2022, p. 360) says it directly.
+**Citation changed (25 Dec 2026):** Section 2.9.2 now cites Hamid et al. (2022, p. 360) for returning to a previous phase. It cited Leong et al. (2023) before, but no such statement was found in the part of that article that was read. Leong et al. was cited nowhere else, so its entry was removed from References.

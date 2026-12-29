@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\UrgentRequest;
+use App\Enums\UrgentRequestStatus;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
@@ -148,7 +149,7 @@ class PostUrgentRequestTest extends TestCase
             'urgentReqCompensation' => '12.50',
             // These are deliberately ignored: the client owns none of them.
             'buyerID' => $other->userID,
-            'urgentReqStatus' => 'closed',
+            'urgentReqStatus' => 'accepted',
             'urgentReqExpiresAt' => now()->addDay()->toDateTimeString(),
         ]);
 
@@ -229,7 +230,7 @@ class PostUrgentRequestTest extends TestCase
         $expired = UrgentRequest::raise($arif->student->buyer, $this->printing->categoryID, '5.00', 'My expired request');
         $expired->forceFill(['urgentReqExpiresAt' => now()->subMinute()])->save();
         $closed = UrgentRequest::raise($arif->student->buyer, $this->transport->categoryID, '5.00', 'My closed request');
-        $closed->close();
+        $closed->markAccepted();
         UrgentRequest::raise($mei->student->buyer, $this->printing->categoryID, '5.00', 'Someone else request');
 
         $this->actingAs($arif)->get('/urgent-requests')
@@ -243,12 +244,12 @@ class PostUrgentRequestTest extends TestCase
             ->assertSee('My expired request')
             ->assertDontSee('My active request');
 
-        $this->actingAs($arif)->get('/urgent-requests?filter=closed')
+        $this->actingAs($arif)->get('/urgent-requests?filter=accepted')
             ->assertSee('My closed request')
             ->assertDontSee('My active request');
 
-        $this->assertSame('active', $active->effectiveStatus());
-        $this->assertSame('expired', $expired->refresh()->effectiveStatus());
+        $this->assertSame(UrgentRequestStatus::Active, $active->effectiveStatus());
+        $this->assertSame(UrgentRequestStatus::Expired, $expired->refresh()->effectiveStatus());
     }
 
     public function test_a_buyer_cannot_open_another_buyers_request(): void

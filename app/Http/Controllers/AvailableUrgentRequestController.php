@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UrgentRequestStatus;
 use App\Models\Seller;
 use App\Models\UrgentRequest;
 use App\Services\TelegramAlerts;
@@ -20,13 +21,13 @@ class AvailableUrgentRequestController extends Controller
 {
     private const PER_PAGE = 10;
 
-    // --- LIVE REQUESTS THIS SELLER CAN ACCEPT ---
+    // --- ACTIVE REQUESTS THIS SELLER CAN ACCEPT ---
     public function index(Request $request): View
     {
         $seller = $this->sellerOrFail($request);
 
         $urgentRequests = UrgentRequest::matchingSeller($seller)
-            ->live()
+            ->withStatus(UrgentRequestStatus::Active)
             ->with(['category', 'buyer.user'])
             ->orderBy('urgentReqExpiresAt')
             ->paginate(self::PER_PAGE);

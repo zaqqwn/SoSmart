@@ -1287,6 +1287,7 @@ a.admin-menu-link:hover {
     color: var(--urgent);
     font-size: 0.72rem;
     font-weight: 800;
+    white-space: nowrap;
 }
 
 @media (max-width: 1100px) {
@@ -1351,6 +1352,7 @@ a.admin-menu-link:hover {
 .admin-panel-head-between > small {
     color: var(--ink-muted);
     font-size: 0.72rem;
+    white-space: nowrap;
 }
 
 .admin-panel-head-between > a:hover {
@@ -1562,7 +1564,7 @@ a.admin-menu-link:hover {
 }
 
 .transaction-payment-none,
-.transaction-urgent-request-closed,
+.transaction-urgent-request-accepted,
 .transaction-urgent-request-expired {
     background: var(--tint);
     color: var(--soft);

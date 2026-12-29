@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UrgentRequestStatus;
 use App\Models\Category;
 use App\Models\Student;
 use App\Models\UrgentRequest;
@@ -33,15 +34,17 @@ class UrgentRequestController extends Controller
         $buyer  = $this->studentOrFail($request)->buyer;
         $filter = $request->query('filter', 'active');
 
-        if (! in_array($filter, ['active', 'closed', 'cancelled', 'expired', 'all'], true)) {
+        if (! in_array($filter, UrgentRequestStatus::filters(), true)) {
             $filter = 'active';
         }
 
         if ($buyer === null) {
+            $none = UrgentRequest::whereRaw('1 = 0');
+
             return view('urgent-requests.index', [
-                'urgentRequests' => UrgentRequest::whereRaw('1 = 0')->paginate(self::PER_PAGE),
+                'urgentRequests' => $none->paginate(self::PER_PAGE),
                 'filter'     => $filter,
-                'counts'     => ['active' => 0, 'closed' => 0, 'cancelled' => 0, 'expired' => 0],
+                'counts'     => UrgentRequest::statusCounts($none),
             ]);
         }
 
@@ -49,10 +52,7 @@ class UrgentRequestController extends Controller
 
         $urgentRequests = (clone $base)
             ->with(['category', 'order.seller.user'])
-            ->when($filter === 'active', fn ($query) => $query->live())
-            ->when($filter === 'closed', fn ($query) => $query->accepted())
-            ->when($filter === 'cancelled', fn ($query) => $query->cancelled())
-            ->when($filter === 'expired', fn ($query) => $query->effectivelyExpired())
+            ->when($filter !== 'all', fn ($query) => $query->withStatus(UrgentRequestStatus::from($filter)))
             ->orderByDesc('urgentReqID')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
@@ -60,12 +60,7 @@ class UrgentRequestController extends Controller
         return view('urgent-requests.index', [
             'urgentRequests' => $urgentRequests,
             'filter'     => $filter,
-            'counts'     => [
-                'active'  => (clone $base)->live()->count(),
-                'closed'  => (clone $base)->accepted()->count(),
-                'cancelled' => (clone $base)->cancelled()->count(),
-                'expired' => (clone $base)->effectivelyExpired()->count(),
-            ],
+            'counts'     => UrgentRequest::statusCounts($base),
         ]);
     }
 

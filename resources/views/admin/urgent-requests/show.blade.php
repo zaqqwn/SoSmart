@@ -1,5 +1,7 @@
 @extends('layouts.admin')
 
+@use('App\Enums\UrgentRequestStatus')
+
 @section('title', 'Urgent request #'.$urgentRequest->urgentReqID)
 
 @section('content')
@@ -32,8 +34,7 @@
         <dl class="admin-detail-list">
             <div><dt>Posted at</dt><dd>{{ $urgentRequest->urgentReqExpiresAt->copy()->subMinutes(5)->format('j M Y, g:ia') }}</dd></div>
             <div><dt>Expired at</dt><dd>{{ $urgentRequest->urgentReqExpiresAt->format('j M Y, g:ia') }}</dd></div>
-            <div><dt>Stored status</dt><dd>{{ ucfirst($urgentRequest->urgentReqStatus) }}</dd></div>
-            <div><dt>Effective status</dt><dd>{{ ucfirst($urgentRequest->effectiveStatus()) }}</dd></div>
+            <div><dt>Status</dt><dd>{{ $urgentRequest->effectiveStatus()->label() }}</dd></div>
         </dl>
     </section>
 </div>
@@ -47,13 +48,13 @@
     @php($seller = $urgentRequest->order->seller->user)
     <section class="admin-linked-order">
         <span>@include('partials.ui-icon', ['name' => 'check'])</span>
-        <div><strong>Accepted by {{ $seller->userName }} ({{ $seller->student?->matricNo }}) as Order #{{ $urgentRequest->order->orderID }}</strong><p>{{ $urgentRequest->effectiveStatus() === 'cancelled' ? 'The order was later cancelled. The agreed price was' : 'The request entered the normal payment and delivery lifecycle at' }} RM{{ $urgentRequest->order->agreedPrice }}.</p></div>
+        <div><strong>Accepted by {{ $seller->userName }} ({{ $seller->student?->matricNo }}) as Order #{{ $urgentRequest->order->orderID }}</strong><p>{{ $urgentRequest->effectiveStatus() === UrgentRequestStatus::Cancelled ? 'The order was later cancelled. The agreed price was' : 'The request entered the normal payment and delivery lifecycle at' }} RM{{ $urgentRequest->order->agreedPrice }}.</p></div>
         @include('partials.admin-order-status', ['status' => $urgentRequest->order->orderStatus])
         <a href="{{ route('admin.orders.show', $urgentRequest->order) }}" class="btn btn-secondary btn-small">Inspect order</a>
     </section>
 @else
     <section class="admin-panel admin-description-panel">
-        <div class="admin-inline-empty"><strong>No seller accepted</strong><p>{{ $urgentRequest->effectiveStatus() === 'active' ? 'The request is still open to matching sellers.' : 'The five minutes ended without a seller accepting.' }}</p></div>
+        <div class="admin-inline-empty"><strong>No seller accepted</strong><p>{{ $urgentRequest->effectiveStatus() === UrgentRequestStatus::Active ? 'The request is still open to matching sellers.' : 'The five minutes ended without a seller accepting.' }}</p></div>
     </section>
 @endif
 

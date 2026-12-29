@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\UrgentRequestStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -45,9 +47,9 @@ class UrgentRequest extends Model
      * Raise a request.
      *
      * `status` and `urgentReqExpiresAt` are both computed by the database, so a model
-     * created any other way has neither until it is reloaded — and isLive()
-     * would then compare against nulls and return false on an urgent request that
-     * was posted a moment ago.
+     * created any other way has neither until it is reloaded — and
+     * isActive() would then read nulls on an urgent request that was posted a
+     * moment ago.
      *
      * This is a factory rather than a model event on purpose: seeders and
      * tests mute model events with WithoutModelEvents, so an event hook cannot
@@ -99,61 +101,80 @@ class UrgentRequest extends Model
 
     /*
     |--------------------------------------------------------------------------
-    | Expiry
+    | Status
     |--------------------------------------------------------------------------
-    | Expiry has two representations: the `status` column and `urgentReqExpiresAt`.
-    | `urgentReqExpiresAt` is the truth — it is correct the instant the deadline
-    | passes. `status` would only become correct once a scheduled job updated
-    | it, and that job is planned but not built yet,
-    | so every query checks both and never trusts `status` alone.
+    | What a request shows depends on three facts:
+    |   urgentReqStatus     active, accepted or expired
+    |   urgentReqExpiresAt  the truth about time: a row past its deadline has
+    |                       expired, whatever urgentReqStatus still says
+    |   the order           cancelled or not; read from there, never stored here,
+    |                       so the request and its order cannot disagree
+    |
+    | The rule is written twice, side by side: effectiveStatus() for a loaded
+    | request, withStatus() in SQL for lists and counts.
+    | UrgentRequestStatusTest checks that they agree in every situation.
     */
 
-    public function scopeLive(Builder $query): Builder
+    /** The status everybody sees. Lists should eager load `order`. */
+    public function effectiveStatus(): UrgentRequestStatus
     {
-        return $query->where('urgentReqStatus', 'active')
-                     ->where('urgentReqExpiresAt', '>', now());
+        if ($this->urgentReqStatus === 'accepted') {
+            return $this->order?->orderStatus === 'cancelled'
+                ? UrgentRequestStatus::Cancelled
+                : UrgentRequestStatus::Accepted;
+        }
+
+        return $this->urgentReqStatus === 'active' && ! $this->urgentReqExpiresAt->isPast()
+            ? UrgentRequestStatus::Active
+            : UrgentRequestStatus::Expired;
     }
 
-    public function scopeLapsed(Builder $query): Builder
+    /** The same rule in SQL. */
+    public function scopeWithStatus(Builder $query, UrgentRequestStatus $status): Builder
     {
-        return $query->where('urgentReqStatus', 'active')
-                     ->where('urgentReqExpiresAt', '<=', now());
+        $cancelledOrder = fn (Builder $order) => $order->where('orderStatus', 'cancelled');
+
+        return match ($status) {
+            UrgentRequestStatus::Active => $query
+                ->where('urgentReqStatus', 'active')
+                ->where('urgentReqExpiresAt', '>', now()),
+
+            UrgentRequestStatus::Accepted => $query
+                ->where('urgentReqStatus', 'accepted')
+                ->whereDoesntHave('order', $cancelledOrder),
+
+            UrgentRequestStatus::Cancelled => $query
+                ->where('urgentReqStatus', 'accepted')
+                ->whereHas('order', $cancelledOrder),
+
+            // Grouped, so the OR cannot escape the caller's other conditions.
+            UrgentRequestStatus::Expired => $query->where(fn (Builder $expired) => $expired
+                ->where('urgentReqStatus', 'expired')
+                ->orWhere(fn (Builder $late) => $late
+                    ->where('urgentReqStatus', 'active')
+                    ->where('urgentReqExpiresAt', '<=', now()))),
+        };
     }
 
-    /** Expired in meaning, even before the scheduled cleanup updates status. */
-    public function scopeEffectivelyExpired(Builder $query): Builder
+    /**
+     * How many of these requests are in each status, for the filter tabs.
+     *
+     * @return array<string, int> keyed by status value
+     */
+    public static function statusCounts(Builder|HasMany $requests): array
     {
-        return $query->where(function (Builder $query) {
-            $query->where('urgentReqStatus', 'expired')
-                ->orWhere(function (Builder $query) {
-                    $query->where('urgentReqStatus', 'active')
-                        ->where('urgentReqExpiresAt', '<=', now());
-                });
-        });
+        $counts = [];
+
+        foreach (UrgentRequestStatus::cases() as $status) {
+            $counts[$status->value] = (clone $requests)->withStatus($status)->count();
+        }
+
+        return $counts;
     }
 
-    /** A seller accepted, and the order that followed was not cancelled. */
-    public function scopeAccepted(Builder $query): Builder
+    public function isActive(): bool
     {
-        return $query->where('urgentReqStatus', 'closed')
-            ->whereDoesntHave('order', fn (Builder $order) => $order->where('orderStatus', 'cancelled'));
-    }
-
-    /** A seller accepted, but the order that followed was cancelled. */
-    public function scopeCancelled(Builder $query): Builder
-    {
-        return $query->where('urgentReqStatus', 'closed')
-            ->whereHas('order', fn (Builder $order) => $order->where('orderStatus', 'cancelled'));
-    }
-
-    public function isLive(): bool
-    {
-        return $this->urgentReqStatus === 'active' && $this->urgentReqExpiresAt->isFuture();
-    }
-
-    public function hasLapsed(): bool
-    {
-        return $this->urgentReqStatus === 'active' && $this->urgentReqExpiresAt->isPast();
+        return $this->effectiveStatus() === UrgentRequestStatus::Active;
     }
 
     public function secondsRemaining(): int
@@ -161,27 +182,10 @@ class UrgentRequest extends Model
         return max(0, (int) now()->diffInSeconds($this->urgentReqExpiresAt, false));
     }
 
-    /**
-     * Status shown to users; the deadline outranks a stale active column.
-     *
-     * "cancelled" is read from the order, not stored here, so the request
-     * and its order can never disagree. Lists should eager load `order`.
-     */
-    public function effectiveStatus(): string
+    /** A seller took the request. Called by acceptBy(), under the lock. */
+    public function markAccepted(): void
     {
-        if ($this->urgentReqStatus === 'closed') {
-            return $this->order?->orderStatus === 'cancelled' ? 'cancelled' : 'closed';
-        }
-
-        return ($this->urgentReqStatus === 'expired' || $this->hasLapsed()) ? 'expired' : 'active';
-    }
-
-    /**
-     * Closed because a seller accepted. Distinct from expiring unanswered.
-     */
-    public function close(): void
-    {
-        $this->urgentReqStatus = "closed";
+        $this->urgentReqStatus = 'accepted';
         $this->save();
     }
 
@@ -196,7 +200,7 @@ class UrgentRequest extends Model
      *
      * The urgent request row is locked first, so two sellers tapping Accept at the
      * same moment queue one behind the other: the second one then sees the
-     * request already closed. UNIQUE(orders.urgentReqID) backs this up in
+     * request already accepted. UNIQUE(orders.urgentReqID) backs this up in
      * the database.
      */
     public function acceptBy(Seller $seller): Order
@@ -209,11 +213,11 @@ class UrgentRequest extends Model
             // either student must not miss the order created here.
             [$buyerUser, $sellerUser] = Order::lockParties((int) $urgentRequest->buyerID, (int) $seller->sellerID);
 
-            if ($urgentRequest->urgentReqStatus === 'closed' || $urgentRequest->order()->exists()) {
+            if ($urgentRequest->urgentReqStatus === 'accepted' || $urgentRequest->order()->exists()) {
                 throw new RuntimeException('Another seller has already accepted this request.');
             }
 
-            if (! $urgentRequest->isLive()) {
+            if (! $urgentRequest->isActive()) {
                 throw new RuntimeException('This request has expired.');
             }
 
@@ -241,7 +245,7 @@ class UrgentRequest extends Model
                 throw new RuntimeException('You can no longer accept this request. You need urgent requests turned on and an available item in this category.');
             }
 
-            $urgentRequest->close();
+            $urgentRequest->markAccepted();
             $order = Order::fromUrgentRequest($urgentRequest, $seller);
 
             // Keep the caller's model in step with the locked copy.
@@ -249,12 +253,6 @@ class UrgentRequest extends Model
 
             return $order;
         });
-    }
-
-    public function markExpired(): void
-    {
-        $this->urgentReqStatus = "expired";
-        $this->save();
     }
 
     /*

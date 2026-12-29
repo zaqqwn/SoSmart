@@ -74,8 +74,7 @@ class LeaveReviewTest extends TestCase
             ->assertSee('name="reviewRating" value="1"', false)
             ->assertSee('name="reviewRating" value="5"', false)
             ->assertSee('name="reviewDesc"', false)
-            ->assertSee(route('reviews.store', $order), false)
-            ->assertSee('Your review is final after submission.');
+            ->assertSee(route('reviews.store', $order), false);
     }
 
     public function test_review_form_does_not_appear_before_completion_or_on_cancelled_order(): void

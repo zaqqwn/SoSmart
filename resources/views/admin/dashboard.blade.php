@@ -188,7 +188,7 @@
 
     <section class="admin-panel admin-dashboard-panel admin-dashboard-urgent-requests">
         <div class="admin-panel-head admin-panel-head-between">
-            <span>@include('partials.ui-icon', ['name' => 'urgentRequest']) <strong>Recent urgent requests</strong> <span class="dash-live-pill">{{ $stats['live_urgent_requests'] }} live</span></span>
+            <span>@include('partials.ui-icon', ['name' => 'urgentRequest']) <strong>Recent urgent requests</strong> <span class="dash-live-pill">{{ $stats['active_urgent_requests'] }} active</span></span>
             <a href="{{ route('admin.urgent-requests.index') }}">View all</a>
         </div>
         @if ($recentUrgentRequests->isEmpty())

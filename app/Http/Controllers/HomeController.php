@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UrgentRequestStatus;
 use App\Models\UrgentRequest;
 use App\Services\Stall;
 use Illuminate\View\View;
@@ -20,7 +21,7 @@ class HomeController extends Controller
     public function __invoke(): View
     {
         return view('welcome', Stall::snapshot(self::TAGS) + [
-            'urgentCount' => UrgentRequest::live()->count(),
+            'urgentCount' => UrgentRequest::withStatus(UrgentRequestStatus::Active)->count(),
         ]);
     }
 }

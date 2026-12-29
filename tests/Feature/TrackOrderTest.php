@@ -311,6 +311,64 @@ class TrackOrderTest extends TestCase
     }
 
     /**
+     * A waiting receipt means the buyer says they have paid. SoSmart cannot
+     * return money, so the order stays open until the seller has checked it.
+     */
+    public function test_an_order_with_a_receipt_waiting_to_be_checked_cannot_be_cancelled(): void
+    {
+        $arif  = $this->arif();
+        $order = $this->orderFor($arif->student->buyer, 'accepted');
+        $order->payment()->create(['receiptPath' => 'receipts/proof.png']);
+
+        $this->actingAs($arif)->get("/orders/{$order->orderID}")
+            ->assertOk()
+            ->assertDontSee('Cancel this order');
+
+        $this->actingAs($arif)
+            ->post("/orders/{$order->orderID}/cancel")
+            ->assertRedirect()
+            ->assertSessionHas('problem');
+
+        $this->assertSame('accepted', $order->refresh()->orderStatus);
+    }
+
+    /** A rejected receipt means no money arrived, so the buyer may walk away. */
+    public function test_an_order_can_be_cancelled_again_after_the_receipt_is_rejected(): void
+    {
+        $arif  = $this->arif();
+        $order = $this->orderFor($arif->student->buyer, 'accepted');
+
+        $payment = $order->payment()->create(['receiptPath' => 'receipts/proof.png']);
+        $payment->paymentStatus = 'rejected';
+        $payment->save();
+
+        $this->actingAs($arif)->get("/orders/{$order->orderID}")
+            ->assertSee('Cancel this order')
+            ->assertSee('You can cancel free of charge until you upload a receipt.');
+
+        $this->actingAs($arif)
+            ->post("/orders/{$order->orderID}/cancel")
+            ->assertSessionHas('status');
+
+        $this->assertSame('cancelled', $order->refresh()->orderStatus);
+    }
+
+    /** The page was opened before the receipt was uploaded in another tab. */
+    public function test_a_stale_order_cannot_be_cancelled_after_a_receipt_is_uploaded(): void
+    {
+        $order = $this->orderFor($this->arif()->student->buyer, 'accepted');
+        $order->load('payment');
+        $order->payment()->create(['receiptPath' => 'receipts/proof.png']);
+
+        try {
+            $order->cancel();
+            $this->fail('Cancellation should have been refused.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('accepted', $order->refresh()->orderStatus);
+        }
+    }
+
+    /**
      * Payment verified means the seller has already started work. Cancelling
      * then would leave them out of pocket, which is the abuse the payment
      * gate exists to prevent.

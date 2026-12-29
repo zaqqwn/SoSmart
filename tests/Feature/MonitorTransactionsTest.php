@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\UrgentRequest;
+use App\Enums\UrgentRequestStatus;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Order;
@@ -156,7 +157,7 @@ class MonitorTransactionsTest extends TestCase
             ->assertSee('Top 3 products and services')
             ->assertSee('Orders in the last 14 days')
             ->assertSee('Orders by status')
-            ->assertSee('1 live')
+            ->assertSee('1 active')
             ->assertSee("#{$open->orderID}")
             ->assertSee("#{$urgentRequest->urgentReqID}")
             ->assertSee('Monitoring only')
@@ -269,17 +270,17 @@ class MonitorTransactionsTest extends TestCase
         $expired = UrgentRequest::raise($buyer->student->buyer, $category->categoryID, '5.00', 'Marked expired request');
         $expired->forceFill(['urgentReqStatus' => 'expired', 'urgentReqExpiresAt' => now()->subMinutes(2)])->save();
         $closed = UrgentRequest::raise($buyer->student->buyer, $category->categoryID, '5.00', 'Closed request');
-        $closed->forceFill(['urgentReqStatus' => 'closed'])->save();
+        $closed->forceFill(['urgentReqStatus' => 'accepted'])->save();
 
         $this->actingAs($admin)->get('/admin/urgent-requests?status=active')
             ->assertOk()->assertSee('Live request')->assertDontSee('Lapsed active request');
         $this->actingAs($admin)->get('/admin/urgent-requests?status=expired')
             ->assertSee('Lapsed active request')->assertSee('Marked expired request')->assertDontSee('Closed request');
-        $this->actingAs($admin)->get('/admin/urgent-requests?status=closed')
+        $this->actingAs($admin)->get('/admin/urgent-requests?status=accepted')
             ->assertSee('Closed request')->assertDontSee('Live request');
 
         $this->assertSame('active', $lapsed->fresh()->urgentReqStatus);
-        $this->assertSame('expired', $lapsed->effectiveStatus());
+        $this->assertSame(UrgentRequestStatus::Expired, $lapsed->effectiveStatus());
         $this->assertNotSame($live->urgentReqID, $expired->urgentReqID);
     }
 

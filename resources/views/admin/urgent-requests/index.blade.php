@@ -1,5 +1,7 @@
 @extends('layouts.admin')
 
+@use('App\Enums\UrgentRequestStatus')
+
 @section('title', 'Urgent request monitoring')
 
 @section('content')
@@ -11,7 +13,7 @@
 
 <section class="admin-urgent-request-summary">
     <span class="admin-urgent-request-summary-icon">@include('partials.ui-icon', ['name' => 'urgentRequest'])</span>
-    <div><strong>Urgent Request</strong><p>{{ $summary['active'] }} live request{{ $summary['active'] === 1 ? '' : 's' }} &middot; {{ $summary['converted'] }} accepted as orders</p></div>
+    <div><strong>Urgent Request</strong><p>{{ $summary['active'] }} active request{{ $summary['active'] === 1 ? '' : 's' }} &middot; {{ $summary['converted'] }} accepted as orders</p></div>
     <span class="admin-readonly-note">@include('partials.ui-icon', ['name' => 'eye']) Monitoring only</span>
 </section>
 
@@ -27,8 +29,9 @@
 </form>
 
 <nav class="category-tabs filter-tabs admin-filter-tabs" aria-label="Filter urgent requests by status">
-    @foreach (['all' => 'All', 'active' => 'Live', 'closed' => 'Closed', 'cancelled' => 'Cancelled', 'expired' => 'Expired'] as $value => $label)
-        <a href="{{ route('admin.urgent-requests.index', array_filter(['status' => $value, 'q' => $term])) }}" class="category-tab @if ($statusFilter === $value) is-active @endif">{{ $label }} <span class="tab-count">{{ $summary[$value] }}</span></a>
+    <a href="{{ route('admin.urgent-requests.index', array_filter(['status' => 'all', 'q' => $term])) }}" class="category-tab @if ($statusFilter === 'all') is-active @endif">All <span class="tab-count">{{ $summary['all'] }}</span></a>
+    @foreach (UrgentRequestStatus::cases() as $tab)
+        <a href="{{ route('admin.urgent-requests.index', array_filter(['status' => $tab->value, 'q' => $term])) }}" class="category-tab @if ($statusFilter === $tab->value) is-active @endif">{{ $tab->label() }} <span class="tab-count">{{ $summary[$tab->value] }}</span></a>
     @endforeach
 </nav>
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\UrgentRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Models\UrgentRequest;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,17 +21,14 @@ class UrgentRequestMonitorController extends Controller
 
         $status = is_string($statusInput) && in_array(
             $statusInput,
-            ['all', 'active', 'closed', 'cancelled', 'expired'],
+            UrgentRequestStatus::filters(),
             true
         ) ? $statusInput : 'all';
         $term = is_string($searchInput) ? mb_substr(trim($searchInput), 0, 100) : '';
 
         $urgentRequests = UrgentRequest::query()
             ->with(['buyer.user', 'category', 'order.seller.user'])
-            ->when($status === 'active', fn (Builder $query) => $query->live())
-            ->when($status === 'closed', fn (Builder $query) => $query->accepted())
-            ->when($status === 'cancelled', fn (Builder $query) => $query->cancelled())
-            ->when($status === 'expired', fn (Builder $query) => $query->effectivelyExpired())
+            ->when($status !== 'all', fn (Builder $query) => $query->withStatus(UrgentRequestStatus::from($status)))
             ->when($term !== '', fn (Builder $query) => $this->applySearch($query, $term))
             ->orderByDesc('urgentReqID')
             ->paginate(self::PER_PAGE)
@@ -42,10 +40,7 @@ class UrgentRequestMonitorController extends Controller
             'term' => $term,
             'summary' => [
                 'all' => UrgentRequest::count(),
-                'active' => UrgentRequest::live()->count(),
-                'closed' => UrgentRequest::accepted()->count(),
-                'cancelled' => UrgentRequest::cancelled()->count(),
-                'expired' => UrgentRequest::effectivelyExpired()->count(),
+                ...UrgentRequest::statusCounts(UrgentRequest::query()),
                 'converted' => UrgentRequest::whereHas('order')->count(),
             ],
         ]);

@@ -294,8 +294,8 @@ class Order extends Model
                 throw new RuntimeException("Cannot move an order from {$order->orderStatus} to {$status}.");
             }
 
-            if ($status === 'cancelled' && $order->payment?->isVerified()) {
-                throw new RuntimeException('A paid order cannot be cancelled.');
+            if ($status === 'cancelled' && ! $order->canBeCancelled()) {
+                throw new RuntimeException('This order can no longer be cancelled.');
             }
 
             if ($status === 'in_progress' && ! $order->payment?->isVerified()) {
@@ -337,14 +337,15 @@ class Order extends Model
     }
 
     /**
-     * Only before payment is verified. Once the money has arrived the seller
-     * has already begun, and cancelling would leave them out of pocket —
-     * which is the joy-buyer case this system exists to prevent.
+     * Only until a receipt is uploaded. A receipt means the buyer says they
+     * have paid, and SoSmart cannot return money, so the order stays open
+     * while the seller checks it and after they verify it. If the seller
+     * rejects the receipt, no money arrived and the buyer may cancel again.
      */
     public function canBeCancelled(): bool
     {
         return $this->canTransitionTo('cancelled')
-            && $this->payment?->paymentStatus !== 'verified';
+            && ($this->payment === null || $this->payment->isRejected());
     }
 
     public function cancel(): void

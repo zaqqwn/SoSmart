@@ -728,12 +728,12 @@ footer{
       <ul>
         <li>«static» + raise(Buyer, int, string, ?string) : UrgentRequest</li>
         <li>+ acceptBy(Seller) : Order {locks row; first seller wins}</li>
-        <li>+ isLive() : bool · hasLapsed() : bool</li>
+        <li>+ effectiveStatus() : UrgentRequestStatus · isActive() : bool</li>
         <li class="derived">+ secondsRemaining() : int</li>
-        <li>+ close() : void · markExpired() : void</li>
+        <li>+ markAccepted() : void</li>
         <li>+ targetSellers() : Builder</li>
-        <li>+ scopeLive / scopeLapsed</li>
-        <li class="note">isLive() checks status AND expiresAt — a lapsed row may still say 'active' until a future scheduled job updates it</li>
+        <li>+ scopeWithStatus(UrgentRequestStatus) · «static» statusCounts() : array</li>
+        <li class="note">effectiveStatus() combines the stored status, expiresAt and the linked order — a row past its deadline may still store 'active' but is always shown as Expired</li>
       </ul>
     </div>
 
@@ -1101,7 +1101,7 @@ footer{
       <tr><td>category_id</td><td>bigint unsigned</td><td><span class="pill fk">FK</span></td><td>NO</td><td>→ categories.id; ON DELETE RESTRICT</td></tr>
       <tr><td>description</td><td>text</td><td></td><td>YES</td><td>DEFAULT NULL</td></tr>
       <tr><td>compensation</td><td>decimal(8,2)</td><td></td><td>YES</td><td>DEFAULT NULL<br>The buyer's fixed price; required by the application since 12 November 2026</td></tr>
-      <tr><td>status</td><td>enum('active','closed','expired')</td><td></td><td>NO</td><td>DEFAULT active</td></tr>
+      <tr><td>status</td><td>enum('active','accepted','expired')</td><td></td><td>NO</td><td>DEFAULT active</td></tr>
       <tr><td>expires_at</td><td>timestamp</td><td></td><td>NO</td><td>DEFAULT (now() + interval 5 minute)</td></tr>
     </tbody>
   </table>

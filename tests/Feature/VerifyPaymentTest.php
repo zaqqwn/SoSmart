@@ -202,7 +202,9 @@ class VerifyPaymentTest extends TestCase
         $order = $this->order();
         $stalePayment = $order->payment;
         $stalePayment->load('order');
-        $order->cancel();
+        // Set directly: cancel() refuses while a receipt is waiting, but older
+        // orders cancelled before that rule can still look like this.
+        $order->forceFill(['orderStatus' => 'cancelled'])->save();
         try {
             $stalePayment->verify();
             $this->fail('Verification should have been refused.');

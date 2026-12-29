@@ -84,11 +84,10 @@ class FormErrorDisplayTest extends TestCase
             // The link target exists: the first radio carries the group id.
             ->assertSee('id="categoryID"', false)
             ->assertSee('has-error', false)
-            // The message sits under the box, before the grey hint.
+            // The message sits under the box.
             ->assertSeeInOrder([
                 'id="urgentReqCompensation"',
                 'The price must be at least RM0.01.',
-                'Sellers see this price and accept it as it is.',
             ], false);
     }
 

@@ -148,7 +148,7 @@
                     @csrf
                     <button type="submit" class="btn btn-secondary btn-block">Cancel this order</button>
                     <p class="form-footnote">
-                        You can cancel free of charge until your payment is verified.
+                        You can cancel free of charge until you upload a receipt.
                     </p>
                 </form>
             @endif
